@@ -1,0 +1,54 @@
+<Callout type="scenario">
+You want users to make about 2 requests per second on average, but you don't want to punish someone whose app sends 8 requests at once when a screen loads. You need a limit that allows short bursts but holds the long-run rate.
+</Callout>
+
+## The idea
+
+The <Term id="token-bucket">token bucket</Term> is the most widely used rate-limiting algorithm, and it fits exactly this need.
+
+- Each client has a **bucket** that holds up to a fixed number of tokens: its **capacity**.
+- Tokens are added at a steady **refill rate** (say 2 per second). When the bucket is full, extra tokens are thrown away.
+- Each request **takes one token**. If there's no token left, the request is rejected with a 429.
+
+<Callout type="analogy">
+An arcade gives you a cup that holds 10 tokens and drops one more token into it every half second. You can play 10 games back to back if your cup is full, but after that you can only play as fast as tokens drip in.
+</Callout>
+
+## Two knobs, two behaviours
+
+| Parameter | Controls | Raise it to… |
+| --- | --- | --- |
+| **Capacity** | The biggest burst allowed | Tolerate bigger bursts |
+| **Refill rate** | The sustained rate allowed | Allow more requests over time |
+
+The key insight: **over a long period, accepted requests ≈ capacity + refill rate × time.** Capacity is a one-off allowance; the refill rate is what a client can sustain.
+
+## Try it
+
+Experiment before answering: send bursts, set the request rate above and below the refill rate, and watch the bucket.
+
+<Activity id="bucket-sim" />
+
+<Activity id="steady-estimate" />
+
+## Why it's popular
+
+- **Simple** to implement and explain.
+- **Memory-efficient**: you only store two numbers per client (token count and last refill time). You don't need a timer per bucket: compute the refill lazily on each request from the time elapsed.
+- **Burst-friendly**: real traffic is bursty, and token buckets accept short bursts gracefully.
+
+The main downside is **tuning**: choosing the right capacity and refill rate for each endpoint takes measurement.
+
+<Deeper title="Lazy refill: how it's implemented">
+For each client, store `tokens` and `lastRefill`. On each request:
+
+```
+elapsed   = now - lastRefill
+tokens    = min(capacity, tokens + elapsed × refillRate)
+lastRefill = now
+if tokens >= 1: tokens -= 1; allow
+else: reject (429)
+```
+
+No background job is needed, which matters when you have millions of clients. In a distributed setup these few lines must run atomically, as you'll see in the last unit.
+</Deeper>

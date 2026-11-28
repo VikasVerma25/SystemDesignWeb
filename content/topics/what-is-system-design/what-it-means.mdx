@@ -1,0 +1,43 @@
+<Callout type="scenario">
+You build a recipe-sharing site over a weekend. One server runs the code and the database, and it works for your 20 friends. Then a food blogger links to it and 200,000 people show up in an hour. Pages time out, the database falls over, and photos stop loading. Nothing in your code is "wrong", but the **system** wasn't designed for this.
+</Callout>
+
+## The idea in one sentence
+
+<Term id="system-design" /> is deciding **which parts** a software system needs, **how they connect**, and **how data moves between them**, so that the system does what it should, well enough, for the people using it.
+
+The "parts" are things you'll meet throughout this course: <Term id="server">servers</Term> that run code, <Term id="database">databases</Term> that store data, <Term id="cache">caches</Term> that keep hot data close, and <Term id="load-balancer">load balancers</Term> that share work between machines. You don't need to know them yet. Each one gets its own lesson.
+
+## Two kinds of requirements
+
+Every design starts from requirements, and they come in two flavours:
+
+- **<Term id="functional-requirement">Functional requirements</Term>: what the system does.** "Users can post a recipe." "Users can search by ingredient."
+- **<Term id="non-functional-requirement">Non-functional requirements</Term>: how well it does it.** "Search returns in under 200 ms." "The site stays up during traffic spikes." "It handles 10 million users."
+
+Functional requirements decide the **features**. Non-functional requirements decide the **architecture**. A recipe site for 20 friends and one for 10 million users have the same features but very different designs.
+
+<Activity id="nfr-pick" />
+
+## There is no single right answer
+
+Should you store photos in the database or in separate file storage? Should the feed be computed when a user opens the app, or ahead of time? Each option is better at something and worse at something else. That's a <Term id="trade-off">trade-off</Term>.
+
+<Callout type="analogy">
+Choosing a design is like choosing a vehicle. A sports car, a bus and a delivery van are all "correct", depending on whether you need speed, passengers or cargo. Nobody asks which vehicle is best without saying what it's for.
+</Callout>
+
+So "it depends" is a fine way to *start* an answer, as long as you follow it with **what** it depends on and **which** option you'd pick under which conditions.
+
+<Deeper title="Why non-functional requirements drive the architecture">
+Most features can be built on a single server. What forces you to add more pieces is usually a quality target:
+
+- **Scale**: more traffic than one machine can serve leads to multiple servers and a load balancer (see <Term id="scalability">scalability</Term>).
+- **Latency**: slow database reads lead to a cache.
+- **Availability**: "must survive a machine failure" leads to replicas and failover.
+- **Cost**: storing petabytes of video cheaply leads to object storage and tiered storage.
+
+When you add a component in an interview, tie it to the requirement it serves.
+</Deeper>
+
+<Activity id="vocab-match" />

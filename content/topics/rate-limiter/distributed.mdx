@@ -1,0 +1,55 @@
+<Callout type="scenario">
+Your token bucket works perfectly on one server. Then traffic grows and you run 20 servers behind a load balancer. Suddenly clients can make 20 times their limit, because each server keeps its own count and the load balancer spreads each client's requests across all of them.
+</Callout>
+
+## Shared counters
+
+If each server counts in its own memory, a client's requests are split across servers and no single server sees the full picture. The usual fix is a **shared, fast data store** that every server checks: commonly <Term id="redis" />, because it keeps data in memory and answers in well under a millisecond.
+
+The flow becomes:
+
+1. A request arrives at any server (or at the API gateway).
+2. The limiter looks up the client's counter or bucket in Redis.
+3. Allow and update the counter, or reject with 429.
+
+Counters only need to live as long as their window, so they're stored with an expiry time and cleaned up automatically.
+
+<Callout type="tip">
+"Sticky sessions" (always routing a client to the same server) is another way to keep counts in one place, but it makes load balancing uneven and breaks when that server goes down. A shared store is the usual answer.
+</Callout>
+
+## The race condition
+
+Shared state brings a new problem. Look closely at "read, check, write":
+
+<Activity id="race" />
+
+This is a <Term id="race-condition">race condition</Term>: the result depends on timing. The fix is to make the check-and-update a single <Term id="atomic-operation">atomic operation</Term>:
+
+- **Atomic increment.** Redis `INCR` adds 1 and returns the new value in one indivisible step. Allow the request if the returned value is at most the limit.
+- **A script that runs as one step.** For token buckets (read tokens, refill, subtract), put the logic in a Lua script; Redis runs each script without interleaving other commands.
+- **Locks** also work, but they add latency and are easy to get wrong, so they're rarely the first choice.
+
+## Latency and multiple data centres
+
+A Redis round trip on every request adds latency. Keep the store close to the servers (same data centre), use connection pooling, and make the check a single call. If you serve users from several regions, a single global counter would mean cross-continent calls. A common trade-off is per-region counters that sync in the background: limits become slightly approximate, but latency stays low.
+
+## When the limiter itself fails
+
+What should happen if Redis is unreachable? There are only two choices, and you should pick deliberately:
+
+- **Fail open**: allow requests. The product stays up, but protection disappears.
+- **Fail closed**: reject requests. Backends and budgets are protected, but you've caused an outage.
+
+<Activity id="fail-open" />
+
+<Deeper title="Putting it together in an interview">
+A solid deep dive covers, in order:
+
+1. **Rules**: per user or key, per endpoint, stored in config the limiter loads and caches.
+2. **Algorithm**: e.g. token bucket, and why it fits.
+3. **State**: counters in Redis with expiry; atomic updates via INCR or a Lua script.
+4. **Response**: 429 with Retry-After and rate-limit headers; optionally queue instead of rejecting for some clients.
+5. **Failure**: fail open or closed per endpoint, a local fallback limit, alerting.
+6. **Observability**: dashboards of allowed and rejected requests per rule, so you can tell whether limits are too strict or too loose.
+</Deeper>

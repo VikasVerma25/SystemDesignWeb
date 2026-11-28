@@ -1,0 +1,48 @@
+<Callout type="scenario">
+You tap "View product" in a shopping app. Half a second later the product appears. Somewhere, a machine you'll never see received your tap as a message, looked up the product and sent it back. This lesson names the pieces of that exchange.
+</Callout>
+
+## Two roles: client and server
+
+- A <Term id="client">client</Term> **asks**. It's usually a browser or a mobile app, but a server calling another server is also acting as a client.
+- A <Term id="server">server</Term> **answers**. It waits for messages, does the work (looks things up, saves data, runs calculations) and replies.
+
+The message the client sends is a <Term id="request">request</Term>. The reply is a <Term id="response">response</Term>. Almost everything you'll design in this course is built from this one pattern, repeated between many machines.
+
+<Callout type="analogy">
+A restaurant. You (the **client**) order from a **menu**. The **kitchen** (the **server**) prepares the order, and a **dish** (the **response**) comes back. You don't need to know how the kitchen works, only what's on the menu.
+</Callout>
+
+## The menu is the API
+
+That menu is an <Term id="api" />: the agreed list of requests a server accepts and what each one returns. Clients rely on the API, not on how the server is built internally. That means the server team can change their code, or swap their database, without breaking any app, as long as the API stays the same.
+
+## What a web request looks like
+
+Most APIs on the web use <Term id="http" />. A request has a **method** (what to do) and a **path** (what to do it to):
+
+```
+GET /products/42        → read product 42
+POST /orders            → create a new order
+```
+
+The response carries an <Term id="status-code">HTTP status code</Term>, a three-digit number saying how it went:
+
+| Range | Meaning | Example |
+| --- | --- | --- |
+| 2xx | It worked | 200 OK, 201 Created |
+| 4xx | The **client** made a mistake | 404 Not Found, 429 Too Many Requests |
+| 5xx | The **server** failed | 500 Internal Server Error, 503 Service Unavailable |
+
+<Activity id="roles-match" />
+
+<Deeper title="Methods you'll use in interview API designs">
+- **GET** reads data and shouldn't change anything.
+- **POST** creates something new (or triggers an action).
+- **PUT / PATCH** replaces or partly updates an existing thing.
+- **DELETE** removes it.
+
+In interviews you'll often write APIs like `POST /api/v1/urls` with a body `{"longUrl": "..."}` returning `{"shortUrl": "..."}`. Writing the request and response shapes makes the rest of the design concrete.
+</Deeper>
+
+<Activity id="status-codes" />

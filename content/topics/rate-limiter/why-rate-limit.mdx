@@ -1,0 +1,48 @@
+<Callout type="scenario">
+Your weather API has a free tier. One morning, a single customer's buggy script calls it 3,000 times per second in a loop. Your servers max out, every other customer starts getting timeouts, and your bill for the upstream weather data provider triples. One misbehaving client took everyone down.
+</Callout>
+
+## What a rate limiter does
+
+A <Term id="rate-limiter">rate limiter</Term> caps how many requests a client can make in a period of time, for example "100 requests per minute per API key". Requests over the limit are rejected (or occasionally queued) instead of reaching your servers.
+
+You've met rate limits already: "Too many login attempts, try again in 15 minutes", or an app that only lets you post every few seconds.
+
+## Why it's worth it
+
+- **Availability.** It stops any single client, whether a bug, a scraper or a <Term id="ddos">DoS attempt</Term>, from using up the capacity everyone else needs.
+- **Cost.** If every request calls a paid service, a limit is a cap on your bill.
+- **Fairness.** Per-customer limits mean one heavy user can't crowd out the rest.
+
+<Activity id="why-multi" />
+
+## Where should the limiter live?
+
+You have three broad options:
+
+1. **In the client app.** Easy, but anyone can bypass it by calling your API directly. Useful as courtesy, never as protection.
+2. **In your application servers.** Each service checks limits in its own code or <Term id="middleware">middleware</Term>. Full control, but every service has to implement it.
+3. **In front of your services**, in an <Term id="api-gateway" />. One place handles limits (plus authentication and routing) for every service. Common when you run many services or use a managed cloud gateway.
+
+The right choice depends on your setup: a team with one service might use middleware; a company with fifty microservices usually centralises it in a gateway. Either way it must run **on infrastructure you control**.
+
+<Activity id="where-to-limit" />
+
+## Telling clients they've been limited
+
+A limited request should get a clear, standard answer: <Term id="http-429" /> (Too Many Requests). Good APIs also send headers so well-behaved clients can slow down instead of retrying blindly:
+
+```
+HTTP/1.1 429 Too Many Requests
+Retry-After: 30
+X-RateLimit-Limit: 100
+X-RateLimit-Remaining: 0
+```
+
+`Retry-After` is a standard HTTP header. The `X-RateLimit-*` names are a widely used convention rather than a standard, and exact names vary between APIs.
+
+<Deeper title="Hard vs soft limits, and what to limit by">
+- A **hard** limit never lets requests exceed the threshold. A **soft** limit allows a short overshoot (useful to avoid rejecting a legitimate burst).
+- You can limit by **user ID**, **API key**, **IP address**, or **endpoint**. IP-based limits are easy but unfair to users sharing an IP (offices, mobile carriers), and attackers can rotate IPs. Authenticated keys are fairer where possible.
+- Real systems combine rules: for example 10 login attempts per minute per account *and* 1,000 requests per minute per IP.
+</Deeper>

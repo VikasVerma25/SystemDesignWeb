@@ -1,0 +1,55 @@
+<Callout type="scenario">
+The interviewer nods at your token bucket and asks: "Why not just count requests per minute?" You need to know the alternatives and, more importantly, when each one is the better choice.
+</Callout>
+
+## Leaking bucket
+
+Requests join a **fixed-size queue** and are processed at a **constant rate**, like water dripping from a hole in a bucket. If the queue is full, new requests are dropped.
+
+- **Good:** a perfectly smooth outflow, which is great when a downstream system needs a steady pace.
+- **Watch out:** in a burst, new requests wait behind old ones or get dropped, so latency rises. It's tuned with two parameters too: queue size and outflow rate.
+
+## Fixed window counter
+
+Split time into fixed windows (12:00:00 to 12:00:59, then 12:01:00 to 12:01:59…) and keep one counter per client per window. Once the counter hits the limit, reject until the next window starts.
+
+- **Good:** very simple, one counter per client, cheap.
+- **Watch out:** **bursts at window edges.** Look at the scenario below.
+
+<Activity id="fixed-window-flaw" />
+
+## Sliding window log
+
+Keep a **timestamp for every request** (for example in a sorted set). For each new request, drop timestamps older than the window, count what's left, and allow the request if the count is under the limit.
+
+- **Good:** exact. Any rolling 60-second span holds at most the limit.
+- **Watch out:** **memory**. A client allowed 10,000 requests per hour needs up to 10,000 timestamps stored.
+
+## Sliding window counter
+
+A cheap approximation of the log. Keep fixed-window counters, but estimate the rolling count by **weighting the previous window** by how much of it still overlaps:
+
+```
+estimate = current_window_count + previous_window_count × overlap_fraction
+```
+
+Example: the limit is 100 per minute, and we're 25% of the way into the current minute. The previous minute had 80 requests and this one has 30 so far. The estimate is 30 + 80 × 0.75 = 90, so the next request is allowed.
+
+- **Good:** smooths edge spikes with only two counters per client.
+- **Watch out:** it assumes requests were spread evenly over the previous window, so it's approximate. In practice the error is usually small.
+
+<Activity id="algo-match" />
+
+## Choosing
+
+| Need | Good fit |
+| --- | --- |
+| Allow bursts, hold an average rate | Token bucket |
+| Smooth, constant processing rate | Leaking bucket |
+| Simplest possible, edge spikes acceptable | Fixed window |
+| Exact limits, low request volumes | Sliding window log |
+| Near-exact at scale with little memory | Sliding window counter |
+
+<Callout type="tip">
+In an interview, pick one, justify it against the requirements ("we want to allow bursty mobile clients, so token bucket"), and mention one alternative you rejected and why. That shows judgement, not memorisation.
+</Callout>

@@ -1,0 +1,48 @@
+<Callout type="scenario">
+An interviewer asks: "A user types shop.example.com/products/42 and presses Enter. Walk me through what happens." This is one of the most common warm-up questions, and it quietly tests whether you know how all the parts connect.
+</Callout>
+
+## The cast
+
+- <Term id="dns" /> turns the name `shop.example.com` into an <Term id="ip-address" /> the browser can connect to.
+- A <Term id="load-balancer">load balancer</Term> receives every incoming request and passes it to one of several app servers, skipping any that are unhealthy.
+- **App servers** run your code: they check permissions, apply business rules and fetch data.
+- A <Term id="cache">cache</Term> keeps frequently read data in memory, which is very fast.
+- The <Term id="database">database</Term> is the durable source of truth. It's slower than memory because it may read from disk.
+
+## Watch one request
+
+Use the controls to step through. Try both the **cache miss** and **cache hit** scenarios and count the steps.
+
+<RequestFlow />
+
+<Activity id="lifecycle-order" />
+
+## Why the cache matters
+
+A <Term id="cache-hit">cache hit</Term> skips the database entirely. That has two effects:
+
+1. **Lower <Term id="latency">latency</Term>.** Reading from memory is far faster than a database query that may touch disk and do more work.
+2. **Less database load.** If 90% of reads are hits, the database only sees one read in ten.
+
+A miss costs a bit *more* than having no cache at all (one extra check), and then fills the cache so the next request hits.
+
+<Activity id="flow-sim" />
+
+<Callout type="warning">
+**"The cache makes us highly available."** It doesn't, on its own. When the database is down, cached data can still be served, but misses and writes fail. Treat a cache as a speed and load tool, not a backup.
+</Callout>
+
+## Every hop can fail
+
+Each arrow in the diagram is a network call that adds latency and can fail. Good designs ask "what if this breaks?" at every hop:
+
+- **An app server crashes.** The load balancer's health checks notice and stop sending it traffic.
+- **The cache is down.** Every request becomes a miss, and the database suddenly gets all the traffic. Can it cope?
+- **The database is down.** Only cache hits succeed.
+
+<Activity id="db-down" />
+
+<Deeper title="What the diagram leaves out">
+Real requests involve more: the browser reuses an existing connection when it can; HTTPS adds an encryption handshake (TLS); a CDN may serve images and scripts from a server near the user; and the load balancer itself is usually run as a redundant pair so it isn't a single point of failure. You'll add these as the course goes on. For a first walkthrough, the six components shown are the right level.
+</Deeper>

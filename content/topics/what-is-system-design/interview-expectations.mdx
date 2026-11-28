@@ -1,0 +1,48 @@
+<Callout type="scenario">
+You're 45 minutes into an interview. You drew a beautiful diagram with ten boxes, but the interviewer's feedback says "didn't clarify requirements, couldn't explain trade-offs." How? Because the diagram was never the point.
+</Callout>
+
+## What the interviewer is actually doing
+
+A system design interview is a conversation about an open-ended problem ("Design a URL shortener", "Design a chat app"), usually 45 to 60 minutes long. The prompt is deliberately vague. The interviewer wants to see **how you think** when requirements are unclear, as you would on a real team.
+
+They are typically noting signals like these:
+
+| Signal | What good looks like |
+| --- | --- |
+| Requirements | Asks focused questions; separates must-haves from nice-to-haves |
+| Estimation | Makes rough, stated assumptions about traffic and storage |
+| Architecture | Starts simple, adds components only when a requirement needs them |
+| Trade-offs | Compares options and says when each would be better |
+| Failure handling | Asks "what happens when this breaks?" without being prompted |
+| Communication | Thinks out loud, checks in, adapts to hints |
+
+## A four-step flow
+
+Most strong interviews follow roughly this shape:
+
+1. **Understand the problem and agree the scope.** Who uses it? Which features matter? How many users? What's the read/write ratio?
+2. **Propose a high-level design and get buy-in.** Sketch the main boxes and the main request flow. Ask the interviewer if this direction makes sense.
+3. **Deep dive.** Go into the two or three parts that matter most for *this* problem. In a URL shortener, that's how short codes are generated and how redirects stay fast.
+4. **Wrap up.** Bottlenecks, failure scenarios, monitoring, and what you'd improve with more time.
+
+In the Interview Practice area, this course breaks these into eight smaller steps so you can practise each one.
+
+<Activity id="framework-order" />
+
+<Callout type="warning">
+**Designing in silence.** If you think for three minutes and then present a finished design, the interviewer can't give you credit for the reasoning, or steer you when you head the wrong way. Narrate: "I'm assuming reads outnumber writes 100 to 1, so I'll optimise reads first."
+</Callout>
+
+## Common ways candidates go wrong
+
+- **Jumping to technology.** Naming tools before knowing the requirements.
+- **Over-engineering.** Designing for a billion users when the interviewer said 10,000.
+- **One right answer.** Defending a design instead of discussing alternatives.
+- **Ignoring failure.** Only describing the happy path.
+
+<Activity id="jump-to-shards" />
+
+<Deeper title="How seniority changes the expectations">
+The same prompt is graded differently by level. A more junior candidate is expected to produce a working, sensible design with some prompting. A senior candidate is expected to drive the conversation, spot the hard parts without hints, quantify trade-offs, and discuss operational concerns such as monitoring, deployment and data migration. Either way, a clear process beats an impressive but unexplained diagram.
+</Deeper>

@@ -1,7 +1,21 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-const ROUTES = ["/", "/roadmap", "/practice", "/revision", "/revision/session", "/progress", "/glossary", "/settings"];
+const ROUTES = [
+  "/",
+  "/roadmap",
+  "/practice",
+  "/revision",
+  "/revision/session",
+  "/progress",
+  "/glossary",
+  "/settings",
+  "/learn/rate-limiter",
+  "/learn/rate-limiter/token-bucket",
+  "/learn/rate-limiter/distributed",
+  "/learn/client-server/request-lifecycle",
+  "/learn/what-is-system-design/what-it-means",
+];
 
 for (const route of ROUTES) {
   test(`${route} renders with a heading and no a11y violations`, async ({ page }) => {

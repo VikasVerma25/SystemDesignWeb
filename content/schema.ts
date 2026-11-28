@@ -151,6 +151,8 @@ export const Stage = z.object({
   id: z.number().int().min(0).max(6),
   title: Text,
   description: Text,
+  /** Titles of topics not yet written; shown as "coming soon" so the course looks finite. */
+  planned: z.array(Text).default([]),
 });
 
 export const GlossaryTerm = z.object({

@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { catalog } from "@/content";
 import { makeCatalog, makeTopic, mcq } from "../fixtures";
@@ -6,6 +8,31 @@ describe("course content", () => {
   it("the real catalog is valid", () => {
     // Importing `catalog` already validated it; this keeps `npm run validate-content` meaningful.
     expect(catalog.stages).toHaveLength(7);
+  });
+
+  for (const topic of catalog.topics) {
+    for (const unit of topic.units) {
+      const file = join("content", "topics", topic.id, `${unit.id}.mdx`);
+
+      it(`${topic.id}/${unit.id}: lesson file exists and places every activity exactly once`, () => {
+        expect(existsSync(file), `missing ${file}`).toBe(true);
+        const mdx = readFileSync(file, "utf8");
+        const placed = [...mdx.matchAll(/<Activity\s+id="([^"]+)"\s*\/>/g)].map((m) => m[1]);
+        const defined = unit.activities.map((a) => a.id);
+        expect([...placed].sort(), "activities placed in MDX vs defined in topic.ts").toEqual([...defined].sort());
+      });
+
+      it(`${topic.id}/${unit.id}: every <Term> exists in the glossary`, () => {
+        const mdx = readFileSync(file, "utf8");
+        const unknown = [...mdx.matchAll(/<Term\s+id="([^"]+)"/g)].map((m) => m[1]).filter((id) => !catalog.glossaryById.has(id));
+        expect(unknown).toEqual([]);
+      });
+    }
+  }
+
+  it("no stage still lists an already-written topic as planned", () => {
+    const titles = new Set(catalog.topics.map((t) => t.title.toLowerCase()));
+    for (const s of catalog.stages) for (const p of s.planned) expect(titles.has(p.toLowerCase()), p).toBe(false);
   });
 });
 
