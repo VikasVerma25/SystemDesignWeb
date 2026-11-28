@@ -1,0 +1,366 @@
+PROJECT BUILD PLAN — SYSTEM DESIGN INTERVIEW LEARNING PLATFORM
+Version: 1.0
+Companion to: project-brief.txt (vision, UX, content goals)
+This file is the implementation plan. Where it differs from the brief, THIS FILE WINS.
+
+============================================================
+0. DECISIONS (FINAL — DO NOT RE-LITIGATE)
+============================================================
+
+Usage & source
+- Personal, non-commercial project. The reference repo
+  (https://github.com/liquidslr/system-design-notes) may be used freely as source material.
+- Actual product names are fine: "Design YouTube", "Design Google Drive", etc.
+- Keep a "Source" link on each topic anyway (cheap, useful for revision).
+
+Stack
+- Next.js (App Router) + TypeScript (strict) + React + Tailwind CSS + shadcn/ui.
+- Static export (next.config: output: 'export'). No server code, no API routes,
+  no environment variables. Deploys to Vercel as static files.
+- All progress UI is client-rendered (localStorage does not exist during build).
+  Pattern: a ClientOnly / useHydrated guard; show skeletons until hydrated.
+- Tests: Vitest (unit + component via Testing Library), Playwright (end-to-end).
+- Content: MDX for lesson prose; TypeScript/JSON for structured data (activities,
+  quizzes, rubrics). Validated with Zod at build time — invalid content fails the build.
+- Diagrams: hand-written SVG React components. No diagram library unless the
+  architecture builder proves it necessary.
+- Accessibility target: WCAG 2.2 AA.
+
+Navigation / locking
+- Nothing is ever locked. Topics show:
+  - "Recommended next" — the first incomplete topic in path order whose
+    prerequisites are complete.
+  - "Prerequisite not done" — soft hint listing incomplete prerequisites with links.
+    The learner can still open the topic.
+
+Topic completion
+- A topic is complete when every unit is completed. A unit is completed when the
+  learner reaches its end and has answered every knowledge check (retries allowed;
+  correctness is not required to complete, but is recorded).
+- Completion is stored as a dated record (local date), NOT recomputed from content.
+  If content later adds a unit, the topic stays complete; the new unit shows as "New".
+  Units removed from content are ignored in storage (orphans are harmless).
+
+Revision schedule (all dates are LOCAL calendar dates, "YYYY-MM-DD")
+- Intervals: [3, 7, 30] days. Defined as a single constant array so it can change.
+- Review 1 is due 3 days after the topic completion date.
+- Each later review is due N days after the date the PREVIOUS review was actually
+  done (late reviews push the schedule; they are not "caught up").
+    complete(D)            -> review1 due D+3
+    review1 done on R1     -> review2 due R1+7
+    review2 done on R2     -> review3 due R2+30
+    review3 done           -> schedule finished (topic marked "Mastered")
+- Outcomes:
+    "I remembered"         -> advance to next step (or finish).
+    "Need another review"  -> stay on the same step, due tomorrow (today+1).
+    "Snooze"               -> same step, due tomorrow. Never drops a review.
+- Due = dueDate <= today (local). Overdue items stay due until reviewed.
+- Timezone: dates are computed from the browser's local date at the time of the
+  action and stored as strings. Changing timezone may shift "today" by a day;
+  that is accepted. Never store due dates as UTC timestamps.
+- Reminders only appear when the app is open (no push/email). Say so in the UI.
+
+Gamification (MVP — keep it small)
+- XP awarded once per unit completion, once per activity first-completion,
+  once per interview practice submission, once per review completed.
+  No XP per click or per correct answer; retries never award extra XP.
+- ~6 badges: First lesson, First topic, First review, First interview attempt,
+  Stage complete, Improved a self-assessment score.
+- Weekly goal instead of daily streak: "Study on N days this week" (default 3,
+  configurable, can be turned off). Missed weeks show nothing negative.
+- One subtle celebration on topic completion / badge earned; disabled under
+  reduced motion; whole gamification UI can be hidden in Settings.
+- Deferred: daily goal, personal bests, level-up animations.
+
+Free-text answers & interview grading
+- Self-assessment only, against a visible rubric, with a sample strong answer.
+  No keyword grading, no AI grading.
+
+Architecture builder (MVP)
+- Structured builder, not a free canvas: pick components from a fixed palette
+  (Client, DNS, CDN, Load Balancer, API Gateway, Service, Cache, Database,
+  Object Storage, Queue, Worker, Search Index), name them, connect them with
+  labelled arrows. Saved as JSON { nodes: [], edges: [] }.
+- Rendered with a simple auto-layout (columns by tier). Keyboard operable via
+  forms/lists, not drag-only.
+
+Storage
+- localStorage behind a typed StorageService interface (get/set/subscribe) so
+  IndexedDB can replace it later.
+- One key: "sdp:v1" holding { schemaVersion, ...state }. Migrations are an ordered
+  list of pure functions vN -> vN+1.
+- Validate on read with Zod. On invalid data: keep the raw string under
+  "sdp:corrupt:<date>", start fresh, and show a non-blocking notice with an
+  option to download the corrupt copy.
+- Multi-tab: listen to the "storage" event and reload state; writes always
+  read-modify-write the latest stored state, so tabs don't overwrite each other.
+- Import = REPLACE (not merge): validate file, show summary (topics completed,
+  XP, reviews), confirm, auto-download a backup of current data first, then replace.
+- Reset = confirmation dialog requiring typing "RESET"; offer export first.
+
+============================================================
+1. CONTENT TEMPLATE (single source of truth)
+============================================================
+
+Topic
+  id (stable kebab-case, never renamed), title, stage, summary, level
+  (beginner|intermediate|advanced), optional (bool), prerequisites (topic ids),
+  estimatedMinutes (sum of units), objectives[], glossary term ids[],
+  units[], interviewProblemId?, revision (questions[], summary, commonMistakes[],
+  applicationQuestion), sources[] (title, url), status (draft|reviewed)
+
+Unit (aim 5–10 min)
+  id, title, estimatedMinutes, sections[] in this order where useful:
+    scenario -> plain explanation -> technical explanation (expandable "go deeper")
+    -> visual -> activity -> example -> knowledge check -> takeaways
+  interviewRelevance (1–2 sentences)
+
+Activity types (each has a renderer + Zod schema)
+  mcq, multi-select, predict-reveal, match, order-steps, estimate (numeric with
+  tolerance + worked solution), simulation (references a named visual component
+  + parameters), spot-the-flaw, short-answer (rubric + model answer).
+  Every activity: explanation per option/outcome, hint1, hint2, solution.
+
+Glossary
+  Global file: term id, term, short definition, optional longer note.
+  Inline usage in MDX: <Term id="latency" /> -> tooltip/popover, keyboard accessible.
+
+Interview problem
+  id, title, prompt, context, clarifying questions (with suggested answers),
+  scale assumptions, step hints per workflow step (8 steps from brief §6),
+  reference solution (requirements, estimates, API, data model, architecture
+  JSON for the builder, deep dives, trade-offs, alternatives),
+  commonMistakes[], followUpQuestions[], rubric (6 dimensions, 1–4 scale each).
+
+Quality checklist (every topic before status=reviewed)
+  [ ] Jargon defined at first use or via <Term>
+  [ ] Numbers state their assumptions
+  [ ] At least one failure case discussed
+  [ ] Trade-offs, not "the one right answer"
+  [ ] Every activity has explanations + hints + solution
+  [ ] Revision questions and summary present
+  [ ] Technically checked by the owner (you); production build hides or badges drafts
+
+============================================================
+2. ROUTES
+============================================================
+
+/                         Dashboard
+/roadmap                  Stages + topic cards
+/learn/[topicId]          Topic overview (objectives, units, prerequisites)
+/learn/[topicId]/[unitId] Lesson player
+/practice                 Practice hub (topic exercises + interview problems)
+/practice/[problemId]     Interview workspace
+/revision                 Revision center (due / upcoming / mastered)
+/revision/session         Active-recall session over due items
+/progress                 Progress, XP, badges, history
+/settings                 Preferences, motion, gamification toggle, export/import/reset
+/glossary                 Searchable glossary
+All dynamic routes use generateStaticParams (static export).
+
+============================================================
+3. PROJECT STRUCTURE
+============================================================
+
+app/                    routes
+components/             shared UI (shadcn-based)
+features/learning/      lesson player, activity renderers, visuals
+features/practice/      interview workspace, architecture builder
+features/revision/      revision center + session
+features/progress/      dashboard widgets, XP, badges
+content/topics/<id>/    topic.ts + units/*.mdx
+content/problems/       interview problems
+content/glossary.ts
+content/schema.ts       Zod schemas for all content
+lib/domain/             pure logic: progress, recommendation, revision, xp, badges, dates
+lib/storage/            StorageService, schema, migrations, import/export
+tests/unit, tests/e2e
+docs/                   CONTENT_GUIDE.md, DATA.md
+
+============================================================
+4. IMPLEMENTATION PHASES
+============================================================
+
+Each phase ends with: lint + typecheck + unit tests + build passing, and a short
+summary of what changed. Stop for review at the end of every phase.
+
+------------------------------------------------------------
+PHASE 1 — Project setup
+------------------------------------------------------------
+Tasks
+- Scaffold Next.js + TS strict + Tailwind + shadcn/ui; static export config.
+- ESLint, Prettier, Vitest, Playwright, npm scripts:
+  dev, build, lint, typecheck, test, test:e2e, validate-content.
+- App shell: header/nav (desktop + mobile), theme tokens, light/dark,
+  focus styles, reduced-motion CSS + useReducedMotion hook.
+- Placeholder pages for every route with proper empty states.
+- Initialize git; README skeleton.
+Done when
+- All routes render, keyboard-navigable shell, build produces static output.
+
+------------------------------------------------------------
+PHASE 2 — Content schema and domain logic (no UI polish yet)
+------------------------------------------------------------
+Tasks
+- content/schema.ts: Zod schemas from §1; build-time validation script that also
+  checks referential integrity (prerequisite ids, glossary ids, unit ids unique).
+- lib/domain/dates.ts: todayLocal(clock), addDays("YYYY-MM-DD", n), compare.
+  Clock is injected everywhere — no direct new Date() in domain code.
+- lib/domain/revision.ts: schedule on completion, applyOutcome, getDue(today),
+  getUpcoming, intervals constant [3,7,30].
+- lib/domain/progress.ts: unit/topic/stage completion, % progress,
+  estimated remaining time.
+- lib/domain/recommend.ts: "recommended next", missing prerequisites.
+- lib/domain/xp.ts + badges.ts: centralized rules, idempotent awards.
+- lib/storage: StorageService, state schema v1, migrations runner,
+  corrupt-data handling, import validation, export.
+Tests (required)
+- Revision: on-time, late review pushes schedule, "need another" -> +1 same step,
+  snooze, finish after 3rd review, month/year boundaries, leap day (Feb 29 + 3).
+- Progress + recommendation with empty, partial, complete states.
+- XP idempotency (completing twice doesn't double-award).
+- Storage: empty, malformed JSON, wrong shape, older version migration,
+  import of invalid file rejected, export -> import round-trip.
+Done when
+- Domain coverage of the above; content validation runs in `npm run build`.
+
+------------------------------------------------------------
+PHASE 3 — Vertical slice: dashboard, roadmap, lesson player, one topic
+------------------------------------------------------------
+Content (seed, status=reviewed)
+- Stage 0: "What is system design?" (1–2 units).
+- Stage 1: "Client-server & request lifecycle" with animated request-flow visual.
+- Stage 2: "Rate limiter" — full topic, 3–4 units, token-bucket simulation
+  (sliders: capacity, refill rate, request rate; play/pause/step; static fallback
+  + text description).
+- Glossary entries used by these topics.
+UI
+- Dashboard: welcome, Continue (resume last unit), Recommended next, overall +
+  stage progress, empty state for new learners ("Start here").
+- Roadmap: stages, topic cards (status, minutes, optional/advanced label,
+  "Recommended next", "Prerequisite not done" hint).
+- Topic overview + lesson player: unit progress bar, sections with progressive
+  disclosure, glossary tooltips, activity renderers (mcq, predict-reveal, order,
+  estimate, simulation), hints in levels, retry, prev/next, resume location saved.
+- Topic completion screen: takeaways, "review scheduled for <date>", next step.
+Tests
+- Component: activity feedback + hints + retry; unit completion.
+- E2E: new learner -> start -> complete rate limiter -> refresh -> progress kept
+  -> revision scheduled 3 days out (mocked clock).
+Done when
+- Acceptance: a new learner knows where to start; one topic shows explanation,
+  visual, interaction, feedback, completion; progress survives refresh.
+
+------------------------------------------------------------
+PHASE 4 — Revision center
+------------------------------------------------------------
+Tasks
+- Dashboard "Ready to review?" card: count of due items, grouped, max 5 per
+  session suggested; non-blocking.
+- /revision: Due, Upcoming (with dates), Mastered.
+- Session: per topic -> recall question first -> reveal summary, key flow/diagram,
+  common mistakes -> one application question -> self-rate
+  (I remembered / Need another review / Snooze) -> show next due date.
+- Copy explaining reminders only appear when the app is opened.
+Tests
+- E2E with mocked clock: complete topic on D; at D+2 nothing due; at D+3 item is due.
+  Late path: review 1 done on D+12 -> next due D+19; review 2 done on D+19 ->
+  next due D+49; review 3 done -> Mastered, nothing further scheduled.
+Done when
+- Acceptance criteria for revision in the brief are met.
+
+------------------------------------------------------------
+PHASE 5 — Interview practice
+------------------------------------------------------------
+Content
+- Interview problem: "Design a URL shortener" (complete reference solution).
+UI
+- Practice hub: list of problems + topic exercises; untimed default,
+  optional timed mode (45 min, per-step suggested time, pause allowed).
+- Workspace: 8-step stepper (brief §6). Each step: prompt, learner notes field,
+  hints on request (2 levels). Requirements/assumptions editor, estimation
+  scratchpad, API/data model fields, architecture builder (§0), deep-dive notes.
+- Reference solution reveal enabled after the learner has written something in
+  at least the requirements + architecture steps; a "reveal anyway" option with
+  confirmation keeps it accessible.
+- Self-assessment rubric (6 dimensions, 1–4) + comparison to previous attempt.
+- Drafts autosave (debounced) per problem; multiple attempts kept.
+Tests
+- Component: architecture builder add/connect/remove via keyboard.
+- E2E: start problem -> type notes -> refresh -> draft restored -> submit rubric.
+Done when
+- Learner can complete a design problem in an interview-like sequence.
+
+------------------------------------------------------------
+PHASE 6 — Data management, gamification, polish
+------------------------------------------------------------
+Tasks
+- Settings: weekly goal, gamification on/off, motion (system/reduce/full),
+  theme, export JSON, import (replace flow from §0), reset (type RESET).
+- Corrupt-data notice + download of corrupt copy.
+- XP display, badges grid on /progress, weekly goal widget, single celebration.
+- /progress: stage completion, activity history, skill areas (by stage),
+  interview attempts and rubric trends.
+- Accessibility pass: axe in Playwright on every route, keyboard-only walkthrough,
+  contrast check, screen-reader labels on visuals.
+- Responsive pass: 360px, 768px, 1280px.
+Done when
+- Export -> reset -> import restores everything (E2E).
+- No axe violations at AA on core routes.
+
+------------------------------------------------------------
+PHASE 7 — Curriculum expansion (in batches, review after each)
+------------------------------------------------------------
+Every topic follows §1 and passes the quality checklist. Each batch = content
+only (plus new visuals/activities if needed), then review before the next batch.
+
+Batch A — Stage 0 & 1 foundations
+  What interviewers evaluate; how to use the platform; vocabulary;
+  APIs & HTTP; databases & data modeling; latency/throughput/availability;
+  caching (cache hit/miss visual); load balancing; vertical vs horizontal
+  scaling (before/after visual); stateless services; back-of-the-envelope
+  estimation; system design interview framework.
+Batch B — Stage 2 building blocks
+  Consistent hashing (ring visual with add/remove node); key-value store;
+  unique ID generator; queues & async (producer/consumer sim); replication,
+  partitioning & sharding; consistency & failure handling (failure injection).
+Batch C — Stage 3 common designs (topic + interview problem each)
+  URL shortener (topic), notification system, news feed, chat system,
+  search autocomplete, web crawler.
+Batch D — Stage 4 media, storage, location
+  YouTube, Google Drive, S3-like object storage, proximity service,
+  nearby friends, Google Maps.
+Batch E — Stage 5 advanced (marked optional/advanced)
+  Distributed message queue, metrics monitoring & alerting, ad click
+  aggregation, hotel reservation, distributed email, real-time gaming
+  leaderboard, payment system, digital wallet, stock exchange.
+Batch F — Stage 6 interview readiness
+  Mixed-topic practice set, timed mock list, weak-area practice (topics with
+  most "Need another review" or low rubric scores), trade-offs/failures review.
+Done when
+- All repo topics mapped and present; validate-content passes; every topic
+  reviewed (or clearly badged Draft).
+
+------------------------------------------------------------
+PHASE 8 — QA and Vercel deployment
+------------------------------------------------------------
+Tasks
+- Full run: lint, typecheck, unit, e2e, build.
+- Manual: empty storage, corrupted storage, refresh, browser restart,
+  two tabs open, import/export, date boundaries (mock clock), mobile + desktop.
+- Push to GitHub; import into Vercel (framework auto-detected, no env vars);
+  preview deploy -> run E2E smoke against preview URL -> production deploy.
+- Verify on production: direct load + refresh of nested routes, localStorage
+  persists, revision due behaviour.
+- Docs: README (install, dev, test, build, deploy; pushes to main deploy
+  production, PRs get previews), docs/CONTENT_GUIDE.md, docs/DATA.md (schema,
+  migrations, backup/reset, "data lives only in this browser; Vercel does not
+  back it up"), known limitations & future work.
+Done when
+- All brief §16 acceptance criteria are met on the production URL.
+
+============================================================
+5. OUT OF SCOPE (unchanged from brief §17)
+============================================================
+Accounts/backend/sync, social features, AI grading, push/email reminders,
+free-form diagram canvas, analytics, monetization.

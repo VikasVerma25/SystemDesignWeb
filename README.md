@@ -1,0 +1,53 @@
+# System Design Prep
+
+An interactive, browser-only learning platform for system design interviews:
+bite-sized lessons, simulations, interview practice, and spaced revision (3 → 7 → 30 days).
+
+- Product brief: [`project-brief.txt`](project-brief.txt)
+- Build plan & final decisions: [`project-build.txt`](project-build.txt) (wins where they differ)
+
+## Stack
+
+Next.js 16 (App Router, **static export**) · TypeScript (strict) · Tailwind CSS v4 ·
+shadcn/ui (Base UI primitives) · Vitest · Playwright + axe.
+
+No backend, no accounts, no environment variables. All progress lives in the
+browser's localStorage — export it from Settings to back it up.
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Dev server at http://localhost:3000 |
+| `npm run build` | Static export to `out/` |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm test` | Unit/component tests (Vitest) |
+| `npm run test:e2e` | End-to-end + accessibility tests (Playwright; starts the dev server) |
+| `npm run check` | lint + typecheck + unit tests + build |
+
+First-time e2e setup: `npx playwright install chromium`.
+
+## Project structure
+
+```
+app/              routes
+components/       shared UI (components/ui = shadcn)
+hooks/            React hooks
+lib/              nav, utils (domain + storage arrive in Phase 2)
+tests/unit        Vitest
+tests/e2e         Playwright
+```
+
+## Status
+
+- [x] Phase 1 — Project setup
+- [ ] Phase 2 — Content schema and domain logic
+- [ ] Phase 3 — Vertical slice
+- [ ] Phase 4 — Revision center
+- [ ] Phase 5 — Interview practice
+- [ ] Phase 6 — Data, gamification, polish
+- [ ] Phase 7 — Curriculum expansion
+- [ ] Phase 8 — QA and Vercel deployment
+
+Deployment instructions will be added in Phase 8.

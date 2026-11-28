@@ -1,0 +1,628 @@
+PROJECT BRIEF — SYSTEM DESIGN INTERVIEW LEARNING PLATFORM
+Version: 1.1
+Purpose: Product and implementation brief for a coding agent
+Companion: project-build.txt holds the final decisions and phased implementation
+plan. Where the two differ, project-build.txt wins.
+Usage: Personal, non-commercial project.
+
+============================================================
+1. PRODUCT VISION
+============================================================
+
+Build a polished, interactive web application that takes a learner from beginner-level understanding of system design to confidently approaching system design interviews.
+
+This must not feel like a static notes website or an endless video course. It should feel like a guided learning journey made of short, achievable steps. Learners should regularly do something: answer a question, estimate capacity, choose a component, arrange a request flow, draw an architecture, debug a design, or explain a trade-off.
+
+Core learning loop:
+Learn a small concept -> see it visualized -> try an activity -> receive feedback -> apply it to a design -> review it later.
+
+Primary audience:
+- Beginners who may not know common backend/distributed-systems terminology.
+- Developers preparing for system design interviews.
+- Learners who want structured revision and interview practice.
+
+Product principles:
+- Bite-sized, focused lessons; avoid intimidating walls of text.
+- Explain jargon before relying on it.
+- Teach reasoning and trade-offs, not memorized diagrams.
+- Make progress visible and motivating without punishing missed days.
+- Prefer learning by doing over passive reading.
+- Keep learner data in the browser; no account or backend required for the initial version.
+- Build a useful, complete MVP before expanding content and mechanics.
+
+============================================================
+2. SOURCE MATERIAL AND CONTENT STRATEGY
+============================================================
+
+Primary reference repository:
+https://github.com/liquidslr/system-design-notes
+
+The repository describes notes based on System Design Interview, Volumes 1 and 2, and includes topics such as:
+- Scaling
+- Back-of-the-envelope estimation
+- System design interview framework
+- Rate limiter
+- Consistent hashing
+- Key-value store
+- Unique ID generator
+- URL shortener
+- Web crawler
+- Notification system
+- News feed
+- Chat
+- Search autocomplete
+- YouTube
+- Google Drive
+- Proximity service and nearby friends
+- Google Maps
+- Distributed message queue
+- Metrics, monitoring, and alerting
+- Ad click aggregation
+- Hotel reservation
+- Distributed email
+- S3-like object storage
+- Real-time leaderboard
+- Payment system
+- Digital wallet
+- Stock exchange
+
+Content requirements:
+1. Audit the repository structure and its available topics before building the content catalog. (Done: 28 topic folders, 01–28, matching the list above.)
+2. Licensing: the repository has no license file. This is a personal, non-commercial project, so the repository may be used freely as source material. Keep a source link on each topic.
+3. Actual product names may be used for design topics (e.g. "Design YouTube", "Design Google Drive").
+4. Use the source as a topic map and reference, not as the product's only content.
+5. Add beginner prerequisites, plain-language definitions, analogies, examples, interactive exercises, common misconceptions, and interview-level extensions.
+6. Make the content accurate, internally consistent, and reviewable. Keep content separate from UI code. Each topic carries a status (draft | reviewed); the owner checks technical correctness before marking it reviewed.
+7. Clearly label optional advanced material so beginners can progress without being overwhelmed.
+8. Do not fabricate source quotations.
+
+Each topic should be authored as structured content with fields such as:
+- id, title, short description, level, prerequisites, estimated duration
+- learning objectives
+- glossary terms
+- lesson sections
+- visual/interactive activity specifications
+- knowledge checks and answer explanations
+- practical exercises
+- interview prompts and evaluation criteria
+- summary / key takeaways
+- source references
+- revision prompts
+
+============================================================
+3. LEARNING PATH AND INFORMATION ARCHITECTURE
+============================================================
+
+Organize the course into clear stages. The stages are a suggested learning sequence, not a requirement to finish every item before exploring.
+
+Stage 0 — Orientation
+- What is system design?
+- What interviewers are evaluating
+- How to use the platform
+- Basic client, server, API, database, and network vocabulary
+
+Stage 1 — Foundations
+- Client-server architecture and request lifecycle
+- APIs and HTTP basics
+- Databases and data modeling basics
+- Latency, throughput, availability, reliability
+- Caching fundamentals
+- Load balancing
+- Vertical vs horizontal scaling
+- Stateless services
+- Basic capacity estimation
+
+Stage 2 — Core building blocks
+- Rate limiting
+- Consistent hashing
+- Key-value stores
+- Unique ID generation
+- Queues and asynchronous processing
+- Replication, partitioning, and sharding
+- Data consistency and failure handling
+
+Stage 3 — Common system designs
+- URL shortener
+- Notification system
+- News feed
+- Chat system
+- Search autocomplete
+- Web crawler
+
+Stage 4 — Media, storage, and location systems
+- YouTube
+- Google Drive
+- S3-like object storage
+- Proximity service and nearby friends
+- Google Maps
+
+Stage 5 — Advanced and specialized systems
+- Metrics, monitoring, and alerting
+- Ad click aggregation
+- Distributed email
+- Real-time leaderboard
+- Hotel reservation
+- Payment system
+- Digital wallet
+- Stock exchange
+
+Stage 6 — Interview readiness
+- Mixed-topic practice
+- Timed mock interviews
+- Weak-area practice
+- Review of trade-offs and failure scenarios
+
+The agent should map the repository topics into this progression, identify missing prerequisites, and add original foundational lessons where needed. Avoid presenting the source repository's chapter order as the only valid learning order.
+
+Navigation should make it easy to answer:
+- Where am I?
+- What have I completed?
+- What is the next small step?
+- How long will it take?
+- What should I revise?
+- What can I practice now?
+
+Use a roadmap/dashboard with stages, topic cards, completion states, estimated effort, and a clear next action. Let users browse freely without losing their place.
+
+Nothing is ever locked. Instead, topic cards show:
+- "Recommended next": the first incomplete topic in path order whose prerequisites are complete.
+- "Prerequisite not done": a soft hint linking incomplete prerequisites. The learner can still open the topic.
+
+A topic is complete when all its units are completed (reached the end and answered every knowledge check; retries allowed). Completion is stored as a dated record and is not undone if content later adds units.
+
+============================================================
+4. LESSON DESIGN: SMALL, ACTIVE, AND CLEAR
+============================================================
+
+Break each topic into short learning units, ideally about 5–10 minutes each. This is a guideline, not a hard limit. Split long concepts into multiple units.
+
+A lesson may include:
+1. A simple motivating problem or real-world scenario.
+2. A plain-language explanation.
+3. A concise technical explanation.
+4. A visual or animation when it clarifies the idea.
+5. A small interaction or prediction question.
+6. A practical example.
+7. A short knowledge check with explanatory feedback.
+8. A compact takeaway and link to the next unit.
+
+Explain technical terms at first use. Provide glossary tooltips or expandable definitions. Avoid unexplained acronyms. Use progressive disclosure: show the essential explanation first and reveal deeper details when requested.
+
+Visual learning ideas:
+- Animated request flow between client, load balancer, service, cache, and database.
+- Before/after scaling diagrams.
+- Cache hit/miss demonstrations.
+- Rate limiter token-bucket simulation with adjustable request rate and capacity.
+- Consistent-hashing ring with node addition/removal.
+- Queue producer/consumer simulation.
+- Replication and partitioning diagrams.
+- Failure injection: stop a component and observe what breaks.
+- Architecture diagrams that reveal one layer at a time.
+
+Animations must be purposeful, controllable, and accessible. Include pause/replay or step controls where useful; respect reduced-motion preferences. Do not use animation merely for decoration. Every visual should have a text explanation and a useful static fallback.
+
+============================================================
+5. LEARN BY DOING
+============================================================
+
+Each topic should have hands-on activities, not just reading.
+
+Activity types:
+- Predict the outcome before revealing it.
+- Multiple choice with reasoning feedback.
+- Match a term to its meaning or use.
+- Order the steps of a request or design process.
+- Configure a simulation with sliders or inputs.
+- Identify a bottleneck or failure mode.
+- Choose between architectural options and explain the trade-off.
+- Complete or rearrange a simple architecture diagram.
+- Estimate traffic, storage, bandwidth, or capacity.
+- Debug a flawed design.
+- Short-answer explanation with a model answer / rubric.
+- Mini design challenge.
+
+Feedback should explain why an answer works or fails, not merely show correct/incorrect. Free-text answers are self-assessed only, against a transparent rubric with a sample strong answer. No keyword or AI grading.
+
+Provide hints in levels:
+- Hint 1: point toward the relevant concept.
+- Hint 2: narrow the choices or reveal a useful constraint.
+- Solution: explain the reasoning step by step.
+
+Allow learners to retry. Track attempts and improvement without making mistakes feel punitive.
+
+============================================================
+6. INTERVIEW PRACTICE MODE
+============================================================
+
+Create a distinct "Interview Practice" area. It should teach learners how to solve a problem as they would in an actual interview, rather than immediately presenting a finished architecture.
+
+Use a guided interview workflow:
+1. Clarify requirements: functional and non-functional.
+2. Establish scale and estimate traffic/storage where relevant.
+3. Define APIs and key data models.
+4. Draw a high-level architecture.
+5. Walk through the main request/data flows.
+6. Deep dive into important components.
+7. Discuss bottlenecks, failures, scaling, consistency, and trade-offs.
+8. Summarize the design and identify improvements.
+
+For each design problem:
+- Present the prompt and interview context.
+- Let the learner record assumptions and ask/answer clarifying questions.
+- Offer a scratchpad for notes and a structured architecture builder: pick components from a fixed palette (Client, DNS, CDN, Load Balancer, API Gateway, Service, Cache, Database, Object Storage, Queue, Worker, Search Index), name them, and connect them with labelled arrows. Keyboard operable; saved as JSON. No free-form canvas in the MVP.
+- Provide progressive hints, but do not force them.
+- Offer a reference solution only after the learner has attempted the problem, while keeping it accessible.
+- Explain alternatives and why one design may be appropriate under particular requirements.
+- Include common mistakes and follow-up questions.
+- Provide a self-assessment rubric for communication, requirements, estimation, architecture, trade-offs, and failure handling.
+- Support untimed practice first; add optional timed mock mode.
+- Save drafts and completion state locally.
+
+Do not grade solely on matching a single reference diagram. Multiple designs can be valid when assumptions and trade-offs are sound.
+
+============================================================
+7. PROGRESS, MOTIVATION, AND GAMIFICATION
+============================================================
+
+Progress must be visible, encouraging, and meaningful.
+
+Track:
+- Stage and topic completion
+- Lesson/unit completion
+- Activity completion and attempts
+- Interview practice attempts and self-assessment
+- Weekly goal: "study on N days this week" (default 3, configurable, can be turned off) instead of a daily streak
+- XP or points
+- Achievements / badges
+- Revision due count
+- Recently studied and next recommended action
+
+Gamification (MVP):
+- XP awarded once per unit completion, activity first-completion, interview practice submission, and completed review. No XP per click or per correct answer; retries never award extra XP.
+- About 6 badges: first lesson, first topic, first review, first interview attempt, stage complete, improved a self-assessment score.
+- A progress map with completed / in-progress / recommended states (no locks).
+- One subtle celebration on topic completion or badge earned; disabled under reduced motion.
+- "Continue where you left off" and "one small step" prompts.
+- Deferred to later: daily goal, personal bests, level-up animations.
+
+Avoid:
+- Excessive confetti, noisy animations, manipulative streak pressure, or shame for missed days.
+- Rewarding rapid clicking or guessing over demonstrated understanding.
+- Making the course appear endless. Show finite stages and clear completion criteria.
+- Blocking learning behind points or streaks.
+
+Gamification should be configurable or easy to tone down. Make progress understandable and never fake completion.
+
+============================================================
+8. REVISION AND SPACED REPETITION
+============================================================
+
+Revision is a first-class feature, separate from the main learning path.
+
+When a learner completes a topic, schedule revision reminders.
+Intervals: [3, 7, 30] days, defined as one constant array so it can change later.
+Each review is counted from the date the previous step was actually done, so late reviews push the schedule forward:
+- First review: due 3 days after the topic completion date.
+- Second review: due 7 days after the first review was done.
+- Third review: due 30 days after the second review was done.
+- After the third review the schedule stops and the topic is marked "Mastered".
+Example: complete on D -> due D+3; reviewed late on D+12 -> next due D+19; reviewed on D+19 -> next due D+49.
+
+When the learner opens the app:
+- Check for due revisions.
+- Show a clear, friendly "Ready to review?" section on the dashboard.
+- Let the learner start a short revision session.
+- Do not interrupt them with a blocking modal.
+- If multiple items are due, group them and show a manageable count.
+
+Revision session should use active recall:
+- Ask a question before revealing the summary.
+- Include key concepts, diagrams/flows, common mistakes, and one small application question.
+- Self-rating outcomes:
+  - "I remembered": advance to the next step (or finish).
+  - "Need another review": stay on the same step, due tomorrow.
+  - "Snooze": stay on the same step, due tomorrow. Due reviews are never silently discarded.
+- Show the next review date.
+
+Dates: all due and completion dates are LOCAL calendar dates stored as "YYYY-MM-DD" strings, never UTC timestamps. An item is due when dueDate <= today (local); overdue items stay due until reviewed. A timezone change may shift "today" by a day; that is accepted. Inject the clock into domain logic and test month/year boundaries and leap days. The app is not a push-notification service: reminders are surfaced when the learner opens the app. Clearly explain this behavior.
+
+============================================================
+9. LOCAL DATA AND PRIVACY
+============================================================
+
+All user progress and preferences must be stored in the browser. No backend or account system is required for the initial release.
+
+Use localStorage for the initial implementation, behind a small storage abstraction. Store a versioned data structure and include:
+- Progress and completion
+- Activity attempts / answers as appropriate
+- XP, achievements, settings
+- Revision queue and review history
+- Interview practice drafts and notes
+- Last visited lesson / resume location
+
+Requirements:
+- Validate stored data when reading it.
+- Handle missing, malformed, or older-version data safely.
+- Include a schema version and migration strategy.
+- Avoid storing unnecessary personal information.
+- Provide export and import of user data (JSON) as a backup. Import REPLACES current data: validate the file, show a summary, confirm, and auto-download a backup of current data first.
+- Provide a clear "Reset my progress" action with confirmation (type "RESET"; offer export first).
+- Do not silently overwrite existing progress. With multiple tabs open, listen for the "storage" event and always read-modify-write the latest stored state.
+- On corrupted data: keep the raw copy under a separate key, start fresh, and show a non-blocking notice with an option to download the corrupt copy.
+- Keep authored course content in static files, not localStorage.
+- Design the storage interface so IndexedDB can replace localStorage if data volume or complexity grows.
+- Explain that local browser data may be lost if the user clears site data or changes browser/device. Export/import is the backup path.
+
+============================================================
+10. PRODUCT UI / UX
+============================================================
+
+Create a modern, polished, responsive learning interface.
+
+Core screens:
+1. Home / dashboard
+   - Welcome and current stage
+   - Continue learning
+   - Small next-step recommendation
+   - Overall and stage progress
+   - Due revisions
+   - Recent activity / achievements
+
+2. Roadmap
+   - Stages and topic cards
+   - Prerequisites and estimated effort
+   - Completion state and optional advanced labels
+
+3. Lesson player
+   - Focused content area
+   - Unit progress
+   - Glossary support
+   - Interactive activity
+   - Previous/next and resume controls
+
+4. Practice hub
+   - Topic-based exercises
+   - Interview design problems
+   - Timed/untimed modes
+
+5. Interview workspace
+   - Prompt, requirements, scratchpad, diagram canvas or structured architecture editor
+   - Workflow steps, hints, rubric, and solution reveal
+
+6. Revision center
+   - Due, upcoming, and completed reviews
+   - Short active-recall sessions
+
+7. Progress / achievements
+   - Stage completion, activity history, skill areas, earned badges
+
+8. Settings / data management
+   - Learning preferences, motion preference, export/import, reset
+
+UX requirements:
+- Mobile, tablet, and desktop responsive.
+- Keyboard accessible; visible focus states; semantic controls.
+- Good contrast and readable typography.
+- Respect reduced-motion settings.
+- Empty states should explain what to do next.
+- Use consistent components and spacing.
+- Avoid overwhelming dashboards and giant menus.
+- Preserve learner context when navigating.
+- Make the next action obvious but never prevent free exploration.
+
+============================================================
+11. TECHNICAL APPROACH
+============================================================
+
+Use a Vercel-friendly frontend stack. Recommended default:
+- Next.js with App Router
+- TypeScript
+- React
+- Tailwind CSS
+- A consistent accessible component system (for example, shadcn/ui if appropriate)
+- SVG-based diagrams and lightweight React interactions; use a diagram library only if it materially helps the architecture editor
+- localStorage through a typed persistence service
+- Static export (output: 'export'): no server code, no API routes, no environment variables. Progress UI renders on the client only (localStorage is unavailable at build time).
+- Content: MDX for lesson prose, TypeScript/JSON for structured data, validated with Zod at build time (invalid content or broken IDs fail the build).
+- Tests: Vitest + Testing Library (unit/component), Playwright (end-to-end, axe accessibility checks).
+- Accessibility target: WCAG 2.2 AA.
+
+The coding agent may propose alternatives, but should document why before changing the stack.
+
+Architecture:
+- Separate content data, domain logic, persistence, and UI.
+- Use typed models for topics, lessons, activities, progress, revisions, and interview attempts.
+- Keep reusable lesson/activity renderers.
+- Keep revision scheduling logic pure and unit-testable.
+- Keep gamification rules centralized and testable.
+- Avoid overengineering or introducing a backend.
+- Use stable IDs for all content and persisted references.
+- Provide a small seed course that proves the end-to-end experience before importing the full curriculum.
+
+Suggested project organization:
+- app/                 routes and page composition
+- components/           reusable UI
+- features/learning/    lesson flow, activity components
+- features/practice/    exercises and interview workspace
+- features/revision/    scheduling and review sessions
+- features/progress/    progress, XP, achievements
+- content/              structured course content
+- lib/storage/           local persistence, migrations, import/export
+- lib/domain/            pure business rules
+- tests/                 unit and integration tests
+
+Testing:
+- Unit tests for progress calculations, XP, revision due dates, rescheduling, migrations, import validation.
+- Component/integration tests for lesson completion, activity feedback, interview draft persistence, and revision flow.
+- Manual responsive and accessibility checks.
+- Test empty storage, corrupted storage, refresh, browser restart, timezone/date boundaries, and import/export.
+- Add linting, type checking, and a production build check.
+
+============================================================
+12. CONTENT AUTHORING AND QUALITY
+============================================================
+
+Create a repeatable content template. Every lesson should have:
+- Beginner-friendly explanation
+- Technical explanation
+- Prerequisite links
+- Glossary terms
+- A visual or concrete example where useful
+- At least one active-learning interaction
+- Feedback and explanation
+- Key takeaways
+- Interview relevance
+- Revision questions
+- Source / attribution metadata
+
+Quality bar:
+- Correct, clear, and not needlessly verbose.
+- Define jargon before using it.
+- Distinguish guarantees from typical behavior and trade-offs.
+- Include failure cases, not just happy paths.
+- Avoid presenting one architecture as universally correct.
+- Use realistic numbers only when assumptions are stated.
+- Review all generated content for technical correctness before publishing.
+
+============================================================
+13. DELIVERABLES
+============================================================
+
+The coding agent should deliver:
+
+A. Working web application
+- Responsive, navigable app with all core screens.
+- Beginner-to-advanced roadmap.
+- Bite-sized lesson player and interactive activities.
+- Interview practice workflow.
+- Progress and gamification.
+- Revision center with 3-day and 7-day review scheduling.
+- Browser-local persistence.
+- Export/import and reset controls.
+
+B. Course content
+- Audited topic catalog mapped from the reference repository.
+- Beginner prerequisites and missing foundational lessons.
+- Explanations and examples (repository may be used freely), with source links per topic.
+- A representative complete vertical slice before scaling to all topics.
+
+C. Engineering quality
+- Clear project structure and setup instructions.
+- TypeScript types and documented data schema.
+- Tests for key domain logic and user flows.
+- Lint/typecheck/build passing.
+- Accessible and responsive UI.
+
+D. Documentation
+- README with install, development, test, build, and deployment steps.
+- Content authoring guide.
+- Explanation of local data storage, backup, and reset.
+- Known limitations and future enhancements.
+
+E. Deployment
+- Deployed to Vercel.
+- Production build succeeds.
+- Deployment instructions and required environment variables documented (ideally none for the MVP).
+- Verify that localStorage works on the deployed domain and that refresh/navigation preserve progress.
+
+============================================================
+14. VERCEL DEPLOYMENT
+============================================================
+
+Deployment plan:
+1. Create the project and ensure the production build works locally.
+2. Push the code to a GitHub repository.
+3. Import the repository into Vercel.
+4. Confirm the framework/build settings are detected correctly.
+5. Configure environment variables only if actually required; do not add secrets for a local-only app.
+6. Deploy a preview and test the full learning flow.
+7. Deploy to production.
+8. Verify direct navigation and refresh on nested routes, responsive layout, local persistence, import/export, and revision due behavior.
+9. Document how future commits trigger deployments.
+
+Important:
+- Vercel hosts the application; browser localStorage belongs to each user's browser and is not synchronized across devices.
+- Do not imply that localStorage data is backed up by Vercel.
+- If the app is later expanded to accounts or cross-device sync, treat that as a separate phase requiring a backend and privacy/security design.
+
+============================================================
+15. IMPLEMENTATION PHASES
+============================================================
+
+Phase 1 — Product skeleton and vertical slice
+- Inspect source repository (license reviewed: personal use, free to use).
+- Define content schema, route map, design system, and data model.
+- Build dashboard, roadmap, lesson player, local persistence, and progress state.
+- Implement one complete sample topic with a lesson, visual, activity, and completion.
+
+Phase 2 — Revision and practice foundation
+- Implement due-review dashboard and revision sessions.
+- Add 3 / 7 / 30-day scheduling (each counted from the previous review) and outcome-based rescheduling.
+- Implement interview practice workflow, scratchpad, rubric, and local draft saving.
+- Add export/import/reset.
+
+Phase 3 — Gamification and polish
+- Add XP, badges, milestone celebrations, and progress summaries.
+- Add responsive and accessibility improvements.
+- Refine visualizations and empty/error states.
+
+Phase 4 — Curriculum expansion
+- Add the remaining repository topics in the planned learning order.
+- Add foundational lessons and missing explanations.
+- Add exercises, interview prompts, and revision questions per topic.
+- Validate content quality and source attribution.
+
+Phase 5 — QA and Vercel launch
+- Run tests, lint, typecheck, and production build.
+- Test local persistence, corrupted data recovery, revision dates, and import/export.
+- Test desktop/mobile and accessibility.
+- Deploy preview, verify, then deploy production.
+- Document known limitations and next steps.
+
+The agent should work in small, reviewable increments. Do not generate the entire application and all 28 topics in one unreviewed step. First establish a working vertical slice, then expand systematically.
+
+============================================================
+16. ACCEPTANCE CRITERIA
+============================================================
+
+The MVP is acceptable when:
+- A new learner can understand where to start and what the next step is.
+- The course is divided into finite stages and bite-sized units.
+- At least one complete topic demonstrates explanation, visual learning, interaction, feedback, and completion.
+- Learners can attempt a design problem using an interview-like sequence.
+- Progress survives refresh and browser restart on the same browser.
+- Completing a topic schedules a review 3 days later; later reviews follow at 7 and 30 days after each previous review, then stop.
+- Due reviews are visible when the app opens, without requiring push notifications.
+- Learners can complete a revision and see the next scheduled review.
+- XP/achievements reward meaningful progress and do not block learning.
+- Data can be exported, imported, and reset with confirmation.
+- The interface is responsive, keyboard usable, and respects reduced motion.
+- The app builds successfully and is deployed on Vercel.
+- Every topic links to its source in the reference repository.
+
+============================================================
+17. OUT OF SCOPE FOR INITIAL MVP
+============================================================
+
+Do not build these unless the core MVP is complete:
+- User accounts, authentication, backend, or cloud sync.
+- Social feeds, leaderboards between users, or multiplayer.
+- AI-generated grading or paid AI APIs.
+- Push notifications or email reminders.
+- A complex free-form diagram editor if a simpler structured architecture builder can teach the workflow.
+- Excessive analytics or tracking.
+- Monetization.
+
+Potential future improvements:
+- Optional accounts and cross-device sync.
+- More adaptive revision intervals.
+- Additional original system design cases.
+- AI-assisted mock interview feedback, with clear limitations and cost/privacy controls.
+- Community-created practice problems.
+- More advanced architecture canvas and simulation tools.
+
+============================================================
+FINAL INSTRUCTION TO THE CODING AGENT
+============================================================
+
+Follow project-build.txt phase by phase, stopping for review at the end of each phase. Build a small, polished end-to-end vertical slice before expanding the curriculum. Keep the product focused on active learning, interview reasoning, visible progress, and reliable local revision scheduling. Make reasonable implementation decisions without asking about every minor detail, but flag important trade-offs and keep the code and content easy to review.
