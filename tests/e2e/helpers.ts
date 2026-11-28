@@ -8,7 +8,8 @@ export async function answerActivity(section: Locator) {
     case "spot-the-flaw":
     case "predict-reveal":
     case "simulation":
-      await section.getByRole("radio").first().check();
+      // Scope to the answer group: simulations can contain their own radios (e.g. cache hit/miss).
+      await section.getByRole("group", { name: "Choose one answer" }).getByRole("radio").first().check();
       await section.getByRole("button", { name: /Check answer|Lock in prediction/ }).click();
       break;
     case "multi-select":

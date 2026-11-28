@@ -1,8 +1,7 @@
 "use client";
 
 import type { Activity } from "@/content/schema";
-import { RequestFlow } from "../visuals/request-flow";
-import { TokenBucketSim } from "../visuals/token-bucket";
+import { VISUALS } from "../visuals";
 import { ChoiceQuestion } from "./choice";
 import { Estimate } from "./estimate";
 import { Match } from "./match";
@@ -10,11 +9,6 @@ import { MultiSelect } from "./multi-select";
 import { OrderSteps } from "./order-steps";
 import { ActivityShell, useActivityRecord } from "./shell";
 import { ShortAnswer } from "./short-answer";
-
-const SIMULATIONS = {
-  "token-bucket": TokenBucketSim,
-  "request-flow": RequestFlow,
-} as const;
 
 export function ActivityBlock({ activity, topicId, unitId }: { activity: Activity; topicId: string; unitId: string }) {
   const target = { topicId, unitId, activityId: activity.id };
@@ -48,7 +42,7 @@ export function ActivityBlock({ activity, topicId, unitId }: { activity: Activit
           case "short-answer":
             return <ShortAnswer activity={activity} onAnswer={submit} />;
           case "simulation": {
-            const Sim = SIMULATIONS[activity.simulation];
+            const Sim = VISUALS[activity.simulation];
             return (
               <>
                 <Sim {...activity.params} />

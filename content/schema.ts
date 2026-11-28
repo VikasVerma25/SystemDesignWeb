@@ -142,6 +142,8 @@ export const Topic = z.object({
     summary: Text,
     commonMistakes: z.array(Text).min(1),
     applicationQuestion: QA,
+    /** Optional diagram/simulation shown with the summary during review. */
+    visual: SimulationName.optional(),
   }),
   sources: z.array(z.object({ title: Text, url: z.url() })).default([]),
   status: z.enum(["draft", "reviewed"]),

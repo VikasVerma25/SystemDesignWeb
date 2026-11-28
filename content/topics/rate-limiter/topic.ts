@@ -258,6 +258,7 @@ export const rateLimiter: TopicInput = {
     },
   ],
   revision: {
+    visual: "token-bucket",
     recallQuestions: [
       {
         question: "What are the two parameters of a token bucket, and what does each control?",

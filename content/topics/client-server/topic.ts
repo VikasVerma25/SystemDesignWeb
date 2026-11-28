@@ -166,6 +166,7 @@ export const clientServer: TopicInput = {
     },
   ],
   revision: {
+    visual: "request-flow",
     recallQuestions: [
       { question: "What does DNS do?", answer: "Translates a domain name (example.com) into the IP address of a server." },
       { question: "Why put a load balancer in front of app servers?", answer: "To spread requests across several servers and route around unhealthy ones." },

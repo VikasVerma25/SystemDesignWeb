@@ -16,7 +16,7 @@ export function useActivityRecord({ topicId, unitId, activityId }: ActivityRef) 
   const record = snap?.state.activities[activityKey(topicId, unitId, activityId)];
   const submit = (correct: boolean | null) =>
     dispatch((s, ctx) => recordActivityAttempt(s, ctx, { topicId, unitId, activityId, correct }));
-  return { record, submit };
+  return { record, submit, hydrated: snap !== null };
 }
 
 const TYPE_LABEL: Record<Activity["type"], string> = {
@@ -40,7 +40,7 @@ export function ActivityShell({
   target: ActivityRef;
   children: React.ReactNode;
 }) {
-  const { record } = useActivityRecord(target);
+  const { record, hydrated } = useActivityRecord(target);
   // 0 = nothing shown, 1 = hint 1, 2 = hint 2, 3 = solution
   const [level, setLevel] = useState(0);
   const solved = Boolean(record?.firstCorrectOn) || record?.firstCorrectOn === null;
@@ -66,7 +66,10 @@ export function ActivityShell({
         {activity.prompt}
       </h3>
 
-      {children}
+      {/* Disabled until hydrated: input made in the static HTML before React takes over would be lost. */}
+      <fieldset disabled={!hydrated} className="m-0 min-w-0 border-0 p-0">
+        {children}
+      </fieldset>
 
       <div className="mt-5 border-t pt-4">
         <div className="flex flex-wrap gap-2">

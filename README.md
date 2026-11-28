@@ -50,7 +50,7 @@ tests/e2e         Playwright
 - [x] Phase 1 — Project setup
 - [x] Phase 2 — Content schema and domain logic
 - [x] Phase 3 — Vertical slice
-- [ ] Phase 4 — Revision center
+- [x] Phase 4 — Revision center
 - [ ] Phase 5 — Interview practice
 - [ ] Phase 6 — Data, gamification, polish
 - [ ] Phase 7 — Curriculum expansion

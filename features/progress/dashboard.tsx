@@ -9,6 +9,7 @@ import { overallProgress, stageProgress } from "@/lib/domain/progress";
 import { nextStep } from "@/lib/domain/recommend";
 import { minutes } from "@/lib/format";
 import { useAppStore } from "@/lib/storage/store";
+import { ReviewCard } from "@/features/revision/review-card";
 
 export function Dashboard() {
   const snap = useAppStore();
@@ -17,7 +18,7 @@ export function Dashboard() {
   const { state } = snap;
   const step = nextStep(state, catalog);
   const overall = overallProgress(state, catalog);
-  const isNew = Object.keys(state.activities).length === 0;
+  const isNew = Object.keys(state.activities).length === 0 && Object.keys(state.topics).length === 0;
   const stagesWithTopics = catalog.stages.filter((s) => catalog.topics.some((t) => t.stage === s.id));
 
   return (
@@ -30,6 +31,8 @@ export function Dashboard() {
             : "Pick up where you left off: one small step at a time."}
         </p>
       </div>
+
+      <ReviewCard state={state} />
 
       <section aria-labelledby="next-step" className="rounded-xl border border-primary/40 bg-primary/5 p-5 sm:p-6">
         {step ? (
