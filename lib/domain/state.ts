@@ -23,6 +23,8 @@ const InterviewAttempt = z.object({
   /** ISO timestamp of the last autosave (ordering only, not scheduling). */
   updatedAt: z.string(),
   timed: z.boolean().default(false),
+  /** Seconds spent so far in timed mode (saved periodically, survives refresh). */
+  elapsedSec: z.number().min(0).default(0),
   notes: z.record(z.string(), z.string()).default({}),
   architecture: Architecture.default({ nodes: [], edges: [] }),
   /** Self-assessment, 1–4 per rubric dimension. */

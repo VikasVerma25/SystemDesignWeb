@@ -35,6 +35,8 @@ First-time e2e setup: `npx playwright install chromium`.
 app/              routes
 components/       shared UI (components/ui = shadcn)
 features/learning lesson player, activities, visuals (token bucket, request flow)
+features/practice interview workspace, architecture builder, rubric
+features/revision review card, revision center, review session
 features/progress dashboard
 hooks/            React hooks
 content/          course content + Zod schemas (validated at build)
@@ -51,7 +53,7 @@ tests/e2e         Playwright
 - [x] Phase 2 — Content schema and domain logic
 - [x] Phase 3 — Vertical slice
 - [x] Phase 4 — Revision center
-- [ ] Phase 5 — Interview practice
+- [x] Phase 5 — Interview practice
 - [ ] Phase 6 — Data, gamification, polish
 - [ ] Phase 7 — Curriculum expansion
 - [ ] Phase 8 — QA and Vercel deployment

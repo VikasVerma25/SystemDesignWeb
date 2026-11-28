@@ -15,6 +15,7 @@ const ROUTES = [
   "/learn/rate-limiter/distributed",
   "/learn/client-server/request-lifecycle",
   "/learn/what-is-system-design/what-it-means",
+  "/practice/url-shortener",
 ];
 
 for (const route of ROUTES) {
