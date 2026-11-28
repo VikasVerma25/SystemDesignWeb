@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { SiteHeader } from "@/components/site-header";
 import { StorageNotice } from "@/components/storage-notice";
+import { MotionSync } from "@/components/motion-sync";
+import { AchievementToast } from "@/components/achievement-toast";
 import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
 
@@ -28,11 +30,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           >
             Skip to content
           </a>
+          <MotionSync />
           <SiteHeader />
           <StorageNotice />
           <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 outline-none sm:py-12">
             {children}
           </main>
+          <AchievementToast />
         </ThemeProvider>
       </body>
     </html>

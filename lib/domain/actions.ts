@@ -91,3 +91,7 @@ export function setResume(state: AppState, input: { topicId: string; unitId: str
   const r = state.resume;
   return r?.topicId === input.topicId && r.unitId === input.unitId ? state : { ...state, resume: input };
 }
+
+export function updateSettings(state: AppState, patch: Partial<AppState["settings"]>): AppState {
+  return { ...state, settings: { ...state.settings, ...patch } };
+}

@@ -44,7 +44,7 @@ export async function completeUnit(page: Page, topicId: string, unitId: string) 
   expect(count).toBeGreaterThan(0);
   for (let i = 0; i < count; i++) await answerActivity(activities.nth(i));
   await page.getByRole("button", { name: "Complete unit" }).click();
-  await expect(page.getByText(/Unit complete|Topic complete/)).toBeVisible();
+  await expect(page.getByText(/^(Unit complete|Topic complete:)/)).toBeVisible();
 }
 
 export async function readState(page: Page) {

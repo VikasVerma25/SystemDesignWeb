@@ -54,7 +54,7 @@ tests/e2e         Playwright
 - [x] Phase 3 — Vertical slice
 - [x] Phase 4 — Revision center
 - [x] Phase 5 — Interview practice
-- [ ] Phase 6 — Data, gamification, polish
+- [x] Phase 6 — Data, gamification, polish
 - [ ] Phase 7 — Curriculum expansion
 - [ ] Phase 8 — QA and Vercel deployment
 

@@ -10,6 +10,7 @@ import { nextStep } from "@/lib/domain/recommend";
 import { minutes } from "@/lib/format";
 import { useAppStore } from "@/lib/storage/store";
 import { ReviewCard } from "@/features/revision/review-card";
+import { WeekCard } from "./week-card";
 
 export function Dashboard() {
   const snap = useAppStore();
@@ -62,6 +63,8 @@ export function Dashboard() {
           </>
         )}
       </section>
+
+      <WeekCard state={state} />
 
       <section aria-labelledby="your-progress" className="rounded-xl border bg-card p-5 sm:p-6">
         <div className="mb-4 flex items-baseline justify-between gap-4">

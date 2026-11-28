@@ -77,7 +77,12 @@ export function CompleteUnitBar({ topic, unitId }: { topic: Topic; unitId: strin
         {!state ? (
           <p className="text-sm text-muted-foreground">Loading your progress…</p>
         ) : done && topicDone ? (
-          <TopicComplete topicTitle={topic.title} reviewDue={review?.dueDate ?? null} recommended={recommended} />
+          <TopicComplete
+            topicTitle={topic.title}
+            reviewDue={review?.dueDate ?? null}
+            recommended={recommended}
+            celebrate={state.settings.gamification}
+          />
         ) : done ? (
           <p className="flex items-center gap-2 font-medium">
             <CheckCircle2 className="size-5 text-emerald-600" aria-hidden />
@@ -130,15 +135,22 @@ function TopicComplete({
   topicTitle,
   reviewDue,
   recommended,
+  celebrate,
 }: {
   topicTitle: string;
   reviewDue: string | null;
   recommended: Topic | null;
+  celebrate: boolean;
 }) {
   return (
     <div className="grid gap-4">
       <p className="flex items-center gap-2 text-lg font-semibold">
-        <PartyPopper className="size-6 text-primary" aria-hidden />
+        {celebrate ? (
+          // One small, one-off celebration; CSS removes it under reduced motion.
+          <PartyPopper className="size-6 animate-in text-primary duration-700 zoom-in-50 spin-in-12" aria-hidden />
+        ) : (
+          <CheckCircle2 className="size-6 text-emerald-600" aria-hidden />
+        )}
         Topic complete: {topicTitle}
       </p>
       {reviewDue && (

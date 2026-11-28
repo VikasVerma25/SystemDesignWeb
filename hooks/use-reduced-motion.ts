@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useAppStore } from "@/lib/storage/store";
 
 const QUERY = "(prefers-reduced-motion: reduce)";
 
@@ -10,11 +11,12 @@ function subscribe(cb: () => void) {
   return () => mql.removeEventListener("change", cb);
 }
 
-/** True when the OS asks for reduced motion. Server render assumes reduced (safe default). */
+/**
+ * True when motion should be reduced: the in-app setting wins ("reduce"/"full"),
+ * otherwise the OS preference. Server render assumes reduced (safe default).
+ */
 export function useReducedMotion() {
-  return useSyncExternalStore(
-    subscribe,
-    () => window.matchMedia(QUERY).matches,
-    () => true,
-  );
+  const os = useSyncExternalStore(subscribe, () => window.matchMedia(QUERY).matches, () => true);
+  const setting = useAppStore()?.state.settings.motion ?? "system";
+  return setting === "system" ? os : setting === "reduce";
 }

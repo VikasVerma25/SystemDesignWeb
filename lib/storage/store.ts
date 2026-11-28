@@ -4,6 +4,7 @@ import type { ActionContext } from "@/lib/domain/actions";
 import { todayLocal } from "@/lib/domain/dates";
 import type { AppState } from "@/lib/domain/state";
 import {
+  CORRUPT_KEY_PREFIX,
   createLocalStorageService,
   StorageWriteError,
   type Recovery,
@@ -23,6 +24,7 @@ export type Snapshot = {
 };
 
 let service: StorageService | null = null;
+let rawStorage: Storage | null = null;
 let snapshot: Snapshot | null = null;
 const listeners = new Set<() => void>();
 
@@ -51,6 +53,7 @@ function getService(): StorageService {
     storage = memoryStorage();
     blocked = true;
   }
+  rawStorage = storage;
   service = createLocalStorageService(storage);
   service.subscribe(() => {
     // Another tab changed progress: re-read so this tab shows it too.
@@ -119,8 +122,26 @@ export function useAppStore(): Snapshot | null {
   return useSyncExternalStore(subscribe, getSnapshot, () => null);
 }
 
+/** Copies of unreadable saved data kept during recovery (see local-storage.ts). */
+export function listCorruptBackups(): { key: string; savedAt: string; text: string }[] {
+  getService();
+  const s = rawStorage!;
+  const out = [];
+  for (let i = 0; i < s.length; i++) {
+    const key = s.key(i);
+    if (key?.startsWith(CORRUPT_KEY_PREFIX))
+      out.push({ key, savedAt: key.slice(CORRUPT_KEY_PREFIX.length), text: s.getItem(key) ?? "" });
+  }
+  return out.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+}
+
+export function deleteCorruptBackup(key: string) {
+  if (key.startsWith(CORRUPT_KEY_PREFIX)) rawStorage?.removeItem(key);
+}
+
 /** Test helper: forget cached state so the next read comes from storage. */
 export function __resetStoreForTests() {
   service = null;
+  rawStorage = null;
   snapshot = null;
 }
