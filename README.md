@@ -24,6 +24,7 @@ browser's localStorage — export it from Settings to back it up.
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | Unit/component tests (Vitest) |
 | `npm run test:e2e` | End-to-end + accessibility tests (Playwright; starts the dev server) |
+| `npm run validate-content` | Validate course content (schema + cross-references) |
 | `npm run check` | lint + typecheck + unit tests + build |
 
 First-time e2e setup: `npx playwright install chromium`.
@@ -34,7 +35,10 @@ First-time e2e setup: `npx playwright install chromium`.
 app/              routes
 components/       shared UI (components/ui = shadcn)
 hooks/            React hooks
-lib/              nav, utils (domain + storage arrive in Phase 2)
+content/          course content + Zod schemas (validated at build)
+lib/domain        pure rules: dates, revision, progress, XP, badges, actions
+lib/storage       localStorage service, migrations, export/import
+lib/              nav, utils
 tests/unit        Vitest
 tests/e2e         Playwright
 ```
@@ -42,7 +46,7 @@ tests/e2e         Playwright
 ## Status
 
 - [x] Phase 1 — Project setup
-- [ ] Phase 2 — Content schema and domain logic
+- [x] Phase 2 — Content schema and domain logic
 - [ ] Phase 3 — Vertical slice
 - [ ] Phase 4 — Revision center
 - [ ] Phase 5 — Interview practice

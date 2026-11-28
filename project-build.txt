@@ -87,7 +87,7 @@ Architecture builder (MVP)
 Storage
 - localStorage behind a typed StorageService interface (get/set/subscribe) so
   IndexedDB can replace it later.
-- One key: "sdp:v1" holding { schemaVersion, ...state }. Migrations are an ordered
+- One key: "sdp:state" holding { schemaVersion, ...state }. Migrations are an ordered
   list of pure functions vN -> vN+1.
 - Validate on read with Zod. On invalid data: keep the raw string under
   "sdp:corrupt:<date>", start fresh, and show a non-blocking notice with an
