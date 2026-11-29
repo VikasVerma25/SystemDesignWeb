@@ -32,6 +32,7 @@
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
   --color-muted: var(--muted);
+  --color-track: var(--track);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
@@ -121,23 +122,24 @@
   --dur-celebrate: 640ms;
 
   /* ---- Core (shadcn) — light ------------------------------------- */
-  --background: oklch(0.985 0.006 270);
-  --foreground: oklch(0.21 0.03 270);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.21 0.03 270);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.21 0.03 270);
+  --background: oklch(0.975 0.008 85);       /* pale cream, easy on the eyes */
+  --foreground: oklch(0.24 0.025 60);
+  --card: oklch(0.995 0.004 90);             /* soft white, stands out from the cream */
+  --card-foreground: oklch(0.24 0.025 60);
+  --popover: oklch(0.995 0.004 90);
+  --popover-foreground: oklch(0.24 0.025 60);
   --primary: oklch(0.5 0.21 275);
   --primary-foreground: oklch(0.99 0.005 275);
   --secondary: oklch(0.95 0.022 275);
   --secondary-foreground: oklch(0.32 0.09 275);
-  --muted: oklch(0.955 0.01 270);
-  --muted-foreground: oklch(0.49 0.03 270);
+  --muted: oklch(0.945 0.012 82);
+  --track: oklch(0.87 0.02 75);              /* empty part of bars, rings, goal days */
+  --muted-foreground: oklch(0.47 0.03 60);
   --accent: oklch(0.95 0.028 275);
   --accent-foreground: oklch(0.34 0.11 275);
   --destructive: oklch(0.53 0.2 25);
-  --border: oklch(0.905 0.015 270);
-  --input: oklch(0.64 0.02 270);
+  --border: oklch(0.895 0.016 78);
+  --input: oklch(0.62 0.025 65);
   --ring: oklch(0.55 0.2 275);
 
   /* Charts: primary · warm · teal · orchid · sky */
@@ -147,7 +149,7 @@
   --chart-4: oklch(0.56 0.2 320);
   --chart-5: oklch(0.55 0.15 245);
 
-  --sidebar: oklch(0.975 0.008 270);
+  --sidebar: oklch(0.965 0.009 85);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
@@ -205,13 +207,13 @@
   --section-foreground: var(--primary-foreground);
   --section-ink: oklch(0.45 0.18 275);
   --section-surface: oklch(0.96 0.025 275);
-  --header-tint: oklch(0.985 0.006 270 / 0.86);
+  --header-tint: oklch(0.975 0.008 85 / 0.86);
   --section-pattern: none;
 
   /* ---- Elevation (tinted, never pure black) ----------------------- */
-  --shadow-xs: 0 1px 2px oklch(0.3 0.06 275 / 0.06);
-  --shadow-card: 0 1px 2px oklch(0.3 0.06 275 / 0.05), 0 6px 20px -8px oklch(0.3 0.06 275 / 0.14);
-  --shadow-raised: 0 2px 4px oklch(0.3 0.06 275 / 0.06), 0 16px 36px -12px oklch(0.3 0.06 275 / 0.22);
+  --shadow-xs: 0 1px 2px oklch(0.35 0.04 60 / 0.07);
+  --shadow-card: 0 1px 2px oklch(0.35 0.04 60 / 0.06), 0 6px 20px -8px oklch(0.35 0.04 60 / 0.14);
+  --shadow-raised: 0 2px 4px oklch(0.35 0.04 60 / 0.07), 0 16px 36px -12px oklch(0.35 0.04 60 / 0.2);
   --highlight: inset 0 1px 0 oklch(1 0 0 / 0.6);
 }
 
@@ -228,6 +230,7 @@
   --secondary: oklch(0.28 0.04 275);
   --secondary-foreground: oklch(0.92 0.02 275);
   --muted: oklch(0.25 0.025 275);
+  --track: oklch(0.35 0.03 275);
   --muted-foreground: oklch(0.75 0.03 275);
   --accent: oklch(0.3 0.06 275);
   --accent-foreground: oklch(0.94 0.04 275);
@@ -302,11 +305,11 @@
 
 /* Learn — calm teal, no pattern behind reading */
 [data-section="learn"] {
-  --section: oklch(0.53 0.1 195);
+  --section: oklch(0.5 0.1 195);
   --section-foreground: oklch(0.99 0.01 195);
   --section-ink: oklch(0.45 0.08 200);
   --section-surface: oklch(0.965 0.02 195);
-  --header-tint: oklch(0.975 0.012 195 / 0.9);
+  --header-tint: oklch(0.972 0.014 110 / 0.9); /* warm sage-cream, matches the cream base */
   --accent: var(--section-surface);
   --accent-foreground: var(--section-ink);
   --section-pattern: none;
@@ -321,7 +324,7 @@
 
 /* Practice — energetic tangerine, whiteboard grid */
 [data-section="practice"] {
-  --section: oklch(0.57 0.18 42);
+  --section: oklch(0.54 0.18 42);
   --section-foreground: oklch(0.99 0.01 42);
   --section-ink: oklch(0.5 0.16 40);
   --section-surface: oklch(0.965 0.03 55);
@@ -362,10 +365,10 @@
 /* Dashboard + Progress — celebratory gold, confetti specks */
 [data-section="dashboard"], [data-section="progress"] {
   --section: oklch(0.62 0.14 75);
-  --section-foreground: oklch(0.22 0.05 60);
+  --section-foreground: oklch(0.17 0.04 60);
   --section-ink: oklch(0.48 0.11 65);
-  --section-surface: oklch(0.97 0.045 90);
-  --header-tint: oklch(0.98 0.025 90 / 0.9);
+  --section-surface: oklch(0.965 0.03 88);
+  --header-tint: oklch(0.978 0.014 88 / 0.9);
   --accent: var(--section-surface);
   --accent-foreground: var(--section-ink);
   --section-pattern:

@@ -31,7 +31,7 @@ export function UnitProgress({ topic, unitId }: { topic: Topic; unitId: string }
               aria-label={`Unit ${i + 1}: ${u.title}${done ? " (completed)" : ""}`}
               className={cn(
                 "block h-2 rounded-full transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-                done ? "bg-primary" : "bg-muted",
+                done ? "bg-primary" : "bg-track",
                 current && "ring-2 ring-primary/40 ring-offset-2 ring-offset-background",
               )}
             />

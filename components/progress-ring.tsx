@@ -6,7 +6,7 @@ export function ProgressRing({ value, max, stage, size = 88, label }: { value: n
   return (
     <div role="img" data-stage={stage} aria-label={`${label}: ${pct}%`} className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }}>
       <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden>
-        <circle cx="50" cy="50" r={r} fill="none" strokeWidth="9" className="stroke-muted" />
+        <circle cx="50" cy="50" r={r} fill="none" strokeWidth="9" className="stroke-track" />
         <circle
           cx="50"
           cy="50"

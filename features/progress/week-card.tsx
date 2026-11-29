@@ -51,7 +51,7 @@ export function WeekCard({ state }: { state: AppState }) {
             >
               <span
                 className={cn(
-                  "grid size-9 place-items-center rounded-full border bg-muted",
+                  "grid size-9 place-items-center rounded-full border bg-track/60",
                   done && "border-warm bg-warm text-warm-foreground",
                   isToday && !done && "border-2 border-dashed border-warm-ink bg-transparent",
                   date > today && "opacity-60",

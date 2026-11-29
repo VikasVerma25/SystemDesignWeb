@@ -25,7 +25,7 @@ export function ProgressBar({
       aria-valuenow={value}
       aria-valuetext={`${value} of ${max}`}
       data-stage={stage}
-      className={cn("h-2 w-full overflow-hidden rounded-full bg-muted", className)}
+      className={cn("h-2 w-full overflow-hidden rounded-full bg-track", className)}
     >
       <div className={cn("h-full rounded-full transition-[width] duration-500", stage === undefined ? "bg-primary" : "bg-stage")} style={{ width: `${pct}%` }} />
     </div>
