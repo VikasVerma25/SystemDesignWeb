@@ -52,9 +52,11 @@ Notice the same pattern as object storage and YouTube: big bytes on one path (bl
 
 ## Sync conflicts
 
-Two devices can change the same file before either has heard about the other's change. One simple, safe rule: **the first change the server processes wins**. A later change built on an older version is detected as a conflict.
+Two devices can change the same file before either has heard about the other's change.
 
 <Activity id="conflict-mcq" />
+
+One simple, safe rule: **the first change the server processes wins**. A later change built on an older version is detected as a conflict and saved as a separate **conflict copy**, so the user can merge or choose and neither edit is silently lost.
 
 The service detects the conflict by comparing version numbers: each upload says which version it was based on, and if that isn't the current version, someone else got there first.
 

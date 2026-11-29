@@ -12,7 +12,7 @@ A message queue lets **producers** write messages and **consumers** read them la
 Asking "do consumers need to replay old messages?" is a good early question. A classic queue deletes a message once it's consumed. A **log-based** queue keeps messages for a set time and lets each reader track its own position, which is what makes replay and multiple independent readers possible. This lesson designs the log-based kind.
 
 <Callout type="analogy">
-A classic queue is a ticket roll at a deli counter: once a number is called, it's gone. A log is a ship's logbook: entries are written in order and never erased, and anyone can read from any page, keeping their own bookmark.
+A classic queue is a ticket roll at a deli counter: once a number is called, it's gone. A log is a ship's logbook: entries are written in order and kept for the retention period, and anyone can read from any page, keeping their own bookmark.
 </Callout>
 
 ## Topics, partitions and brokers
@@ -22,13 +22,13 @@ A classic queue is a ticket roll at a deli counter: once a number is called, it'
 - A **broker** is a server that stores some partitions. A cluster has many brokers, and partitions are spread across them.
 - Every message in a partition gets a sequence number called its **offset**: 0, 1, 2 and so on.
 
-Which partition does a message go to? If the message has a **key** (a user id, an order id), the producer hashes the key, so the same key always lands in the same partition. Without a key, messages are spread round-robin.
+<Activity id="order-key" />
+
+Which partition does a message go to? If the message has a **key** (a user id, an order id), the producer hashes the key, so the same key always lands in the same partition (as long as the partition count doesn't change). Without a key, messages are spread round-robin.
 
 <Callout type="warning">
 Order is guaranteed **within a partition only**. Two messages in different partitions have no defined order relative to each other. If "related messages in order" is a requirement, make sure related messages share a key.
 </Callout>
-
-<Activity id="order-key" />
 
 ## Consumer groups
 

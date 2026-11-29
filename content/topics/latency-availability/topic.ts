@@ -175,7 +175,7 @@ export const latencyAvailability: TopicInput = {
             "Which component has no second copy that can take over within minutes?",
           ],
           solution:
-            "The load balancers and app servers are redundant, but there's only one database. If it fails, everything fails, and restoring from a nightly backup takes time and loses up to a day of data. That alone rules out 99.99% (about 52 minutes a year). Add a replica that can be promoted, ideally in another zone.",
+            "The load balancers and app servers are redundant, but there's only one database. If it fails, everything fails, and restoring from a nightly backup takes time and loses up to a day of data. A single failure that needs a restore would use up far more than the 99.99% budget (about 52 minutes a year). Add a replica that can be promoted, ideally in another zone.",
           options: [
             {
               id: "too-many-app",

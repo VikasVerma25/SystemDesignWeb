@@ -19,7 +19,7 @@ A closer look at each idea:
 
 A large share of the web is duplicated: the same article on several sites, printer-friendly versions, pages that differ only by tracking parameters in the URL. Storing them all wastes space and pollutes the search index.
 
-Comparing every new page character by character against billions of stored pages is impossible. Instead, compute a **hash** (a short fingerprint, such as a 64-bit or 128-bit checksum) of each page's content. Store the hashes in a fast lookup set. If a new page's hash is already there, it's a duplicate; drop it.
+Comparing every new page character by character against billions of stored pages is far too slow. Instead, compute a **hash** (a short fingerprint, such as a 64-bit or 128-bit checksum) of each page's content. Store the hashes in a fast lookup set. If a new page's hash is already there, it's a duplicate; drop it.
 
 <Deeper title="What about near-duplicates?">
 An exact hash changes completely if one character changes, so two copies of an article with different adverts in the sidebar look different. Near-duplicate detection uses techniques like SimHash or MinHash, which produce fingerprints that are similar when pages are similar. That's often beyond the scope of an interview, but mentioning it shows you know exact hashing has limits.

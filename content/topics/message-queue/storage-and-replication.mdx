@@ -27,7 +27,7 @@ A message stored on one disk is one failure away from being lost. So each partit
 - One copy is the **leader**. Producers write to it and, by default, consumers read from it.
 - The others are **followers**. They continually fetch new messages from the leader and append them to their own logs.
 
-Followers that are caught up within an allowed lag form the set of <Term id="in-sync-replica">in-sync replicas</Term> (ISR). If a follower falls too far behind, it's dropped from the set until it catches up. When a leader dies, the coordination service promotes an in-sync follower to leader, because it has every acknowledged message.
+Followers that are caught up within an allowed lag form the set of <Term id="in-sync-replica">in-sync replicas</Term> (ISR). If a follower falls too far behind, it's dropped from the set until it catches up. When a leader dies, the coordination service promotes an in-sync follower to leader, because it already holds every message that was fully replicated before the failure.
 
 ## Acknowledgement levels
 

@@ -7,7 +7,7 @@ You've put a load balancer in front of four servers and proudly tell the intervi
 Load balancers are often described by the network "layer" they work at. You don't need the full networking model, just the difference in what they can see.
 
 - A <Term id="layer-4-load-balancer">layer 4 load balancer</Term> looks only at connection details: IP addresses and ports. It forwards bytes without reading the request. That makes it very fast and able to carry any protocol (HTTP, database traffic, game traffic), but it can't make decisions based on the URL or a cookie.
-- A <Term id="layer-7-load-balancer">layer 7 load balancer</Term> reads the HTTP request itself. It can send `/api/*` to one pool and `/images/*` to another, route by header, add or check cookies, and handle HTTPS encryption so servers don't have to. That flexibility costs more processing per request.
+- A <Term id="layer-7-load-balancer">layer 7 load balancer</Term> reads the HTTP request itself. It can send `/checkout/*` to one pool and `/search/*` to another, route by header, add or check cookies, and handle HTTPS encryption so servers don't have to. That flexibility costs more processing per request.
 
 Many real systems use both: a layer 4 balancer at the edge spreading connections across several layer 7 balancers, which then route by path.
 

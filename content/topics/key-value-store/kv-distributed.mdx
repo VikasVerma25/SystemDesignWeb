@@ -16,7 +16,7 @@ To keep N copies (commonly N = 3), keep walking clockwise from the key's positio
 
 <Activity id="replica-placement" />
 
-For extra safety, choose replicas in different racks or even different data centres, so one power failure or network cut doesn't take out every copy.
+Count only distinct physical servers as you walk, skipping virtual nodes of a server you've already picked. For extra safety, choose replicas in different racks or even different data centres, so one power failure or network cut doesn't take out every copy.
 
 ## Who handles a request?
 
@@ -28,7 +28,7 @@ The coordinator uses <Term id="quorum">quorum</Term> settings:
 
 - A **write** succeeds once W replicas confirm it.
 - A **read** collects answers from R replicas and returns the newest.
-- `W + R > N` makes every read overlap the latest successful write; smaller W and R are faster but may return stale data.
+- `W + R > N` makes every read overlap the latest successful write, as long as reads and writes use the key's own N replicas (a strict quorum; the sloppy quorum below gives this up during outages). Smaller W and R are faster but may return stale data.
 
 <Activity id="read-heavy-quorum" />
 

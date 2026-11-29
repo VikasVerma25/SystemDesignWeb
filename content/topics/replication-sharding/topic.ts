@@ -35,7 +35,7 @@ export const replicationSharding: TopicInput = {
       estimatedMinutes: 9,
       takeaways: [
         "Replication keeps copies of the same data on several machines, for availability and to spread reads. It does not spread writes in leader–follower setups.",
-        "Synchronous replication avoids losing acknowledged writes but makes writes slower and more fragile; asynchronous is faster but followers lag and a failover can lose recent writes.",
+        "Synchronous replication keeps acknowledged writes safe if the leader fails (a follower already has them) but makes writes slower and more fragile; asynchronous is faster but followers lag and a failover can lose recent writes.",
         "Leader–follower is the simple default; multi-leader and leaderless setups accept writes in more places at the cost of write conflicts.",
       ],
       interviewRelevance:
@@ -89,7 +89,7 @@ export const replicationSharding: TopicInput = {
             { left: "Leader–follower (async)", right: "A read-heavy web app with one main database" },
             { left: "Multi-leader", right: "Users in several regions who must be able to write locally" },
             { left: "Leaderless", right: "A key-value store where any replica can accept a write" },
-            { left: "Synchronous to one follower", right: "Payment records where an acknowledged write must never be lost" },
+            { left: "Synchronous to one follower", right: "Payment records where an acknowledged write must survive the leader failing" },
           ],
         },
         {

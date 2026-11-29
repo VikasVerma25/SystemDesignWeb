@@ -78,7 +78,7 @@ export const problem: InterviewProblemInput = {
         "Where can duplicates come from, and how does the client deal with them?",
       ],
       reference:
-        "Chat server crash: clients reconnect with random back-off to a new server from discovery and catch up via last seen IDs; messages are never only in server memory because they're stored before being acked. Slow store: the queue absorbs bursts; acking only after storage trades a little latency for no loss. Large groups: fan-out on write becomes too expensive, so switch to a shared channel log read on demand. Duplicates: retries mean at-least-once delivery; client message IDs let the server and receiver drop repeats. Presence fan-out is costly for users with many contacts, so limit it.",
+        "Chat server crash: clients reconnect with random back-off to a new server from discovery and catch up via last seen IDs; an acknowledged message is never only in server memory, because it's stored before being acked. Slow store: the queue absorbs bursts; acking only after storage trades a little latency for never losing an acknowledged message (assuming the store is replicated). Large groups: fan-out on write becomes too expensive, so switch to a shared channel log read on demand. Duplicates: retries mean at-least-once delivery; client message IDs let the server and receiver drop repeats. Presence fan-out is costly for users with many contacts, so limit it.",
     },
     summary: {
       guidance: "Summarise the design in a few sentences and say what you'd add with more time.",

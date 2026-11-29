@@ -33,7 +33,7 @@ Because resizing moves channels and triggers a wave of resubscriptions, over-pro
 
 - **Adding a friend**: the handler subscribes to the new friend's channel.
 - **Removing a friend**: unsubscribe.
-- **Users with very many friends**: cap the friend count (many apps limit it to a few thousand), so one person's update can't fan out to millions. Subscriptions are spread across many pub/sub servers anyway, so one popular user doesn't overload a single server.
+- **Users with very many friends**: cap the friend count (many apps limit it to a few thousand), so one person's update can't fan out to millions. A user's channel lives on one pub/sub server, but with channels hashed across 100+ servers the few heavy ones land on different servers, and the cap bounds the work any single channel adds.
 
 ## Privacy
 

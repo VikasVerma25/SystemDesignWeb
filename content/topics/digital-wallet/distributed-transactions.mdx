@@ -9,7 +9,7 @@ In <Term id="two-phase-commit">two-phase commit</Term>, a coordinator runs the t
 1. **Prepare.** The coordinator asks each database: "Can you commit this?" Each one does the work, locks the affected rows, writes enough to disk to survive a crash, and votes yes or no.
 2. **Commit or abort.** If every vote is yes, the coordinator tells all of them to commit. If any vote is no (or a participant doesn't answer), it tells all of them to abort.
 
-**Strength:** genuine atomicity at the database level. No one ever sees Alice debited without Bob credited.
+**Strength:** genuine atomicity at the database level. Either both halves commit or neither does, so there is no outcome where Alice is debited and Bob is never credited, and neither shard exposes its half before the coordinator decides. (The two commits can still land a moment apart, so a reader querying both shards without coordination could briefly see one before the other.)
 
 **Costs:**
 

@@ -41,11 +41,11 @@ A compensation isn't always a perfect undo. A refund doesn't erase the original 
 
 ## Caching inventory carefully
 
-Search pages hit availability constantly, so caching it is tempting. The rule: cache for **display**, never for the **decision**.
+Search pages hit availability constantly, so caching it is tempting. But which reads can a cache safely serve?
 
 <Activity id="cache-flaw" />
 
-A practical pattern: search reads cached or replica availability that may be slightly behind; the booking path checks and updates inventory in the database transaction; after a successful booking, the service updates or invalidates the cache entry. A guest may occasionally see "available" and then learn it just sold out. That's an acceptable trade for fast search.
+The rule: cache for **display**, never for the **decision**. A practical pattern: search reads cached or replica availability that may be slightly behind; the booking path checks and updates inventory in the database transaction; after a successful booking, the service updates or invalidates the cache entry. A guest may occasionally see "available" and then learn it just sold out. That's an acceptable trade for fast search.
 
 ## Overbooking
 
@@ -56,7 +56,7 @@ Hotels deliberately sell a few more rooms than exist, because some guests cancel
 ## Scaling and failure
 
 - **Database load:** a few writes per second fits one primary. If it ever didn't, shard by hotel id: every booking touches one hotel, so transactions stay on one shard.
-- **Database failover:** use a primary with synchronous or semi-synchronous replicas, so a promoted replica has every committed reservation.
+- **Database failover:** replicate synchronously to at least one replica and promote that one, so it has every committed reservation. (Semi-synchronous replication can fall back to asynchronous on a timeout, so check how your database behaves.)
 - **Expired holds:** if the job that releases unpaid holds stops, inventory quietly disappears. Monitor how many holds are older than their expiry.
 - **Reconciliation:** a periodic job checks that each inventory row's reserved count matches the active reservations, catching any bug that slipped past.
 

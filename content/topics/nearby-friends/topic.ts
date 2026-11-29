@@ -126,16 +126,16 @@ export const nearbyFriends: TopicInput = {
             "Each WebSocket server holds long-lived connections. Killing servers abruptly disconnects every client on them at once, and they all reconnect at the same moment, spiking load. Instead, mark a server as draining so the load balancer sends it no new connections, let existing ones close naturally or move gradually, and remove it once it's (nearly) empty.",
           options: [
             {
-              id: "data-loss",
-              text: "Locations stored on those servers are lost forever.",
-              correct: false,
-              explanation: "Locations live in the location cache and history store, not on the WebSocket servers.",
-            },
-            {
               id: "abrupt",
               text: "Millions of open connections are cut at once and all reconnect together, causing a spike; servers should be drained first.",
               correct: true,
               explanation: "Yes. Stateful servers need connection draining before removal.",
+            },
+            {
+              id: "data-loss",
+              text: "Locations stored on those servers are lost forever.",
+              correct: false,
+              explanation: "Locations live in the location cache and history store, not on the WebSocket servers.",
             },
             {
               id: "nothing",

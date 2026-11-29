@@ -16,7 +16,7 @@ Retries create a new problem. A worker can't always tell whether a send succeede
 
 <Activity id="crash-after-send" />
 
-This is called **at-least-once delivery**: every message is sent one or more times. The alternative, at-most-once (never retry), avoids duplicates but loses messages. Most notification systems choose at-least-once because a lost payment receipt is worse than a repeated parcel update.
+This is called **at-least-once delivery**: every message is sent one or more times. The alternative, at-most-once (never retry), avoids duplicates but loses any message whose send fails. Most notification systems choose at-least-once because a lost payment receipt is worse than a repeated parcel update.
 
 **Exactly-once** delivery to a phone is not something you can guarantee. The best you can do is make duplicates rare:
 
@@ -57,7 +57,7 @@ Send these events to an analytics pipeline asynchronously, so tracking never slo
 | Decision | Benefit | Cost |
 | --- | --- | --- |
 | Queues per channel | Bursts absorbed, failures isolated | More infrastructure, asynchronous results |
-| At-least-once with retries | No lost messages | Occasional duplicates |
+| At-least-once with retries | Failed sends are retried, not silently dropped | Occasional duplicates |
 | Deduplication by event ID | Fewer duplicates | An extra lookup per send |
 | Per-user rate limits | Users keep notifications on | Some messages delayed or dropped |
 

@@ -18,7 +18,7 @@ An operation is <Term id="idempotent" /> if doing it twice has the same effect a
 2. The server tries to insert the key into a table with a unique constraint.
    - If the insert succeeds, this is a new payment: process it and store the result next to the key.
    - If the key already exists, this is a retry: return the stored result (or "still in progress") without charging again.
-3. The payment executor passes the same unique id to the PSP. Major PSPs support idempotency keys too, so even a retry that reaches the PSP twice is charged once.
+3. The payment executor passes the same unique id to the PSP. Major PSPs support idempotency keys too, so even a retry that reaches the PSP twice is charged once, as long as it arrives within the PSP's key-retention window (often around 24 hours). Your own key table needs a retention period at least as long as clients may retry.
 
 The database's unique constraint does the heavy lifting: if two retries arrive at the same moment, only one insert wins.
 

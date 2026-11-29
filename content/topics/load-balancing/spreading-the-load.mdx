@@ -52,6 +52,6 @@ With hash-based routing, a common rule is `server = hash(userId) mod N`, where N
 
 ## Weights in practice
 
-Weighted round robin is useful during migrations. Suppose you run two old servers that each handle 1,000 requests per second and add one new server that handles 2,000. Plain round robin gives each a third of the traffic, which overloads the old ones first. Weights of 1, 1 and 2 send half the traffic to the new machine, matching each server's share to its capacity.
+Weighted round robin is useful during migrations. Suppose you run three old servers that each handle 500 requests per second and add one new server that handles 1,500. Plain round robin gives each a quarter of the traffic, which overloads the old ones first. Weights of 1, 1, 1 and 3 send half the traffic to the new machine, matching each server's share to its capacity.
 
 <Activity id="weighted-pick" />

@@ -145,7 +145,7 @@ export const objectStorage: TopicInput = {
         {
           id: "metadata-shard",
           type: "mcq",
-          prompt: "The metadata table (bucket, key → object id, size, version) has grown to billions of rows. How would you shard it so that 'list objects with prefix photos/2024/' in one bucket stays efficient?",
+          prompt: "The metadata table (bucket, key → object id, size, version) has grown to billions of rows. How would you shard it so that lookups by bucket and key stay fast and 'list objects with prefix photos/2024/' in one bucket still works?",
           hints: [
             "Listing needs rows with the same bucket and similar keys to be easy to find together.",
             "Hashing by object id spreads one bucket's keys across every shard.",

@@ -18,11 +18,11 @@ How writes interact with the cache is a trade-off between speed, freshness and s
 
 | Policy | How a write works | Strength | Weakness |
 | --- | --- | --- | --- |
-| <Term id="write-through" /> | Update cache **and** database before confirming | Cache always fresh for written keys | Slower writes; caches data that may never be read |
+| <Term id="write-through" /> | Update cache **and** database before confirming | Cache stays fresh for written keys, as long as every write goes through it | Slower writes; caches data that may never be read |
 | <Term id="write-back" /> | Update cache, confirm, save to database later | Very fast writes; absorbs bursts | Data lost if the cache dies before saving |
 | <Term id="write-around" /> | Write only to the database; cache fills on next read | Cache isn't flooded with data nobody reads | First read after a write is a miss |
 
-Write-around (often combined with delete-on-write) is the usual pairing with cache-aside. Write-back fits cases where losing a few seconds of updates is acceptable, such as view counters, and is a poor fit for orders or payments.
+Write-around (often combined with delete-on-write) is the usual pairing with cache-aside. Write-back fits cases where losing a few seconds of updates is acceptable, such as analytics events, and is a poor fit for orders or payments.
 
 <Activity id="write-policy" />
 

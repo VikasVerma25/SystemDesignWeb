@@ -204,7 +204,7 @@ export const chatSystem: TopicInput = {
             "The status only changes when the timeout is exceeded.",
           ],
           solution:
-            "The longest gap between heartbeats is about 12 to 17 seconds (the outage plus up to one interval), which is still under the 30-second timeout. Bob stays 'online' throughout. Without the timeout, every short blip would flip his status and notify all his friends twice.",
+            "The 12-second outage swallows two or three heartbeats, so the longest gap between heartbeats that arrive is about 15 to 20 seconds, still under the 30-second timeout. Bob stays 'online' throughout. Without the timeout, every short blip would flip his status and notify all his friends twice.",
           options: [
             { id: "offline", text: "Bob flickers to offline and back to online.", correct: false, explanation: "That's what happens without a grace period. Here the timeout is longer than the gap." },
             { id: "online", text: "Bob stays online the whole time.", correct: true, explanation: "Right: the gap is shorter than the 30-second timeout, so nothing changes." },

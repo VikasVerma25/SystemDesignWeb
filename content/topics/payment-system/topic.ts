@@ -236,7 +236,7 @@ export const paymentSystem: TopicInput = {
           "The payment service records the payment and coordinates; the payment executor sends payment orders to the PSP; the PSP moves the money with card networks and banks; the wallet tracks balances; the ledger records every movement with double entries.",
       },
       {
-        question: "How does a system achieve exactly-once payment processing over an unreliable network?",
+        question: "How does a system achieve effectively exactly-once payment processing over an unreliable network?",
         answer:
           "Retry until success (at-least-once delivery) and make processing idempotent with a unique idempotency key, so duplicate attempts return the original result instead of charging again.",
       },

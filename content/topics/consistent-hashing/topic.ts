@@ -89,7 +89,7 @@ export const consistentHashing: TopicInput = {
       estimatedMinutes: 9,
       takeaways: [
         "Hash servers and keys onto the same ring; each key belongs to the first server clockwise from it.",
-        "Adding a server takes keys only from its clockwise neighbour; removing one hands its keys only to its neighbour. About 1/N of keys move.",
+        "With one position per server, adding a server takes keys only from its clockwise neighbour and removing one hands its keys only to that neighbour. Either way only about 1/N of keys move.",
         "Virtual nodes (many ring positions per server) even out the load, spread a failed server's keys across many servers, and let bigger servers take more.",
       ],
       interviewRelevance:

@@ -251,9 +251,9 @@ export const apisHttp: TopicInput = {
       "Using offset pagination for a huge, live feed and getting duplicates and slow deep pages.",
     ],
     applicationQuestion: {
-      question: "Design the API for placing an order in a shop so that a retry after a network error never creates two orders.",
+      question: "Design the API for placing an order in a shop so that a retry after a network error doesn't create two orders.",
       answer:
-        "POST /v1/orders with the basket in the body and an Idempotency-Key header created once per checkout. The server claims the key atomically (e.g. a unique constraint), creates the order, stores the key with the response, and returns 201 Created. A retry with the same key gets the stored response. Clients retry only on timeouts or 503, with capped exponential backoff and jitter, and keys expire after about a day.",
+        "POST /v1/orders with the basket in the body and an Idempotency-Key header created once per checkout. The server claims the key atomically (e.g. a unique constraint), creates the order, stores the key with the response, and returns 201 Created. A retry with the same key gets the stored response. Clients retry only on timeouts or 503, with capped exponential backoff and jitter, and keys expire after about a day, so this protection covers retries within that window.",
     },
   },
   sources: [],

@@ -55,7 +55,7 @@ Even with a generous watermark, some events will be very late: a phone offline f
 - **Side output.** Send late events to a separate stream, and have a correction job add them to the stored aggregates.
 - **Leave it to reconciliation.** The batch recount over raw events includes them anyway, so the next day's corrected figures are right.
 
-For billing, combining a side output with batch reconciliation is common: fresh numbers are almost right, and the billed numbers are fully right.
+For billing, combining a side output with batch reconciliation is common: fresh numbers are almost right, and the billed numbers include every event that reached raw storage before the batch ran.
 
 <Deeper title="Who stamps event time, and in which time zone?">
 Store all timestamps in UTC and convert only for display. If both the device and the ad server stamp the click, keep both: the server time is harder to fake, while the device time is closer to the real moment. Many systems use server receipt time for billing and device time for analytics.

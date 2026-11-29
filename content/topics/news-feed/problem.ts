@@ -79,7 +79,7 @@ export const problem: InterviewProblemInput = {
         "Which caches are derived and can be rebuilt, and which data must never be lost?",
       ],
       reference:
-        "Viral post: millions of hydrations of one post; use a replicated hot-post cache. Feed cache node lost: feeds are derived, so rebuild on read (slower first load), replicate the cache, throttle rebuilds. Fan-out backlog: posts appear later but nothing is lost; autoscale workers on queue depth. Post DB failure: replicate with automatic failover; shard posts by post ID and the social graph by user ID as data grows. Spread feeds across cache nodes with consistent hashing. Trade-offs: eventual consistency (posts appear after seconds) for fast reads; IDs-only feeds (an extra hydration lookup) for much less memory; hybrid complexity for handling celebrities.",
+        "Viral post: millions of hydrations of one post; use a replicated hot-post cache. Feed cache node lost: feeds are derived, so rebuild on read (slower first load), replicate the cache, throttle rebuilds. Fan-out backlog: posts appear later but, with a durable queue, nothing is lost; autoscale workers on queue depth. Post DB failure: replicate with automatic failover; shard posts by post ID and the social graph by user ID as data grows. Spread feeds across cache nodes with consistent hashing. Trade-offs: eventual consistency (posts appear after seconds) for fast reads; IDs-only feeds (an extra hydration lookup) for much less memory; hybrid complexity for handling celebrities.",
     },
     summary: {
       guidance: "Summarise the design and say what you'd add with more time.",

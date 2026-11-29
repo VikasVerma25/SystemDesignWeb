@@ -30,7 +30,7 @@ export const terms: GlossaryTerm[] = [
     id: "quorum",
     term: "Quorum",
     definition:
-      "The minimum number of replicas that must respond for a read or write to count as successful. With N replicas, write quorum W and read quorum R, choosing W + R greater than N makes every read overlap the latest write.",
+      "The minimum number of replicas that must respond for a read or write to count as successful. With N replicas, write quorum W and read quorum R, choosing W + R greater than N makes every read overlap the latest write, as long as both use the key's own N replicas (a strict quorum).",
   },
   {
     id: "version-vector",

@@ -12,7 +12,7 @@ Three more savings stack on top:
 
 - <Term id="deduplication">Deduplication</Term>: if a block with the same hash already exists (in an older version, or even in another file), it isn't stored again. The new version just points to it.
 - **Compression**: blocks are compressed before upload, using an algorithm that suits the file type (text compresses well; already-compressed video barely shrinks).
-- **Encryption**: blocks are encrypted before storage, so a leaked disk reveals nothing useful.
+- **Encryption**: blocks are encrypted before storage, so a leaked disk reveals nothing useful without the keys, which are kept separately.
 
 ## The metadata database needs strong consistency
 
@@ -50,6 +50,8 @@ On a notification, the device asks the API server for the new metadata, then dow
 Block sync saves bandwidth, but revision history keeps growing.
 
 <Activity id="storage-savings" />
+
+Besides deduplication, the usual levers are keeping fewer old revisions (or thinning them out as they age) and moving rarely opened data to cheaper cold storage.
 
 ## Failures
 

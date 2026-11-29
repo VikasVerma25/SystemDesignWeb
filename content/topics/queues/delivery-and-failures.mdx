@@ -7,7 +7,7 @@ A worker takes a "charge £20" message, calls the payment provider, and the char
 A consumer can crash at any moment: before the work, during it, or after the work but before acknowledging. The queue can't tell these apart. All it knows is whether an acknowledgement arrived. So when the consumer acknowledges decides what can go wrong.
 
 - **At-most-once.** Acknowledge as soon as you receive the message, then do the work. A crash loses the message, but it's never processed twice. Fine for data you can afford to drop, such as a metrics sample.
-- **At-least-once.** Do the work, then acknowledge. A crash before the acknowledgement means redelivery, so nothing is lost, but the work may happen twice. This is the default for most queues: see <Term id="at-least-once-delivery">at-least-once delivery</Term>.
+- **At-least-once.** Do the work, then acknowledge. A crash before the acknowledgement means redelivery, so a consumer crash doesn't lose the message, but the work may happen twice. This is the default for most queues: see <Term id="at-least-once-delivery">at-least-once delivery</Term>.
 - **"Exactly-once."** Each message affects the result exactly once. Over an unreliable network, delivery alone can't promise this. In practice it's built from at-least-once delivery plus a consumer that recognises and skips duplicates.
 
 <Activity id="semantics-match" />

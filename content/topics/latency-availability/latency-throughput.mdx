@@ -11,7 +11,7 @@ Your team proudly reports "average response time: 80 ms". Yet support tickets ke
 A motorway. Latency is how long your journey takes. Throughput is how many cars pass a point each hour. Adding lanes raises throughput without making any single journey faster. A traffic jam makes both worse.
 </Callout>
 
-They are linked but not the same. Adding servers usually raises throughput while latency stays about the same. Batching work (say, writing 100 rows at once) can raise throughput but makes each item wait longer. And as a system nears its capacity, requests start queueing, so latency climbs sharply even though throughput has stopped rising.
+They are linked but not the same. Batching work (say, writing 100 rows at once) can raise throughput but makes each item wait longer. And as a system nears its capacity, requests start queueing, so latency climbs sharply even though throughput has stopped rising.
 
 <Activity id="latency-or-throughput" />
 

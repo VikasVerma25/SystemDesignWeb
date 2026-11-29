@@ -16,7 +16,7 @@ You won't have time for every box. Pick the ones on the critical path, the compo
 
 **A server dies.** If your app servers are stateless, the load balancer's health checks notice within seconds and stop routing to it; the others absorb the traffic. In-flight requests on that server fail, so clients should retry safe requests. Make sure you have enough spare capacity: losing one of three servers puts 50% more load on the remaining two.
 
-**The cache dies.** The cache was hiding most reads from the database. Lose it and you get a <Term id="cache-stampede">cache stampede</Term>.
+**The cache dies.** The cache was hiding most reads from the database. Lose it and every key misses at once: a <Term id="cache-stampede">cache stampede</Term> across the whole keyspace.
 
 <Activity id="cache-dies" />
 

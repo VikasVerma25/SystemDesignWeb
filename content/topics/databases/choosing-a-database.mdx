@@ -44,7 +44,7 @@ If the server crashes between the two lines, you must not end up with £50 vanis
 - **Atomicity:** all of the changes happen, or none do.
 - **Consistency:** rules you defined (balance can't go negative, every order has a real user) still hold afterwards.
 - **Isolation:** two transactions running at once don't see each other's half-finished work. More broadly, isolation decides how concurrent transactions interact. Databases offer several isolation levels that prevent different anomalies: read committed only hides uncommitted changes, while serializable makes transactions behave as if they ran one at a time. Stronger levels are safer but slower, and the default is often not the strongest.
-- **Durability:** once the database says "committed", the change survives a crash.
+- **Durability:** once the database says "committed", the change survives a crash or restart, assuming the disk it was written to survives too (protecting against losing the disk itself needs replicas or backups).
 
 Relational databases are built around these guarantees. Many NoSQL databases offer them only within a single key or document, or as an option with extra cost. Always check the specific product rather than assuming.
 

@@ -37,7 +37,7 @@ export const consistency: TopicInput = {
       takeaways: [
         "Strong consistency means every read sees the latest write; eventual consistency means replicas converge if writes stop, but reads may be stale in between.",
         "CAP: during a network partition, a replicated system either refuses some requests (consistency) or answers them with possibly stale data (availability). Without a partition you can have both.",
-        "With N replicas, write quorum W and read quorum R, W + R greater than N means every read overlaps the latest successful write.",
+        "With N replicas, write quorum W and read quorum R, W + R greater than N means every read overlaps the latest successful write (with a strict quorum; a sloppy quorum loses that overlap).",
       ],
       interviewRelevance:
         "Interviewers often ask 'is this strongly or eventually consistent, and why?'. Stating CAP precisely and using quorums to tune the trade-off stands out.",
@@ -243,7 +243,7 @@ export const consistency: TopicInput = {
       {
         question: "With N = 3, why does W = 2, R = 2 guarantee a read sees the latest write?",
         answer:
-          "2 + 2 = 4 is more than 3, so any 2 replicas read must include at least one of the 2 replicas that accepted the latest write.",
+          "2 + 2 = 4 is more than 3, so (with a strict quorum, not a sloppy one) any 2 replicas read must include at least one of the 2 replicas that accepted the latest write.",
       },
       {
         question: "What is the difference between hinted handoff and anti-entropy?",

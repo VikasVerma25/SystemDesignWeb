@@ -39,7 +39,7 @@ Details that interviewers like to probe:
 
 Retrying immediately and repeatedly can turn a brief hiccup into an outage: a struggling server gets hit even harder. Better practice:
 
-- **Retry only what might succeed:** timeouts, 503, 429 and connection errors. Never retry a 400; it will fail every time.
+- **Retry only what might succeed:** timeouts, 503, 429 and connection errors. Don't retry a 400 unchanged; the same request will fail the same way.
 - **Cap the attempts**, e.g. 3 to 5, then give up and report the error.
 - Use <Term id="exponential-backoff" />: wait 100 ms, then 200 ms, then 400 ms, doubling each time up to a maximum.
 - Add <Term id="jitter" />: pick a random delay (for example anywhere between zero and the backoff value). If 10,000 clients failed at the same instant, jitter spreads their retries out instead of sending 10,000 requests in the same millisecond again.
@@ -53,7 +53,7 @@ Every network call needs a timeout. Without one, a slow dependency holds your th
 Pick timeouts from measured latency: a bit above the slowest normal responses (say, a little over the time 99% of calls finish within), not an arbitrary 30 seconds. Remember that retries multiply the total wait: three attempts with a 2-second timeout can keep a user waiting over 6 seconds. Many systems set an overall deadline for the whole request as well.
 
 <Callout type="warning">
-**Retrying at every layer.** If the app retries 3 times, its API gateway retries 3 times, and the service retries its database 3 times, one failing request can become 27 database calls. Retry at one layer, usually the one closest to the caller.
+**Retrying at every layer.** If the app makes 3 attempts, its API gateway makes 3 attempts for each, and the service makes 3 database attempts for each of those, one failing request can become 27 database calls. Retry at one layer, usually the one closest to the caller.
 </Callout>
 
 ## Alternatives to REST
@@ -62,7 +62,7 @@ REST over HTTP is the default answer, but not the only one:
 
 - **gRPC:** compact binary messages and a strict schema, generated client code. Popular for fast **service-to-service** calls inside a company.
 - **GraphQL:** the client sends a query naming exactly the fields it wants, from several resources at once. Useful when many different screens need different shapes of data.
-- **WebSockets:** a long-lived, two-way connection, so the **server can push** messages. Fits chat, live scores and collaborative editing.
+- **WebSockets:** a long-lived, two-way connection, so the **server can push** messages. Fits live scores, notifications and collaborative editing.
 
 <Activity id="protocol-choice" />
 

@@ -4,9 +4,11 @@ Your table holds 200 million businesses, each with a latitude and longitude. A u
 
 ## Why ordinary indexes struggle
 
-An <Term id="index">index</Term> on a column makes "find rows where this value is in a range" fast. The trouble is that a location has **two** values. An index on latitude finds everything in a thin band around the planet; an index on longitude finds everything in a thin band from pole to pole.
+An <Term id="index">index</Term> on a column makes "find rows where this value is in a range" fast. The trouble is that a location has **two** values.
 
 <Activity id="naive-flaw" />
+
+An index on latitude finds everything in a thin band around the planet; an index on longitude finds everything in a thin band from pole to pole. Intersecting two huge bands is slow.
 
 What we want is a <Term id="geospatial-index">geospatial index</Term>: a way to turn a 2D location into something a normal index can search, so one lookup returns a small area. Most methods work by **dividing the map into cells** and recording which cell each business is in.
 
@@ -25,7 +27,7 @@ Cover the world with equal squares and store each business's square. It's simple
 
 The result is a short string like `gcpvj`. Each extra character divides a cell into 32 smaller cells, so **longer means more precise**:
 
-| Length | Approximate cell size |
+| Length | Approximate cell size (at the equator; cells get narrower towards the poles) |
 | --- | --- |
 | 4 | 39 km × 19.5 km |
 | 5 | 4.9 km × 4.9 km |
@@ -38,9 +40,11 @@ The big win: a location becomes **one string column**. Businesses in the same ce
 
 ## The boundary problem
 
-Geohash has one catch you must mention in an interview. A long shared prefix means two points are close, but two close points don't always share a prefix.
+Geohash has one catch you must mention in an interview.
 
 <Activity id="boundary-predict" />
+
+A long shared prefix means two points are close, but two close points don't always share a prefix.
 
 The fix is cheap: compute the **8 neighbouring cells** of the user's cell (a simple calculation on the geohash itself) and query all 9. Then compute the exact distance for each result and drop anything outside the radius, since the 9 cells form a square bigger than the search circle.
 

@@ -31,7 +31,7 @@ Suggestions are generated from what people search, and people search for awful t
 
 A **filter layer** sits between the trie and the user, removing anything on a blocklist (and, in real products, results flagged by classifiers or human reviewers). Two properties matter:
 
-- **It acts immediately.** Updating a blocklist is instant; waiting for next week's trie build is not acceptable for a harmful suggestion.
+- **It acts immediately.** Updating a blocklist takes effect on the next request the servers handle; waiting for next week's trie build is not acceptable for a harmful suggestion.
 - **It's also applied at build time.** The same rules remove blocked queries from the next trie, so the filter isn't doing the same work forever.
 
 Remember that responses may be cached in browsers and CDNs. Keep their cache lifetimes short (minutes to an hour, not days), so a removed suggestion disappears everywhere soon.

@@ -107,7 +107,7 @@ export const monitoring: TopicInput = {
       estimatedMinutes: 10,
       takeaways: [
         "Store metrics in a time-series database, buffer ingestion through a queue, and keep raw data briefly and downsampled data for longer.",
-        "Cardinality, not request count, is what usually breaks metrics systems: never use unbounded values like user ids as labels.",
+        "Cardinality, not request count, is what usually breaks metrics systems: keep unbounded values like user ids out of labels.",
         "Alerting evaluates rules over a window, then deduplicates, groups and routes alerts so humans get one useful page, not hundreds.",
       ],
       interviewRelevance:

@@ -45,7 +45,7 @@ If another booking got in first, the version is now 42, zero rows update, and th
 
 ## Option 3: database constraints
 
-Put the rule in the schema: a check constraint that `total_reserved` must not exceed `total_inventory`. Any update that would oversell is rejected by the database, however the application code is written.
+Put the rule in the schema: a check constraint that `total_reserved` must not exceed `total_inventory`. Any update that would push the count past the total is rejected by the database. This relies on the update incrementing in SQL (`total_reserved = total_reserved + 1`): if the application writes a number it computed from an earlier read, two racing requests can both write 100 and the constraint sees nothing wrong.
 
 - **Good:** very little code, and it protects against bugs elsewhere.
 - **Watch out:** not every database supports check constraints the same way; the rule lives in the schema, so changing it (for overbooking) means a migration.

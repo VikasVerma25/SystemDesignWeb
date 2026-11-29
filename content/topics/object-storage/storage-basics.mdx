@@ -26,11 +26,11 @@ An object store has only a few concepts:
 
 The API is deliberately small: create a bucket, `PUT` an object, `GET` it, `DELETE` it, and list keys by prefix. Optionally, keep several **versions** of the same key.
 
+<Activity id="object-edit" />
+
 ## Immutability is the big trade-off
 
 Objects are written once and then replaced, not edited. This sounds limiting, but it makes the hard parts easier: copies never disagree about bytes in the middle of an object, and caches never serve a half-updated file.
-
-<Activity id="object-edit" />
 
 <Callout type="warning">
 Don't propose object storage for data that changes in small pieces many times a second, like a database's pages. That's what block storage is for. Object storage shines for photos, videos, backups, logs and data-lake files.

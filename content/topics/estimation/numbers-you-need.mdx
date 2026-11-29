@@ -57,5 +57,5 @@ Talk through units at every step: "a million photos a day, times 500 KB, is 500 
 </Callout>
 
 <Deeper title="Latency numbers worth knowing">
-Alongside sizes, it helps to know rough speeds. Typical orders of magnitude: reading from memory takes around 100 nanoseconds; a random read on an SSD takes on the order of 100 microseconds; a round trip within one data centre is around half a millisecond; a round trip across a continent is tens of milliseconds, and between continents often 100 milliseconds or more. Exact numbers vary with hardware and change over time, but the gaps between them (roughly a thousand times between each tier) are what drive designs like caching.
+Alongside sizes, it helps to know rough speeds. Typical orders of magnitude: reading from memory takes around 100 nanoseconds; a random read on an SSD takes on the order of 100 microseconds; a round trip within one data centre is around half a millisecond; a round trip across a continent is tens of milliseconds, and between continents often 100 milliseconds or more. Exact numbers vary with hardware and change over time, but the big gaps between tiers (memory is roughly a thousand times faster than an SSD read, and a cross-continent trip is about a hundred times slower than one inside a data centre) are what drive designs like caching.
 </Deeper>

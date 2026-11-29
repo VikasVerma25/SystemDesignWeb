@@ -36,7 +36,7 @@ Alice reads messages on her phone during the day and on her laptop at night. Eac
 
 <Activity id="multi-device" />
 
-Each device keeps its own "latest message ID seen" per conversation. Because IDs increase within a conversation, catching up is a single "give me everything after ID X" query, and the two devices never need to talk to each other.
+Each device keeps its own "latest message ID seen" per conversation. Because IDs increase within a conversation (strictly with a sequence number; only roughly with time-sortable IDs, so clients usually re-read a small overlap), catching up is a single "give me everything after ID X" query, and the two devices never need to talk to each other.
 
 ## When the user is offline
 

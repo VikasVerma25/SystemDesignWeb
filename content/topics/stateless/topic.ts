@@ -115,16 +115,16 @@ export const stateless: TopicInput = {
               explanation: "We don't know the traffic. Autoscaling to match demand is sensible.",
             },
             {
-              id: "lose-carts",
-              text: "When servers are removed at midnight, the carts in their memory are lost.",
-              correct: true,
-              explanation: "Right: sticky sessions don't protect data on a server that's shut down.",
-            },
-            {
               id: "sticky-slow",
               text: "Sticky sessions make every request slower.",
               correct: false,
               explanation: "Stickiness adds negligible routing cost. Its problems are uneven load and data loss, not speed.",
+            },
+            {
+              id: "lose-carts",
+              text: "When servers are removed at midnight, the carts in their memory are lost.",
+              correct: true,
+              explanation: "Right: sticky sessions don't protect data on a server that's shut down.",
             },
           ],
         },

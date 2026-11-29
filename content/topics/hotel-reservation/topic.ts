@@ -63,16 +63,16 @@ export const hotelReservation: TopicInput = {
             "Keep a row per hotel, room type and date with total inventory and total reserved. Checking availability is reading two rows (12 and 13 May; check-out day isn't a night), and booking increments their reserved counts in one transaction. Specific room numbers are assigned at check-in.",
           options: [
             {
-              id: "per-room",
-              text: "A row per physical room with a list of booked dates.",
-              correct: false,
-              explanation: "You'd have to scan every double room and parse date lists, and lock several rows to pick one. Guests don't need a specific room at booking time.",
-            },
-            {
               id: "per-type-date",
               text: "A row per hotel, room type and night, holding total and reserved counts.",
               correct: true,
               explanation: "Yes. One small row per night to check and update, inside a single transaction.",
+            },
+            {
+              id: "per-room",
+              text: "A row per physical room with a list of booked dates.",
+              correct: false,
+              explanation: "You'd have to scan every double room and parse date lists, and lock several rows to pick one. Guests don't need a specific room at booking time.",
             },
             {
               id: "count-reservations",
@@ -123,14 +123,14 @@ export const hotelReservation: TopicInput = {
             "What does each read, and what does each write?",
           ],
           solution:
-            "Both read 99, both see 99 is less than 100, both create a reservation and both write 100. Two guests hold the last room, and the counter shows 100 instead of 101. This is a race condition; a lock, a version check or a constraint is needed.",
+            "Both read 99, both see 99 is less than 100, both create a reservation and both write 100. Two guests hold the last room, and the counter shows 100 instead of 101. This is a race condition; a lock, a version check, or a constraint on an in-SQL increment is needed.",
           options: [
             { id: "one-wins", text: "One booking succeeds, the other is told the hotel is full.", correct: false, explanation: "That's what should happen, but nothing here enforces it." },
             { id: "both", text: "Both bookings succeed and the room is double-booked.", correct: true, explanation: "Yes: both read 99 before either wrote." },
             { id: "error", text: "The database throws an error for both.", correct: false, explanation: "Without a lock or constraint, neither write looks wrong to the database." },
           ],
           reveal:
-            "Both succeed and the counter ends at 100: two reservations for one room. Fix it with a row lock (pessimistic), a version check (optimistic), a constraint such as reserved never exceeding total, or a single atomic UPDATE with the check in its WHERE clause.",
+            "Both succeed and the counter ends at 100: two reservations for one room. Fix it with a row lock (pessimistic), a version check (optimistic), a constraint such as reserved never exceeding total (which only catches this if the write is reserved = reserved + 1 in SQL, not a value computed in the application), or a single atomic UPDATE with the check in its WHERE clause.",
         },
         {
           id: "locking-match",
@@ -169,16 +169,16 @@ export const hotelReservation: TopicInput = {
               explanation: "Either lock prevents overselling, but neither knows the second request is a repeat. Both requests were valid on their own.",
             },
             {
-              id: "idem",
-              text: "There was no idempotency key, so the retry looked like a brand-new booking.",
-              correct: true,
-              explanation: "Right. With a key, the server would have returned the first reservation.",
-            },
-            {
               id: "timeout",
               text: "The API timeout was too short.",
               correct: false,
               explanation: "A longer timeout makes it rarer, but lost responses still happen. The fix must make retries safe.",
+            },
+            {
+              id: "idem",
+              text: "There was no idempotency key, so the retry looked like a brand-new booking.",
+              correct: true,
+              explanation: "Right. With a key, the server would have returned the first reservation.",
             },
           ],
         },
@@ -248,16 +248,16 @@ export const hotelReservation: TopicInput = {
               explanation: "Shorter staleness helps the display, but any staleness still allows double booking if the cache decides.",
             },
             {
-              id: "stale-decision",
-              text: "Booking decisions are made on possibly stale cached data instead of in the database transaction.",
-              correct: true,
-              explanation: "Right. Caches are fine for browsing; the database must be the gate for booking.",
-            },
-            {
               id: "redis",
               text: "Redis can't store inventory counts.",
               correct: false,
               explanation: "It can; the issue is using a non-authoritative copy to make a decision that needs strong consistency.",
+            },
+            {
+              id: "stale-decision",
+              text: "Booking decisions are made on possibly stale cached data instead of in the database transaction.",
+              correct: true,
+              explanation: "Right. Caches are fine for browsing; the database must be the gate for booking.",
             },
           ],
         },

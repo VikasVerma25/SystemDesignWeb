@@ -40,6 +40,8 @@ To send anything, you need an address for each channel:
 - **Push:** when the app is installed and the user allows notifications, the platform gives the app a <Term id="device-token">device token</Term>. The app sends it to your servers.
 - **SMS and email:** the phone number and email address are collected at sign-up.
 
+<Activity id="device-token-mcq" />
+
 A simple data model:
 
 | Table | Columns |
@@ -48,8 +50,6 @@ A simple data model:
 | devices | device_id, user_id, device_token, platform (ios / android), last_seen_at |
 
 The separate devices table matters because one user can have several devices, and tokens change when an app is reinstalled.
-
-<Activity id="device-token-mcq" />
 
 ## How much traffic?
 

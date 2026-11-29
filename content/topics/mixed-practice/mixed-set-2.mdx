@@ -21,7 +21,7 @@ Queues let an API reply quickly and leave slow work to background workers. Getti
 <Activity id="upload-pipeline" />
 
 <Callout type="warning">
-**Acknowledging too early.** If a worker acknowledges the message as soon as it receives it and then crashes, the queue thinks the job is done and the video stays stuck on "processing" forever. Acknowledge after the work is saved, and make the work <Term id="idempotent">idempotent</Term> so a repeat delivery is harmless.
+**Acknowledging too early.** If a worker acknowledges the message as soon as it receives it and then crashes, the queue thinks the job is done and the video stays stuck on "processing" until some separate job notices. Acknowledge after the work is saved, and make the work <Term id="idempotent">idempotent</Term> so a repeat delivery is harmless.
 </Callout>
 
 ## Question 3: quick-fire facts
@@ -31,7 +31,7 @@ This one mixes <Term id="load-balancer">load balancing</Term>, rate limiting, ID
 <Activity id="true-statements" />
 
 <Deeper title="Where these facts show up">
-- **Least connections vs round robin.** <Term id="round-robin">Round robin</Term> is perfect for short, similar requests. Chat, live updates and streaming hold connections for minutes, so balancing by open connections avoids one server quietly filling up.
+- **Least connections vs round robin.** <Term id="round-robin">Round robin</Term> works well for short, similar requests. Chat, live updates and streaming hold connections for minutes, so balancing by open connections avoids one server quietly filling up.
 - **Snowflake-style IDs.** Packing a timestamp, a machine number and a counter into 64 bits gives IDs that are unique without a central coordinator and roughly sorted by time, which helps database indexes. The cost: they depend on machine clocks, so a clock jumping backwards must be handled.
 - **Token bucket rates.** Interviewers like to check that you separate burst (capacity) from sustained rate (refill).
 </Deeper>

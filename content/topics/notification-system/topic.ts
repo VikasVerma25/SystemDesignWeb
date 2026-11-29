@@ -143,7 +143,7 @@ export const notificationSystem: TopicInput = {
               id: "providers",
               text: "It should run its own push and SMS infrastructure instead of using providers.",
               correct: false,
-              explanation: "You can't: APNs and FCM are the only routes to Apple and Android devices, and building an SMS network isn't realistic.",
+              explanation: "Not realistic: APNs and FCM are the standard routes to Apple and most Android devices when the app isn't running, and building an SMS network isn't practical.",
             },
           ],
         },
@@ -197,7 +197,7 @@ export const notificationSystem: TopicInput = {
             { id: "once", text: "Exactly one notification, because queues guarantee exactly-once delivery.", correct: false, explanation: "Typical queues guarantee at-least-once. Redelivery after a crash is exactly how they avoid losing messages." },
           ],
           reveal:
-            "The message is redelivered and sent a second time. Without the acknowledgement, the queue must assume the work failed. That's the trade-off of at-least-once delivery: no lost messages, occasional duplicates. Deduplicating on an event ID shrinks the window, but a crash between 'sent' and 'recorded' can still cause a repeat.",
+            "The message is redelivered and sent a second time. Without the acknowledgement, the queue must assume the work failed. That's the trade-off of at-least-once delivery: a crash doesn't lose the message, but it can be sent twice. Deduplicating on an event ID shrinks the window, but a crash between 'sent' and 'recorded' can still cause a repeat.",
         },
         {
           id: "pre-send-checks",
@@ -270,7 +270,7 @@ export const notificationSystem: TopicInput = {
     applicationQuestion: {
       question: "A bank wants one-time passcodes sent by SMS within seconds, even during a marketing campaign that queues millions of promotional texts. What would you change?",
       answer:
-        "Separate the traffic by priority: give transactional messages such as passcodes their own high-priority queue and workers, so they never wait behind promotional texts. Give passcodes a short expiry so stale ones are dropped instead of sent late, keep a fallback SMS provider, and rate-limit the promotional queue so it can't use up the provider's throughput.",
+        "Separate the traffic by priority: give transactional messages such as passcodes their own high-priority queue and workers, so they don't wait behind promotional texts. Give passcodes a short expiry so stale ones are dropped instead of sent late, keep a fallback SMS provider, and rate-limit the promotional queue so it can't use up the provider's throughput.",
     },
   },
   sources: [{ title: "system-design-notes: Notification System", url: SOURCE }],

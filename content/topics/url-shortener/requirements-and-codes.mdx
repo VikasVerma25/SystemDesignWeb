@@ -37,12 +37,12 @@ Peak traffic is usually a few times the average, so design for perhaps 3,000 wri
 
 With 62 possible characters, a code of length n has 62 to the power n combinations. This way of writing numbers is called <Term id="base62">base62</Term>.
 
+<Activity id="code-length" />
+
 | Length | Possible codes | Enough for 365 billion? |
 | --- | --- | --- |
 | 6 | about 57 billion | No, runs out in under two years |
 | 7 | about 3.5 trillion | Yes, with about 10× headroom |
-
-<Activity id="code-length" />
 
 ## Two ways to make a code
 
@@ -50,13 +50,13 @@ With 62 possible characters, a code of length n has 62 to the power n combinatio
 
 Run the long URL through a hash function (such as MD5 or CRC32), encode the result, and keep the first 7 characters.
 
+<Activity id="truncated-hash-flaw" />
+
 - **Good:** no extra service. The same URL always gives the same code, which makes de-duplication easy.
 - **Watch out:** keeping only 7 characters of a hash means two different URLs will sometimes match. That's a <Term id="hash-collision">hash collision</Term>, and at hundreds of billions of links it *will* happen. Every write must check whether the code already exists and, if so, add a salt (some extra text) and hash again.
 
-<Activity id="truncated-hash-flaw" />
-
 <Deeper title="Making the collision check cheap">
-Checking the database on every write adds a read to every create. A **Bloom filter** is a compact in-memory structure that answers "definitely not present" or "possibly present". If it says "not present", you can skip the database check. If it says "possibly present", you check the database to be sure. It never gives a false "not present", so it is safe to rely on for skipping.
+Checking the database on every write adds a read to every create. A **Bloom filter** is a compact in-memory structure that answers "definitely not present" or "possibly present". If it says "not present", you can skip the database check. If it says "possibly present", you check the database to be sure. As long as every saved code is added to it, it never gives a false "not present", so it is safe to rely on for skipping.
 </Deeper>
 
 ### Option B: base62-encode a unique ID

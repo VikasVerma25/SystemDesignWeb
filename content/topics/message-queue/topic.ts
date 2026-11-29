@@ -273,7 +273,7 @@ export const messageQueue: TopicInput = {
       },
       {
         question: "What does acks=all plus a minimum in-sync replica count of 2 guarantee?",
-        answer: "A write is only acknowledged once at least two up-to-date copies hold it, so losing the leader doesn't lose acknowledged data. If too few replicas are in sync, writes are rejected instead.",
+        answer: "A write is only acknowledged once at least two up-to-date copies hold it, so a single broker failure, even the leader's, doesn't lose acknowledged data. If too few replicas are in sync, writes are rejected instead.",
       },
     ],
     summary:

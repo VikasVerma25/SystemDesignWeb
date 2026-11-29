@@ -86,7 +86,7 @@ export const problem: InterviewProblemInput = {
         "Improvements: trending, multiple languages and regions, personalisation.",
       ],
       reference:
-        "A trie with cached top-5 lists per node answers each prefix in one lookup from memory. A separate pipeline aggregates sampled logs and rebuilds the trie weekly, swapping it in safely. Requests are cut down by browser caching and debouncing, the trie is sharded by real query distribution and replicated, and a filter layer removes harmful suggestions instantly. With more time: a real-time trending path, per-region tries, Unicode support and light personalisation re-ranking.",
+        "A trie with cached top-5 lists per node answers each prefix in one lookup from memory. A separate pipeline aggregates sampled logs and rebuilds the trie weekly, swapping it in safely. Requests are cut down by browser caching and debouncing, the trie is sharded by real query distribution and replicated, and a filter layer removes harmful suggestions without waiting for a rebuild. With more time: a real-time trending path, per-region tries, Unicode support and light personalisation re-ranking.",
     },
   },
   referenceArchitecture: {

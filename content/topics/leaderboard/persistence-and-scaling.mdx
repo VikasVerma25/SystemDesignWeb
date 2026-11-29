@@ -28,7 +28,7 @@ Suppose the game becomes a hit: 500 million players, and the set no longer fits 
 
 Each shard owns a band of scores: shard A holds 0 to 99 points, shard B 100 to 199, and so on.
 
-- **Top 10** comes from the highest-score shard alone.
+- **Top 10** comes from the highest-score shard alone (as long as it holds at least 10 players).
 - **My rank** = my rank inside my shard + the number of players in all higher shards. Each shard's size is one cheap command (ZCARD), and those counts can be cached.
 - **The catch:** when a player's score crosses a boundary, they must be moved to the next shard (remove from one, add to the other). Bands must be chosen carefully, because players cluster around certain scores and one shard can end up far busier than the rest.
 

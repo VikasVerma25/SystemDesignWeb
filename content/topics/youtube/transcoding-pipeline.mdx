@@ -14,7 +14,7 @@ Transcoding is slow and CPU-hungry. A long 4K video can take far longer to proce
 
 ## Transcoding as a DAG
 
-Different creators want different processing: watermarks, thumbnails, particular resolutions. Rather than hard-coding one sequence, describe the work as a **directed acyclic graph (DAG)**: tasks are nodes, and an arrow from A to B means "B needs A's output". No loops are allowed, so the work always finishes.
+Different creators want different processing: watermarks, thumbnails, particular resolutions. Rather than hard-coding one sequence, describe the work as a **directed acyclic graph (DAG)**: tasks are nodes, and an arrow from A to B means "B needs A's output". No loops are allowed, so no task can end up waiting on itself, and there is always an order in which every task can run.
 
 A typical DAG: split the upload into video, audio and metadata, then encode the video at several resolutions, create thumbnails and encode audio, then merge the results.
 
@@ -26,22 +26,26 @@ The DAG makes parallelism visible: anything without an arrow between it can run 
 
 <Activity id="pipeline-match" />
 
+The pieces: a **preprocessor** splits the upload into chunks and loads the DAG config; a **DAG scheduler** turns the graph into stages of tasks; a **resource manager** hands each ready task to a suitable free worker; **task workers** run the encoders; and **temporary storage** holds intermediate files between stages.
+
 Queues connect the parts. The scheduler puts ready tasks on a task queue; workers pull from it. If a worker dies, the task stays on the queue (or is put back after a timeout) and another worker picks it up. Queues also absorb spikes: if uploads double after a big event, tasks wait a little longer rather than overwhelming the workers.
 
 <Callout type="warning">
-Don't make the uploader wait for transcoding. Return as soon as the upload is stored, show "processing", and notify the creator when it's ready. Long work should always be asynchronous.
+Don't make the uploader wait for transcoding. Return as soon as the upload is stored, show "processing", and notify the creator when it's ready. Work that takes minutes or hours belongs in the background, not in the request.
 </Callout>
 
 ## Adaptive bitrate streaming
 
-Even with several versions, a viewer's network changes from moment to moment. <Term id="adaptive-bitrate-streaming">Adaptive bitrate streaming</Term> handles this:
+Even with several versions, a viewer's network changes from moment to moment. <Term id="adaptive-bitrate-streaming">Adaptive bitrate streaming</Term> handles this.
+
+<Activity id="abr-predict" />
+
+How it works:
 
 1. Each version is cut into short **segments**, a few seconds long.
 2. A **manifest** file lists every quality level and where its segments are.
 3. The player downloads the manifest, starts at a modest quality, and measures how fast segments arrive.
 4. For each next segment, it picks the highest quality it can download in time, keeping a buffer of a few seconds ahead.
-
-<Activity id="abr-predict" />
 
 Popular protocols for this are HLS (HTTP Live Streaming, from Apple) and MPEG-DASH. Both use ordinary HTTP requests for each segment, which is exactly what CDNs are good at caching.
 

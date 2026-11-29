@@ -6,7 +6,7 @@ Your database now holds 12 TB and takes 50,000 writes per second. No single mach
 
 **Partitioning** means splitting one big dataset into smaller pieces. When the pieces live on different machines, it's usually called <Term id="sharding">sharding</Term>, and each piece is a **shard**. Each shard holds a subset of the rows and takes only the writes for those rows, so adding shards adds write capacity and storage. This is <Term id="horizontal-scaling">horizontal scaling</Term> for data.
 
-Sharding and replication work together: each shard is normally replicated (a leader plus followers), so losing one machine loses neither data nor a slice of the service.
+Sharding and replication work together: each shard is normally replicated (a leader plus followers), so losing one machine doesn't take that slice of the data offline for long: a follower takes over (with asynchronous replication, the last few unshipped writes can still be lost).
 
 <Callout type="analogy">
 A library too big for one building. You split the books across several buildings (sharding) and keep a photocopy of each building's collection somewhere else (replication). The trick is a rule that tells everyone which building holds which book.

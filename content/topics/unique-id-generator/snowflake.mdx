@@ -4,7 +4,7 @@ The interviewer says: "None of those options meet all the requirements. Can you 
 
 ## The idea: divide and conquer the bits
 
-Instead of one shared counter, split the 64 bits into fields so that **each machine owns a private slice of the id space**. Two machines can never collide because their machine ids differ, and one machine never collides with itself because the timestamp and sequence keep changing. This is the layout behind Twitter's Snowflake, giving the name <Term id="snowflake-id">Snowflake id</Term>.
+Instead of one shared counter, split the 64 bits into fields so that **each machine owns a private slice of the id space**. Two machines can't collide as long as their machine ids differ, and one machine doesn't collide with itself as long as its timestamp and sequence keep moving forward (a clock that jumps backwards breaks this, as you'll see below). This is the layout behind Twitter's Snowflake, giving the name <Term id="snowflake-id">Snowflake id</Term>.
 
 | Field | Bits | What it holds |
 | --- | --- | --- |
@@ -50,9 +50,11 @@ The design trusts each machine's clock, and clocks aren't perfect. Machines' clo
 Two consequences:
 
 - **Ordering is only rough.** Ids from two machines in the same few milliseconds may sort in a different order from when they were really created. Snowflake promises uniqueness; it does not promise strict global ordering.
-- **A backwards jump can create duplicates** unless the generator guards against it.
+- **A backwards jump is more dangerous.** Predict what it does below.
 
 <Activity id="clock-backwards" />
+
+The usual guard: remember the last timestamp used, and if the clock reads earlier, wait for it to catch up (for a small jump) or stop issuing ids and raise an alert (for a large one).
 
 <Callout type="warning">
 Don't claim Snowflake ids give a perfect global order of events. They're "k-sorted": roughly ordered, with small reorderings between machines. If you need a strict order (say, messages within a chat), add a per-conversation sequence number.

@@ -30,7 +30,7 @@ Workers are usually <Term id="stateless">stateless</Term>: any worker can take a
 Without a queue, the web server calls the email service directly. If the email service is slow, sign-ups are slow; if it's down, sign-ups fail. With a queue in between:
 
 - The producer only needs the queue to be up, not the consumer.
-- If the email service is down for ten minutes, messages wait and are processed when it returns. Nothing is lost.
+- If the email service is down for ten minutes, messages wait and are processed when it returns. Nothing is lost, as long as the queue keeps messages longer than the outage lasts (its retention period) and has room for the backlog.
 - Each side can be deployed, scaled and changed independently.
 
 ## Benefit 2: load levelling

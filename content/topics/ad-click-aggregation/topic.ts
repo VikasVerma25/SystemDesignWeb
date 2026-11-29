@@ -203,11 +203,11 @@ export const adClickAggregation: TopicInput = {
             "One option describes a delay, not a repeat.",
           ],
           solution:
-            "Client or collector retries after a timeout can send the same click twice. An aggregation node that crashes after updating counts but before committing its offset reprocesses those clicks. Bots and click fraud produce many genuine-looking clicks too. A slow network delays a click but doesn't duplicate it by itself.",
+            "Client or collector retries after a timeout can send the same click twice. An aggregation node that crashes after updating counts but before committing its offset reprocesses those clicks. Bot clicks are a different problem: each is a new event, so they need fraud filtering rather than deduplication. A slow network delays a click but doesn't duplicate it by itself.",
           options: [
             { id: "retry", text: "A client retries after a timeout, though the first send succeeded", correct: true, explanation: "Classic at-least-once duplication at the edge." },
             { id: "crash", text: "An aggregation node crashes after updating counts but before committing its offset", correct: true, explanation: "On restart it re-reads and re-counts those clicks." },
-            { id: "fraud", text: "A bot clicks the same ad repeatedly", correct: true, explanation: "Not a technical duplicate, but it inflates counts and needs filtering before billing." },
+            { id: "fraud", text: "A bot clicks the same ad repeatedly", correct: false, explanation: "Each bot click is a separate event with its own click id, so it isn't one click counted twice and dedup won't catch it. It still inflates counts and needs fraud filtering before billing." },
             { id: "slow", text: "A click is delayed by a slow network", correct: false, explanation: "Delay makes it late, not duplicated." },
           ],
         },

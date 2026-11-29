@@ -149,7 +149,7 @@ export const googleDrive: TopicInput = {
         {
           id: "storage-savings",
           type: "multi-select",
-          prompt: "Which techniques reduce how much storage a file sync service uses? Select all that apply.",
+          prompt: "Which techniques reduce how much storage a file sync service uses, or what that storage costs? Select all that apply.",
           hints: [
             "Some techniques avoid storing the same bytes twice; others limit how long old bytes are kept.",
             "One option makes reads faster but adds storage rather than saving it.",
@@ -181,7 +181,7 @@ export const googleDrive: TopicInput = {
       {
         question: "Why must the metadata database be strongly consistent?",
         answer:
-          "Different devices must never see different versions of a file's block list, or they could download a mix of old and new blocks or overwrite each other's changes. A relational database with transactions gives this guarantee.",
+          "Different devices must never see different versions of a file's block list, or they could download a mix of old and new blocks or overwrite each other's changes. A relational database is a natural fit, because a transaction updates a file's version and its block list together.",
       },
       {
         question: "How are a user's other devices told about a change?",

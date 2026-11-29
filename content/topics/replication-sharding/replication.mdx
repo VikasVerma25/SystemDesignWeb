@@ -31,7 +31,7 @@ When a client writes, does the leader wait for followers before saying "done"?
 | If the leader dies | acknowledged writes exist on the follower | recent acknowledged writes may be lost |
 | If a follower is slow or down | writes slow down or stop | writes carry on |
 
-Many systems compromise: one follower is synchronous and the rest are asynchronous ("semi-synchronous"). That way at least two machines hold every acknowledged write, but one slow follower among many can't block everything.
+Many systems compromise: one follower is synchronous and the rest are asynchronous ("semi-synchronous"). That way, while the synchronous follower is up, at least two machines hold every acknowledged write, but one slow follower among many can't block everything.
 
 ## Replication lag
 

@@ -49,7 +49,7 @@ Most notifications follow a pattern: `Your order {order_number} has shipped.` St
 The calling service's request returns as soon as the message is on the queue. That's a deliberate choice: callers don't need to know when the phone actually buzzed, and they shouldn't be slowed down by provider delays.
 
 <Deeper title="Where do scheduled and bulk sends fit?">
-Marketing campaigns usually aren't triggered by one API call per user. A scheduler (or a campaign service) reads the target audience in batches and calls the notification servers, or enqueues messages directly. Batching the audience read and sending at a controlled pace stops a single campaign from flooding the system and the providers. Giving transactional messages (passcodes, payment receipts) their own higher-priority queue means they never wait behind a campaign.
+Marketing campaigns usually aren't triggered by one API call per user. A scheduler (or a campaign service) reads the target audience in batches and calls the notification servers, or enqueues messages directly. Batching the audience read and sending at a controlled pace stops a single campaign from flooding the system and the providers. Giving transactional messages (passcodes, payment receipts) their own higher-priority queue means they don't queue behind a campaign's backlog.
 </Deeper>
 
 ## Trade-offs of this design

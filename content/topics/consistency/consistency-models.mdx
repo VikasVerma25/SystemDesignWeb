@@ -4,7 +4,7 @@ You've replicated your data across three machines. A user writes a value, then i
 
 ## Two promises: strong and eventual
 
-With only one copy of the data, every read sees the latest write. Replication breaks that for free, so you have to decide what to promise.
+With only one copy of the data, every read sees the latest write. Replication breaks that unless the copies coordinate, so you have to decide what to promise.
 
 - <Term id="strong-consistency">Strong consistency</Term>: every read returns the most recent completed write. The system behaves as if there were a single copy. To do this, replicas must coordinate before answering, which costs latency and, during failures, availability.
 - <Term id="eventual-consistency">Eventual consistency</Term>: if writes stop, all replicas end up with the same value. Until then, a read may return an older value. Replicas can answer straight away from their local copy, so it's faster and keeps working when parts of the network fail.
@@ -48,7 +48,7 @@ Leaderless stores (the Dynamo style) make the choice adjustable using a <Term id
 - **W**: how many replicas must confirm a write before it counts as successful.
 - **R**: how many replicas must answer a read. The client takes the newest value among them.
 
-The key rule: if `W + R > N`, the set of replicas you read from and the set that accepted the latest write **must overlap** in at least one node. So every read sees at least one copy of the latest successful write.
+The key rule: if `W + R > N`, and reads and writes go to the key's own N replicas (a strict quorum), the set of replicas you read from and the set that accepted the latest write **must overlap** in at least one node. So every read sees at least one copy of the latest successful write.
 
 Example with N = 3, W = 2, R = 2: the write lands on replicas A and B. A read asks any two replicas. Whichever two it picks, at least one of them is A or B.
 
@@ -64,5 +64,5 @@ Example with N = 3, W = 2, R = 2: the write lands on replicas A and B. A read as
 | W = 1, R = 3 | Fast writes; a read fails if any replica is down |
 
 <Deeper title="Is a quorum truly strongly consistent?">
-`W + R > N` guarantees overlap, but it's not quite the same as strong consistency in every edge case. Concurrent writes, a write that succeeded on fewer than W nodes before failing, or clock-based conflict resolution can still produce surprising reads. Systems that need strict guarantees usually add a consensus protocol (such as Raft or Paxos) on top. For interviews, "W + R greater than N gives read-after-write overlap" is the right level, with this caveat ready if asked.
+With a strict quorum, `W + R > N` guarantees overlap, but it's not quite the same as strong consistency in every edge case. Concurrent writes, a sloppy quorum that stored the write on stand-in nodes (next unit), a write that succeeded on fewer than W nodes before failing, or clock-based conflict resolution can still produce surprising reads. Systems that need strict guarantees usually add a consensus protocol (such as Raft or Paxos) on top. For interviews, "W + R greater than N gives read-after-write overlap" is the right level, with this caveat ready if asked.
 </Deeper>

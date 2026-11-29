@@ -74,7 +74,7 @@ export const timedMocks: TopicInput = {
             "Compare 'perfect schema, no design' with 'rough schema, complete design'.",
           ],
           solution:
-            "Say the rest of the schema in one sentence, sketch the simplest high-level design that meets the requirements, walk one main flow, and then spend the remaining time on one deep dive and a quick summary. Interviewers assess the whole design and your reasoning; a polished schema without architecture, trade-offs or failure handling scores low on four of the six rubric dimensions.",
+            "Say the rest of the schema in one sentence, sketch the simplest high-level design that meets the requirements, walk one main flow, and then spend the remaining time on one deep dive and a quick summary. Interviewers assess the whole design and your reasoning; a polished schema without architecture, trade-offs or failure handling scores low on at least three of the six rubric dimensions (architecture, trade-offs and failure handling).",
           options: [
             {
               id: "finish-schema",

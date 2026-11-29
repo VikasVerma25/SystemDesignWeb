@@ -162,7 +162,7 @@ export const youtube: TopicInput = {
       title: "Delivery cost, safety and errors",
       estimatedMinutes: 8,
       takeaways: [
-        "CDNs make playback fast but are the biggest cost, so serve popular videos from the CDN and long-tail videos from your own servers.",
+        "CDNs make playback fast but are usually the biggest cost, so serve popular videos from the CDN and long-tail videos from your own servers.",
         "Protect content with pre-signed URLs, encryption or DRM, and watermarks, depending on the content owner's needs.",
         "Retry recoverable errors (a failed encode) with backoff; stop and report non-recoverable ones (a corrupt or unsupported file).",
       ],

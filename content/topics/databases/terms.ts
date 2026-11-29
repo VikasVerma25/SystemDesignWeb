@@ -5,7 +5,7 @@ export const terms: GlossaryTerm[] = [
     id: "acid",
     term: "ACID",
     definition:
-      "The guarantees a database transaction can give: Atomicity (all or nothing), Consistency (rules stay true), Isolation (concurrent transactions don't see each other's half-done work) and Durability (committed data survives a crash).",
+      "The guarantees a database transaction can give: Atomicity (all or nothing), Consistency (rules stay true), Isolation (concurrent transactions don't see each other's half-done work) and Durability (committed data survives a crash, as long as its storage does).",
   },
   {
     id: "access-pattern",

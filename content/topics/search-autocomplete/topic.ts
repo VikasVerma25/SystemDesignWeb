@@ -195,7 +195,7 @@ export const searchAutocomplete: TopicInput = {
       takeaways: [
         "Persist the trie as periodic snapshots or as a key-value map from prefix to its top-k list.",
         "Sharding by first letter is uneven; split shards using the real distribution of queries.",
-        "A filter layer removes harmful suggestions instantly, and they're dropped from the trie at the next rebuild.",
+        "A filter layer hides harmful suggestions as soon as the blocklist changes (already-cached responses linger until they expire), and they're dropped from the trie at the next rebuild.",
       ],
       interviewRelevance:
         "Scaling and safety are the usual follow-ups once the trie is explained. Spotting the uneven-shard problem and proposing a filter layer show you think beyond the happy path.",
@@ -276,7 +276,7 @@ export const searchAutocomplete: TopicInput = {
       },
     ],
     summary:
-      "Autocomplete returns the top few popular queries for a prefix in well under 100 ms. A trie with a cached top-k list per node answers each prefix in one lookup. A separate pipeline aggregates query logs and rebuilds the trie periodically, with an optional fast path for trending queries. The query path is cached in memory and in browsers, the trie is sharded by the real query distribution, and a filter layer removes harmful suggestions instantly.",
+      "Autocomplete returns the top few popular queries for a prefix in well under 100 ms. A trie with a cached top-k list per node answers each prefix in one lookup. A separate pipeline aggregates query logs and rebuilds the trie periodically, with an optional fast path for trending queries. The query path is cached in memory and in browsers, the trie is sharded by the real query distribution, and a filter layer removes harmful suggestions without waiting for a rebuild.",
     commonMistakes: [
       "Searching the whole subtree on every request instead of caching top-k per node.",
       "Updating the trie on every search, which is expensive and unnecessary.",

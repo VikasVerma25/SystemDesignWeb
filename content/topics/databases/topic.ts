@@ -92,7 +92,7 @@ export const databases: TopicInput = {
             },
           ],
           reveal:
-            "Both balances are back to where they started. The database's recovery process undoes changes from transactions that didn't commit. If the crash had happened just after COMMIT returned, durability would guarantee both changes survive instead.",
+            "Both balances are back to where they started. The database's recovery process undoes changes from transactions that didn't commit. If the crash had happened just after COMMIT returned, durability would keep both changes instead (assuming the disk survives the crash).",
         },
       ],
     },
@@ -148,16 +148,16 @@ export const databases: TopicInput = {
               explanation: "50 million rows is routine for a relational database with the right index. Switching databases wouldn't fix a missing index either.",
             },
             {
-              id: "limit",
-              text: "The LIMIT 20 makes it slow; remove it.",
-              correct: false,
-              explanation: "Removing the limit would return more data and be slower still.",
-            },
-            {
               id: "index",
               text: "There's no index on customer_id, so it scans the whole table; add an index on (customer_id, created_at).",
               correct: true,
               explanation: "Correct: the composite index serves both the filter and the newest-first order.",
+            },
+            {
+              id: "limit",
+              text: "The LIMIT 20 makes it slow; remove it.",
+              correct: false,
+              explanation: "Removing the limit would return more data and be slower still.",
             },
             {
               id: "pk",

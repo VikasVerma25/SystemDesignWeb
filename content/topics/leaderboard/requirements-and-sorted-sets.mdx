@@ -54,7 +54,7 @@ Redis keeps everything in memory, so check the size.
 A few gigabytes fits on one node. For most games, one primary plus a replica is a perfectly good answer; resist sharding before the numbers demand it.
 
 <Deeper title="Ties and the high-level flow">
-**Ties.** When two players have the same score, Redis orders them by member name, which is arbitrary from the player's point of view. If "whoever got there first ranks higher" matters, fold time into the score, for example score × 10¹⁰ + (a large constant − timestamp), so equal points are broken by earlier achievement. State this as a choice, not a must.
+**Ties.** When two players have the same score, Redis orders them by member name, which is arbitrary from the player's point of view. If "whoever got there first ranks higher" matters, fold time into the score, for example score × 10¹⁰ + (a large constant − timestamp), so equal points are broken by earlier achievement. Two caveats: Redis scores are double-precision floats, so the combined number must stay below about 9 × 10¹⁵ to remain exact; and you then write the recomputed score with ZADD rather than ZINCRBY, since adding points must also reset the time part. State this as a choice, not a must.
 
 **Flow.** The client never writes scores directly (it could cheat). The game server reports the result to a leaderboard service, which records the event in a database and applies ZINCRBY to Redis. The client reads top-10 and rank through the same service's API.
 </Deeper>

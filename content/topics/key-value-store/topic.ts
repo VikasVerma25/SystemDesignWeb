@@ -156,7 +156,7 @@ export const keyValueStore: TopicInput = {
             "To make reads fast, keep R small.",
           ],
           solution:
-            "W = 3, R = 1 makes every read hit just one replica (fast), and since every write reaches all three, any replica is up to date. The cost: a write fails (or must use a sloppy quorum) when any replica is down. W = 1, R = 1 is fast but can return stale data; W = 1, R = 3 makes reads slowest; W = 2, R = 2 is a fine balanced default but slower reads than R = 1.",
+            "W = 3, R = 1 makes every read hit just one replica (fast), and since every write reaches all three, any replica is up to date. The cost: a write fails when any replica is down (or falls back to a sloppy quorum, which loses the overlap guarantee until hinted handoff catches up). W = 1, R = 1 is fast but can return stale data; W = 1, R = 3 makes reads slowest; W = 2, R = 2 is a fine balanced default but slower reads than R = 1.",
           options: [
             { id: "w1r1", text: "W = 1, R = 1", correct: false, explanation: "1 + 1 = 2 isn't more than 3, so reads can be stale." },
             { id: "w2r2", text: "W = 2, R = 2", correct: false, explanation: "Valid and balanced, but every read waits for two replicas when reads are the priority." },
@@ -225,7 +225,7 @@ export const keyValueStore: TopicInput = {
             "Writing to the log doesn't always mean the data has physically reached the disk straight away.",
           ],
           solution:
-            "The write was appended to the commit log before being acknowledged, so on restart the node replays the log and rebuilds the memtable: the write isn't lost. Whether the log entry was actually forced to disk (fsync) before acknowledging matters: syncing every write is safest but slower; syncing in batches every few milliseconds is faster but can lose that window of writes in a power failure. Replication to other nodes also protects it.",
+            "The write was appended to the commit log before being acknowledged, so on restart the node replays the log and rebuilds the memtable: the write isn't lost. Whether the log entry was actually forced to disk (fsync) before acknowledging matters: syncing every write is safest but slower; syncing in batches or on a timer is faster but can lose the writes since the last sync in a power failure. Replication to other nodes also protects it.",
           rubric: [
             "States that the commit log on disk holds the write",
             "Explains replaying the log on restart to rebuild the memtable",
@@ -233,7 +233,7 @@ export const keyValueStore: TopicInput = {
             "Notes that replicas on other nodes provide extra protection",
           ],
           modelAnswer:
-            "Not normally. Before acknowledging, the node appended the write to its commit log on disk. On restart it replays the commit log and rebuilds the memtable, so the write is recovered. The catch is how the log is synced: if the node forces every append to disk (fsync) before acknowledging, nothing acknowledged is lost, but writes are slower. If it syncs in batches every few milliseconds, a power cut can lose that small window. Even then, with W of 2 or more the write also exists on other replicas, and anti-entropy or read repair would restore it.",
+            "Not normally. Before acknowledging, the node appended the write to its commit log on disk. On restart it replays the commit log and rebuilds the memtable, so the write is recovered. The catch is how the log is synced: if the node forces every append to disk (fsync) before acknowledging, nothing acknowledged is lost, but writes are slower. If it syncs in batches or on a timer (anything from milliseconds to seconds, depending on configuration), a power cut can lose the writes since the last sync. Even then, with W of 2 or more the write also exists on other replicas, and anti-entropy or read repair would restore it.",
         },
       ],
     },

@@ -197,7 +197,7 @@ export const digitalWallet: TopicInput = {
               id: "no-history",
               text: "History can't be shown, because event sourcing deletes old events.",
               correct: false,
-              explanation: "The opposite: events are never deleted, which is what makes full history possible.",
+              explanation: "The opposite: events are kept rather than deleted, which is what makes full history possible.",
             },
           ],
         },

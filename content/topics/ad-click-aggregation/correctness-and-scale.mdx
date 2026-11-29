@@ -43,7 +43,7 @@ The split-and-merge fix works because counting is additive. It wouldn't be so si
 ## Other failure cases
 
 - **Aggregator node dies:** another node takes over its partitions and restores state from the last checkpoint, then replays from the matching offsets. Recovery time depends on checkpoint frequency.
-- **Database is down:** results wait in the output queue, so the aggregator keeps going.
+- **Database is down:** if you added the second queue, results wait there and the aggregator keeps going; without it, the aggregator has to buffer or stall.
 - **Queue backlog grows:** watch consumer lag and add aggregator capacity; with event-time windows, the counts stay correct even when processing is delayed.
 
 <Callout type="tip">

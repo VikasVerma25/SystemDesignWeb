@@ -64,7 +64,7 @@ Collectors don't write straight into storage. A common shape is:
 2. They write them into a **message queue**, partitioned by series or metric name.
 3. **Consumers** read from the queue, optionally aggregate, and write to the time-series database.
 
-The queue decouples collection from storage. If the database is slow or being upgraded, data waits in the queue rather than being dropped, and you can add consumers to catch up.
+The queue decouples collection from storage. If the database is slow or being upgraded, data waits in the queue (for up to the queue's retention period) rather than being dropped, and you can add consumers to catch up.
 
 <Deeper title="Where can aggregation happen?">
 You can aggregate in three places. **On the agent:** cheapest on the network, but you lose raw detail before it's stored. **In the pipeline** (a stream processor between queue and database): reduces write volume, but late-arriving points complicate it. **At query time:** keeps every raw point and is most flexible, but queries get slower and storage larger. Many systems combine them, for example counting on the agent and rolling up older data in the database.

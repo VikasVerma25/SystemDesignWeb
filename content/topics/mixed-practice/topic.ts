@@ -132,16 +132,16 @@ export const mixedPractice: TopicInput = {
               explanation: "That's what consistent hashing achieves. With plain mod N, 20% is the share that stays, not the share that moves.",
             },
             {
-              id: "quarter",
-              text: "About 25%",
-              correct: false,
-              explanation: "Tempting, since there were 4 nodes, but changing the divisor reshuffles almost everything.",
-            },
-            {
               id: "eighty",
               text: "About 80%",
               correct: true,
               explanation: "Right: only 4 in every 20 hash values give the same result for mod 4 and mod 5. This is why consistent hashing exists.",
+            },
+            {
+              id: "quarter",
+              text: "About 25%",
+              correct: false,
+              explanation: "Tempting, since there were 4 nodes, but changing the divisor reshuffles almost everything.",
             },
             {
               id: "none",
@@ -185,7 +185,7 @@ export const mixedPractice: TopicInput = {
               id: "least-conn",
               text: "Least-connections load balancing suits long-lived connections, such as WebSockets, better than round robin.",
               correct: true,
-              explanation: "Round robin counts new connections, not open ones, so a server can end up holding far more long-lived connections than the others.",
+              explanation: "Round robin hands out new connections in turn without looking at how many are still open, so a server can end up holding far more long-lived connections than the others.",
             },
             {
               id: "bucket-rate",
@@ -243,7 +243,7 @@ export const mixedPractice: TopicInput = {
       question:
         "Your service has 50 million daily active users making 10 writes a day each. What is the rough average write QPS, and does one database primary cope?",
       answer:
-        "50,000,000 × 10 = 500 million writes a day; ÷ 86,400 ≈ 5,800 per second on average, perhaps 12,000 to 17,000 at a 2 to 3 times peak. That is beyond a comfortable single primary for most workloads, so plan for sharding (or batching writes through a queue) and say so.",
+        "50,000,000 × 10 = 500 million writes a day; ÷ 86,400 ≈ 5,800 per second on average, perhaps 12,000 to 17,000 at a 2 to 3 times peak. That is at or beyond what a single primary handles comfortably for most workloads (it depends on write size and hardware), so plan for sharding (or batching writes through a queue) and say so.",
     },
   },
   sources: [],

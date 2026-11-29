@@ -46,5 +46,5 @@ But a timeout is ambiguous: the request may have succeeded and only the reply wa
 <Activity id="retry-flaw" />
 
 <Deeper title="Whole data-centre failures">
-Replicating within one data centre doesn't help if the whole site loses power or network. Production stores place replicas of each key in several data centres or availability zones, so a site outage costs capacity but not data. Cross-site replication is usually asynchronous to keep writes fast, which brings back replication lag and the CAP choice from the previous unit.
+Replicating within one data centre doesn't help if the whole site loses power or network. Production stores place replicas of each key in several data centres or availability zones, so a site outage costs capacity rather than the data set. Cross-site replication is usually asynchronous to keep writes fast, which brings back replication lag (writes not yet copied out can be lost with the site) and the CAP choice from the previous unit.
 </Deeper>
