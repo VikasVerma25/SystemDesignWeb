@@ -115,6 +115,9 @@ test("a character level-up shows once, and the card shows the level", async ({ p
   await page.reload();
   await expect(page.getByRole("heading", { name: "Junior Builder" })).toBeVisible();
   await expect(page.getByText("Level up!")).toHaveCount(0); // not re-shown on load
+  await page.getByRole("button", { name: "Replay the level-up for Junior Builder" }).click();
+  await expect(page.getByText("Level up! Level 2 of 8")).toBeVisible();
+  expect((await readState(page)).levelSeen).toBe(2);
 });
 
 test("progress page shows history, stages and badges", async ({ page }) => {
@@ -129,7 +132,7 @@ test("progress page shows history, stages and badges", async ({ page }) => {
 
 for (const route of ["/", "/learn/rate-limiter/token-bucket", "/practice/url-shortener", "/settings", "/progress"]) {
   test(`dark mode has no a11y violations: ${route}`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: "dark" });
+    await page.addInitScript(() => localStorage.setItem("theme", "dark")); // light is the default
     await page.goto(route);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.locator("html")).toHaveClass(/dark/);
@@ -154,7 +157,7 @@ test.describe("small phones (360px)", () => {
 
 for (const scheme of ["light", "dark"] as const) {
   test(`with progress (${scheme}): dashboard ring and progress page pass a11y`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: scheme });
+    await page.addInitScript((t) => localStorage.setItem("theme", t), scheme);
     await completeUnit(page, "what-is-system-design", "what-it-means");
     await page.goto("/");
     await expect(page.getByRole("progressbar", { name: "What is system design?: units complete" })).toBeVisible();

@@ -8,6 +8,9 @@ import { CHARACTER_STAGES, characterStage, type CharacterStage } from "@/lib/dom
 import type { AppState } from "@/lib/domain/state";
 import { cn } from "@/lib/utils";
 
+/** Window event (detail: stage number) that asks AchievementToast to replay a level-up. */
+export const REPLAY_LEVEL_EVENT = "sdp:replay-level";
+
 /** The stage art, or a styled placeholder if the image is missing. Fixed ratio, so nothing jumps. */
 export function CharacterArt({ stage, className }: { stage: CharacterStage; className?: string }) {
   const [failed, setFailed] = useState<string | null>(null);
@@ -43,7 +46,15 @@ export function CharacterCard({ state, className }: { state: AppState; className
   const { current, next, done, of, remaining } = characterStage(state, catalog);
   return (
     <section aria-labelledby="character" className={cn("flex items-center gap-4 rounded-xl border bg-card p-4", className)}>
-      <CharacterArt stage={current} className="w-24 shrink-0 bg-section-surface/60 sm:w-28" />
+      <button
+        type="button"
+        aria-label={`Replay the level-up for ${current.name}`}
+        title="Replay level-up"
+        onClick={() => window.dispatchEvent(new CustomEvent(REPLAY_LEVEL_EVENT, { detail: current.stage }))}
+        className="w-28 shrink-0 cursor-pointer rounded-lg transition-transform hover:scale-[1.03] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:w-32"
+      >
+        <CharacterArt stage={current} className="bg-section-surface/60" />
+      </button>
       <div className="grid min-w-0 flex-1 gap-2">
         <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
           Level {current.stage} of {CHARACTER_STAGES.length}

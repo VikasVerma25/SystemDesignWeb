@@ -407,11 +407,33 @@
 .sdp-rise { animation: sdp-rise var(--dur-base) var(--ease-out) both; }
 .sdp-nudge { animation: sdp-nudge 320ms var(--ease-out); }
 .sdp-burst > span {
-  position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 9999px;
-  animation: sdp-burst 760ms var(--ease-out) both;
+  position: absolute; left: 50%; top: 50%; width: var(--burst-size, 6px); height: var(--burst-size, 6px);
+  margin: calc(var(--burst-size, 6px) / -2); border-radius: 9999px;
+  animation: sdp-burst 760ms var(--ease-out) var(--burst-delay, 0ms) both;
+}
+
+/* Level-up overlay: falling confetti, a glow and slowly turning rays behind the character. */
+@keyframes sdp-fall {
+  from { transform: translate3d(0, -5vh, 0) rotate(0); }
+  to { transform: translate3d(var(--drift), 110vh, 0) rotate(var(--spin)); }
+}
+@keyframes sdp-glow { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes sdp-spin { from { transform: rotate(0); } to { transform: rotate(1turn); } }
+.sdp-confetti > span {
+  position: absolute; top: 0; width: 8px; height: 13px;
+  animation: sdp-fall var(--fall-dur) cubic-bezier(0.35, 0, 0.75, 1) var(--fall-delay) both;
+}
+.sdp-glow {
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--warm) 55%, transparent), transparent);
+  animation: sdp-glow 900ms var(--ease-out) both;
+}
+.sdp-rays {
+  background: repeating-conic-gradient(color-mix(in oklab, var(--warm) 40%, transparent) 0 7deg, transparent 7deg 22deg);
+  mask-image: radial-gradient(closest-side, black 35%, transparent);
+  animation: sdp-spin 12s linear both;
 }
 html[data-celebrate="off"] :is(.sdp-pop, .sdp-rise, .sdp-nudge) { animation: none; }
-html[data-celebrate="off"] .sdp-burst { display: none; }
+html[data-celebrate="off"] :is(.sdp-burst, .sdp-confetti, .sdp-rays) { display: none; }
 
 @layer base {
   * {
