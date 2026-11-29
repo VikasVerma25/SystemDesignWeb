@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 import { ArrowRight, Award, BellOff, CalendarClock, Check, Eye, RefreshCw } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { CelebrationBurst } from "@/components/celebration-burst";
 import { EmptyState } from "@/components/empty-state";
 import { ProgressBar } from "@/components/progress-bar";
 import { catalog } from "@/content";
@@ -52,6 +53,12 @@ export function ReviewSession() {
         </p>
         <ProgressBar value={index} max={queue.length} label="Review session progress" />
       </div>
+      {/* A deck: one card edge peeks out per topic still waiting (up to two). */}
+      <div className="relative" style={{ paddingBottom: `${Math.min(2, queue.length - index - 1) * 6}px` }}>
+        {queue.length - index > 2 && <div aria-hidden className="absolute inset-x-6 top-6 bottom-0 rounded-xl border bg-card opacity-60 shadow-(--shadow-card)" />}
+        {queue.length - index > 1 && (
+          <div aria-hidden className="absolute inset-x-3 top-3 bottom-1.5 rounded-xl border bg-card opacity-80 shadow-(--shadow-card)" />
+        )}
       <TopicReview
         key={topic.id}
         topic={topic}
@@ -62,6 +69,7 @@ export function ReviewSession() {
         onNext={(r) => setResults([...results, r])}
         isLast={index === queue.length - 1}
       />
+      </div>
     </div>
   );
 }
@@ -93,7 +101,7 @@ function TopicReview({
   };
 
   return (
-    <article className="rounded-xl border bg-card p-5 sm:p-6" aria-labelledby="review-topic">
+    <article className="relative rounded-xl border bg-card p-5 shadow-(--shadow-card) sm:p-6" aria-labelledby="review-topic">
       <h2 id="review-topic" className="text-2xl font-semibold tracking-tight">
         {topic.title}
       </h2>
@@ -227,7 +235,11 @@ function NextDue({ result }: { result: Result }) {
   if (!result.nextDue)
     return (
       <p className="flex items-center gap-2 font-medium" data-testid="next-review">
-        <Award className="size-5 text-success" aria-hidden /> Mastered! That was the final review for this topic.
+        <span className="relative">
+          <Award className="sdp-pop size-5 text-success" aria-hidden />
+          <CelebrationBurst count={10} distance={24} />
+        </span>
+        Mastered! That was the final review for this topic.
       </p>
     );
   return (
@@ -243,7 +255,11 @@ function NextDue({ result }: { result: Result }) {
 function SessionSummary({ results }: { results: Result[] }) {
   return (
     <section className="rounded-xl border bg-card p-6" aria-labelledby="session-done">
-      <h2 id="session-done" className="text-xl font-semibold">
+      <h2 id="session-done" className="flex items-center gap-3 text-xl font-semibold">
+        <span className="relative grid size-10 place-items-center rounded-full bg-section text-section-foreground">
+          <Check className="sdp-pop size-5" aria-hidden />
+          <CelebrationBurst />
+        </span>
         Session complete
       </h2>
       <ul className="mt-4 grid gap-2 text-sm">

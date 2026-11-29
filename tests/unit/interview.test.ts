@@ -9,6 +9,7 @@ import {
   saveArchitecture,
   saveElapsed,
   saveNotes,
+  skillAreas,
   startAttempt,
   submitAttempt,
 } from "@/lib/domain/interview";
@@ -113,5 +114,23 @@ describe("interview attempts", () => {
     s = saveElapsed(s, { problemId: P, attemptId: "a1", elapsedSec: 60 });
     s = revealSolution(s, { problemId: P, attemptId: "a1" });
     expect(currentAttempt(s, P)).toMatchObject({ elapsedSec: 120, solutionRevealed: true, timed: true });
+  });
+});
+
+describe("skill areas", () => {
+  it("averages each dimension over the latest rated attempt per problem", () => {
+    let s = start(createInitialState());
+    s = submitAttempt(s, ctx, { problemId: P, attemptId: "a1", rubric: rubric(1), now: NOW });
+    s = start(s, "a2");
+    s = submitAttempt(s, ctx, { problemId: P, attemptId: "a2", rubric: rubric(3), now: NOW });
+    s = startAttempt(s, { problemId: "chat", attemptId: "c1", timed: false, today: D, now: NOW });
+    s = submitAttempt(s, ctx, { problemId: "chat", attemptId: "c1", rubric: { ...rubric(2), estimation: 4 }, now: NOW });
+    const areas = Object.fromEntries(skillAreas(s).map((a) => [a.dimension, a]));
+    expect(areas.communication).toEqual({ dimension: "communication", score: 2.5, problems: 2 });
+    expect(areas.estimation.score).toBe(3.5);
+  });
+
+  it("has no score before anything is rated", () => {
+    expect(skillAreas(createInitialState()).every((a) => a.score === null && a.problems === 0)).toBe(true);
   });
 });

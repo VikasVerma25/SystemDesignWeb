@@ -141,7 +141,7 @@ function ActiveAttempt({
                     aria-current={i === active ? "step" : undefined}
                     className={cn(
                       "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm whitespace-nowrap transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-                      i === active && "bg-muted font-medium",
+                      i === active && "bg-section-surface font-medium text-section-ink",
                     )}
                   >
                     <span
@@ -249,7 +249,7 @@ function StepPanel({ problem, attempt, index }: { problem: InterviewProblem; att
         <div className="flex flex-wrap gap-2">
           {hints < 2 && (
             <Button size="sm" variant="ghost" onClick={() => setHints(hints + 1)}>
-              <Lightbulb aria-hidden /> {hints === 0 ? "Show hint" : "Another hint"}
+              <Lightbulb aria-hidden /> {hints === 0 ? "Show hint" : "Another hint"} ({2 - hints} left)
             </Button>
           )}
           <Button size="sm" variant="ghost" disabled={!canCompare} onClick={() => setShowRef(!showRef)}>

@@ -120,3 +120,20 @@ test.describe("small phones (360px)", () => {
     });
   }
 });
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`with progress (${scheme}): dashboard ring and progress page pass a11y`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await completeUnit(page, "what-is-system-design", "what-it-means");
+    await page.goto("/");
+    await expect(page.getByRole("img", { name: /What is system design\? progress: 50%/ })).toBeVisible();
+    for (const route of ["/", "/progress"]) {
+      await page.goto(route);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
+      const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+      expect(results.violations.map((v) => `${route} ${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+    }
+    await expect(page.getByText("Stage 0: 0 of 2")).toBeVisible(); // badge progress
+  });
+}

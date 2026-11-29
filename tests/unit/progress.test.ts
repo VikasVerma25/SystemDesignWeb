@@ -4,7 +4,7 @@ import { addDays } from "@/lib/domain/dates";
 import { overallProgress, stageProgress, topicProgress, topicStatus } from "@/lib/domain/progress";
 import { missingPrerequisites, nextStep, recommendedNext } from "@/lib/domain/recommend";
 import { createInitialState, type AppState } from "@/lib/domain/state";
-import { weeklyProgress } from "@/lib/domain/weekly-goal";
+import { weekStreak, weeklyProgress } from "@/lib/domain/weekly-goal";
 import { XP_RULES } from "@/lib/domain/xp";
 import { makeCatalog, makeTopic } from "../fixtures";
 
@@ -171,5 +171,28 @@ describe("weekly goal", () => {
   it("can be turned off", () => {
     const s = { ...createInitialState(), settings: { weeklyGoal: 0, gamification: true, motion: "system" as const } };
     expect(weeklyProgress(s, D)).toMatchObject({ enabled: false, met: false });
+  });
+});
+
+describe("weekly streak", () => {
+  // 2026-11-28 is a Saturday; its week starts Monday 2026-11-23.
+  const withDays = (days: string[], goal = 2): AppState => {
+    const s = createInitialState();
+    return { ...s, studyDays: days, settings: { ...s.settings, weeklyGoal: goal } };
+  };
+
+  it("counts consecutive met weeks; an unfinished current week doesn't break it", () => {
+    const s = withDays(["2026-11-09", "2026-11-10", "2026-11-16", "2026-11-18", "2026-11-24"]);
+    expect(weekStreak(s, "2026-11-28")).toBe(2);
+  });
+
+  it("includes the current week once it's met, and stops at a missed week", () => {
+    const s = withDays(["2026-11-02", "2026-11-03", "2026-11-17", "2026-11-18", "2026-11-23", "2026-11-25"]);
+    expect(weekStreak(s, "2026-11-28")).toBe(2);
+  });
+
+  it("is zero with no goal or no met weeks", () => {
+    expect(weekStreak(withDays(["2026-11-23", "2026-11-24"], 0), "2026-11-28")).toBe(0);
+    expect(weekStreak(withDays(["2026-11-23"]), "2026-11-28")).toBe(0);
   });
 });

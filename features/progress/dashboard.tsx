@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Compass, Map as MapIcon, PlayCircle, Trophy } from "lucide-react";
+import { ArrowRight, Compass, Flame, Map as MapIcon, PlayCircle, Trophy } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { ProgressBar } from "@/components/progress-bar";
+import { ProgressRing } from "@/components/progress-ring";
 import { catalog } from "@/content";
-import { overallProgress, stageProgress } from "@/lib/domain/progress";
+import { todayLocal } from "@/lib/domain/dates";
+import { overallProgress, stageProgress, topicProgress } from "@/lib/domain/progress";
+import { weekStreak } from "@/lib/domain/weekly-goal";
 import { nextStep } from "@/lib/domain/recommend";
 import { minutes } from "@/lib/format";
 import { useAppStore } from "@/lib/storage/store";
@@ -20,17 +23,27 @@ export function Dashboard() {
   const step = nextStep(state, catalog);
   const overall = overallProgress(state, catalog);
   const isNew = Object.keys(state.activities).length === 0 && Object.keys(state.topics).length === 0;
+  const streak = weekStreak(state, todayLocal());
+  const gamified = state.settings.gamification && !isNew;
+  const stepProgress = step ? topicProgress(state, step.topic) : null;
   const stagesWithTopics = catalog.stages.filter((s) => catalog.topics.some((t) => t.stage === s.id));
 
   return (
     <div className="grid gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{isNew ? "Welcome" : "Welcome back"}</h1>
-        <p className="mt-2 max-w-2xl text-muted-foreground">
-          {isNew
-            ? "Learn system design in small steps, practise like a real interview, and review at the right time. Your progress stays in this browser."
-            : "Pick up where you left off: one small step at a time."}
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{isNew ? "Welcome" : "Welcome back"}</h1>
+          <p className="mt-2 max-w-2xl text-muted-foreground">
+            {isNew
+              ? "Learn system design in small steps, practise like a real interview, and review at the right time. Your progress stays in this browser."
+              : "Pick up where you left off: one small step at a time."}
+          </p>
+        </div>
+        {gamified && streak > 0 && (
+          <p className="flex items-center gap-1.5 rounded-full bg-warm px-3 py-1.5 text-sm font-semibold text-warm-foreground shadow-(--shadow-xs)">
+            <Flame className="size-4" aria-hidden /> {streak}-week streak
+          </p>
+        )}
       </div>
 
       <ReviewCard state={state} />
@@ -42,14 +55,21 @@ export function Dashboard() {
               {step.kind === "resume" ? <PlayCircle className="size-4" aria-hidden /> : <Compass className="size-4" aria-hidden />}
               {step.kind === "resume" ? "Continue where you left off" : isNew ? "Start here" : "Recommended next"}
             </p>
-            <h2 className="mt-2 text-xl font-semibold">{step.unit.title}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {step.topic.title} · about {minutes(step.unit.estimatedMinutes)}
-            </p>
-            <Link href={`/learn/${step.topic.id}/${step.unit.id}`} className={buttonVariants({ size: "lg", className: "mt-4" })}>
-              {step.kind === "resume" ? "Continue" : "Start"}
-              <ArrowRight aria-hidden />
-            </Link>
+            <div className="flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <h2 className="mt-2 text-xl font-semibold sm:text-2xl">{step.unit.title}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {step.topic.title} · about {minutes(step.unit.estimatedMinutes)}
+                </p>
+                <Link href={`/learn/${step.topic.id}/${step.unit.id}`} className={buttonVariants({ size: "lg", className: "mt-4" })}>
+                  {step.kind === "resume" ? "Continue" : "Start"}
+                  <ArrowRight aria-hidden />
+                </Link>
+              </div>
+              {stepProgress && stepProgress.completedUnits > 0 && (
+                <ProgressRing value={stepProgress.completedUnits} max={stepProgress.totalUnits} stage={step.topic.stage} label={`${step.topic.title} progress`} />
+              )}
+            </div>
           </>
         ) : (
           <>
@@ -105,7 +125,7 @@ export function Dashboard() {
 function DashboardSkeleton() {
   return (
     <div className="grid gap-6" aria-busy="true">
-      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Welcome</h1>
+      <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Welcome</h1>
       <div className="h-44 animate-pulse rounded-xl bg-muted" />
       <div className="h-40 animate-pulse rounded-xl bg-muted" />
       <span className="sr-only">Loading your progress…</span>

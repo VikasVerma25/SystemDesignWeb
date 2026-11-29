@@ -1,4 +1,4 @@
-import type { ArchitectureDiagram, InterviewStep, RubricDimension } from "@/content/schema";
+import { RUBRIC_DIMENSIONS, type ArchitectureDiagram, type InterviewStep, type RubricDimension } from "@/content/schema";
 import type { ActionContext } from "./actions";
 import { evaluateBadges } from "./badges";
 import type { LocalDate } from "./dates";
@@ -20,6 +20,20 @@ export function currentAttempt(state: AppState, problemId: string): InterviewAtt
 
 export function rubricTotal(a: InterviewAttempt): number | null {
   return a.rubric ? Object.values(a.rubric).reduce((s, n) => s + n, 0) : null;
+}
+
+/**
+ * Skill areas from self-assessment: for each rubric dimension, the average score (1–4)
+ * of the latest submitted, rated attempt on each problem. Null when nothing is rated.
+ */
+export function skillAreas(state: AppState): { dimension: RubricDimension; score: number | null; problems: number }[] {
+  const latest = Object.values(state.interview)
+    .map((p) => p.attempts.filter((a) => a.submittedOn && a.rubric).at(-1)?.rubric)
+    .filter((r) => r !== undefined);
+  return RUBRIC_DIMENSIONS.map((dimension) => {
+    const scores = latest.map((r) => r[dimension]).filter((n) => typeof n === "number");
+    return { dimension, score: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null, problems: scores.length };
+  });
 }
 
 /** Has the learner made a real attempt at the steps that matter before seeing the answer? */

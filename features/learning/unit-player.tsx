@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { ArrowLeft, ArrowRight, CalendarClock, CheckCircle2, PartyPopper } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { CelebrationBurst } from "@/components/celebration-burst";
 import { catalog } from "@/content";
 import type { Topic } from "@/content/schema";
 import { completeUnit, setResume } from "@/lib/domain/actions";
@@ -85,7 +86,7 @@ export function CompleteUnitBar({ topic, unitId }: { topic: Topic; unitId: strin
           />
         ) : done ? (
           <p className="flex items-center gap-2 font-medium">
-            <CheckCircle2 className="size-5 text-success" aria-hidden />
+            <CheckCircle2 className="sdp-pop size-5 text-success" aria-hidden />
             Unit complete{nextUnit ? `. Next up: ${nextUnit.title}.` : "."}
           </p>
         ) : (
@@ -147,7 +148,10 @@ function TopicComplete({
       <p className="flex items-center gap-2 text-lg font-semibold">
         {celebrate ? (
           // One small, one-off celebration; CSS removes it under reduced motion.
-          <PartyPopper className="size-6 animate-in text-primary duration-700 zoom-in-50 spin-in-12" aria-hidden />
+          <span className="relative">
+            <PartyPopper className="sdp-pop size-6 text-warm-ink" aria-hidden />
+            <CelebrationBurst />
+          </span>
         ) : (
           <CheckCircle2 className="size-6 text-success" aria-hidden />
         )}

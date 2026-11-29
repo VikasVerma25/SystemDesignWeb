@@ -36,12 +36,13 @@ export function InterviewTimer({ initialElapsed, onSave }: { initialElapsed: num
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center gap-3 rounded-lg border px-4 py-2 text-sm",
+        // Stays in view under the sticky site header while you scroll through a step.
+        "sticky top-16 z-30 flex flex-wrap items-center gap-3 rounded-xl border px-4 py-2 text-sm shadow-(--shadow-raised)",
         over ? "border-warning-border bg-warning-surface" : "bg-card",
       )}
     >
-      <TimerIcon className="size-4 text-muted-foreground" aria-hidden />
-      <span className="font-mono text-base font-semibold tabular-nums" aria-label={over ? "Time is up" : `${fmt(remaining)} remaining`}>
+      <TimerIcon className="size-5 text-section-ink" aria-hidden />
+      <span className="font-heading text-2xl font-bold tabular-nums" aria-label={over ? "Time is up" : `${fmt(remaining)} remaining`}>
         {over ? `+${fmt(remaining)}` : fmt(remaining)}
       </span>
       <span className="flex-1 text-muted-foreground">

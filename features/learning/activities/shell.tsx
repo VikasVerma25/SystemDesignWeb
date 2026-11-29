@@ -113,11 +113,14 @@ export function Feedback({
       className={cn(
         "mt-4 rounded-lg border px-4 py-3 text-sm leading-6",
         tone === "correct" && "border-success-border bg-success-surface",
-        tone === "incorrect" && "border-destructive-border bg-destructive-surface",
+        tone === "incorrect" && "sdp-nudge border-destructive-border bg-destructive-surface",
         tone === "neutral" && "border-info-border bg-info-surface",
       )}
     >
-      <p className="font-semibold">{title}</p>
+      <p className="flex items-center gap-2 font-semibold">
+        {tone === "correct" && <CheckCircle2 className="sdp-pop size-4 shrink-0 text-success" aria-hidden />}
+        {title}
+      </p>
       {children && <div className="mt-1 space-y-2">{children}</div>}
     </div>
   );

@@ -401,6 +401,18 @@
 @keyframes sdp-nudge { 0%,100% { transform: none; } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
 @keyframes sdp-sheen { from { background-position: -120% 0; } to { background-position: 220% 0; } }
 
+/* Celebration utilities. Reduced motion jumps to the end state (rules below);
+   turning off "XP, badges and celebrations" removes them (MotionSync sets data-celebrate). */
+.sdp-pop { animation: sdp-pop var(--dur-celebrate) var(--ease-spring) both; }
+.sdp-rise { animation: sdp-rise var(--dur-base) var(--ease-out) both; }
+.sdp-nudge { animation: sdp-nudge 320ms var(--ease-out); }
+.sdp-burst > span {
+  position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 9999px;
+  animation: sdp-burst 760ms var(--ease-out) both;
+}
+html[data-celebrate="off"] :is(.sdp-pop, .sdp-rise, .sdp-nudge) { animation: none; }
+html[data-celebrate="off"] .sdp-burst { display: none; }
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

@@ -8,6 +8,8 @@ type Badge = {
   title: string;
   description: string;
   earned: (state: AppState, catalog: Catalog) => boolean;
+  /** How close the learner is, for badges where that's more than yes/no. */
+  progress?: (state: AppState, catalog: Catalog) => { value: number; max: number; label: string };
 };
 
 const rubricTotal = (r: Record<string, number> | undefined) => Object.values(r ?? {}).reduce((a, b) => a + b, 0);
@@ -42,6 +44,13 @@ export const BADGES: Badge[] = [
     title: "Stage cleared",
     description: "Completed every required topic in a stage.",
     earned: (s, c) => c.stages.some((st) => stageProgress(s, c, st.id).complete),
+    progress: (s, c) => {
+      const best = c.stages
+        .map((st) => ({ id: st.id, ...stageProgress(s, c, st.id) }))
+        .filter((p) => p.total > 0)
+        .sort((a, b) => b.completed / b.total - a.completed / a.total)[0];
+      return best ? { value: best.completed, max: best.total, label: `Stage ${best.id}` } : { value: 0, max: 1, label: "" };
+    },
   },
   {
     id: "improved-score",

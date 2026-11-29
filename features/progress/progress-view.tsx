@@ -1,24 +1,26 @@
 "use client";
 
-import { Award, BookCheck, CalendarCheck, CheckCircle2, Lock, PenTool, RotateCcw, Sparkles } from "lucide-react";
+import { Award, BookCheck, CalendarCheck, CheckCircle2, Gauge, Layers, Lock, PenTool, RotateCcw, Sparkles, Trophy } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { ProgressBar } from "@/components/progress-bar";
 import { catalog } from "@/content";
 import { BADGES } from "@/lib/domain/badges";
 import { accuracyByStage, recentActivity, type HistoryEvent } from "@/lib/domain/history";
-import { getAttempts, rubricTotal } from "@/lib/domain/interview";
+import { getAttempts, rubricTotal, skillAreas } from "@/lib/domain/interview";
+import { RUBRIC } from "@/features/practice/rubric";
 import { overallProgress, stageProgress } from "@/lib/domain/progress";
 import { formatLocalDate } from "@/lib/format";
 import { useAppStore } from "@/lib/storage/store";
 import { cn } from "@/lib/utils";
 
-const card = "rounded-xl border bg-card p-5 sm:p-6";
-const ICON: Record<HistoryEvent["kind"], typeof Award> = {
-  unit: BookCheck,
-  topic: CheckCircle2,
-  review: RotateCcw,
-  interview: PenTool,
-  badge: Award,
+const card = "rounded-xl border bg-card p-5 shadow-(--shadow-card) sm:p-6";
+const LEVELS = ["Emerging", "Developing", "Solid", "Strong"];
+const ICON: Record<HistoryEvent["kind"], { icon: typeof Award; tone: string }> = {
+  unit: { icon: BookCheck, tone: "bg-info-surface text-info-ink" },
+  topic: { icon: CheckCircle2, tone: "bg-success-surface text-success-ink" },
+  review: { icon: RotateCcw, tone: "bg-stage-6-surface text-stage-6-ink" },
+  interview: { icon: PenTool, tone: "bg-stage-4-surface text-stage-4-ink" },
+  badge: { icon: Award, tone: "bg-warm-surface text-warm-ink" },
 };
 
 export function ProgressView() {
@@ -30,6 +32,8 @@ export function ProgressView() {
   const history = recentActivity(state, catalog, Object.fromEntries(BADGES.map((b) => [b.id, b.title])));
   const accuracy = accuracyByStage(state, catalog);
   const mastered = Object.values(state.revisions).filter((r) => r.status === "mastered").length;
+  const skills = skillAreas(state);
+  const rated = skills.some((a) => a.score !== null);
 
   if (!history.length && !Object.keys(state.activities).length)
     return (
@@ -44,10 +48,14 @@ export function ProgressView() {
   return (
     <div className="grid gap-6">
       <section aria-label="Summary" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Topics complete" value={`${overall.completed} / ${overall.total}`} />
-        <Stat label="Units complete" value={Object.keys(state.units).length} />
-        <Stat label="Topics mastered" value={mastered} />
-        {gamified ? <Stat label="Experience" value={`${state.xp.total} XP`} /> : <Stat label="Study days" value={state.studyDays.length} />}
+        <Stat icon={Layers} label="Topics complete" value={`${overall.completed} / ${overall.total}`} />
+        <Stat icon={BookCheck} label="Units complete" value={Object.keys(state.units).length} />
+        <Stat icon={Trophy} label="Topics mastered" value={mastered} />
+        {gamified ? (
+          <Stat icon={Sparkles} label="Experience" value={`${state.xp.total} XP`} accent />
+        ) : (
+          <Stat icon={CalendarCheck} label="Study days" value={state.studyDays.length} />
+        )}
       </section>
 
       <section aria-labelledby="skills" className={card}>
@@ -79,25 +87,84 @@ export function ProgressView() {
         <p className="mt-3 text-xs text-muted-foreground">Accuracy counts an activity as correct if you got it right on any attempt; retries are encouraged.</p>
       </section>
 
+      <section aria-labelledby="practice-skills" className={card}>
+        <h2 id="practice-skills" className="mb-1 flex items-center gap-2 text-lg font-semibold">
+          <Gauge className="size-5 text-section-ink" aria-hidden /> Skill areas from practice
+        </h2>
+        {rated ? (
+          <>
+            <p className="mb-4 text-sm text-muted-foreground">Your latest self-assessment on each interview problem, averaged.</p>
+            <ul className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+              {skills.map((a) => {
+                const level = a.score === null ? 0 : Math.round(a.score);
+                return (
+                  <li key={a.dimension} className="grid gap-1.5 text-sm">
+                    <div className="flex justify-between gap-2">
+                      <span className="font-medium">{RUBRIC[a.dimension].title}</span>
+                      <span className="text-muted-foreground">
+                        {a.score === null ? "Not rated" : `${LEVELS[level - 1]} · ${a.score.toFixed(1)} of 4`}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-4 gap-1" aria-hidden>
+                      {LEVELS.map((l, i) => (
+                        <span key={l} className={cn("h-2 rounded-full", i < level ? "bg-primary" : "bg-muted")} />
+                      ))}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">Finish an interview practice and rate yourself to see your strengths here.</p>
+        )}
+      </section>
+
       {gamified && (
         <section aria-labelledby="badges" className={card}>
-          <h2 id="badges" className="mb-4 text-lg font-semibold">
-            Badges
-          </h2>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mb-4 flex items-baseline justify-between gap-2">
+            <h2 id="badges" className="text-lg font-semibold">
+              Badges
+            </h2>
+            <span className="text-sm text-muted-foreground">
+              {Object.keys(state.badges).length} of {BADGES.length}
+            </span>
+          </div>
+          <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
             {BADGES.map((b) => {
               const earned = state.badges[b.id];
+              const progress = !earned && b.progress ? b.progress(state, catalog) : null;
               return (
-                <li key={b.id} className={cn("flex gap-3 rounded-lg border p-3", !earned && "opacity-60")}>
-                  {earned ? <Award className="size-6 shrink-0 text-warm" aria-hidden /> : <Lock className="size-6 shrink-0 text-muted-foreground" aria-hidden />}
-                  <div className="text-sm">
-                    <p className="font-medium">
-                      {b.title}
-                      <span className="sr-only">{earned ? " (earned)" : " (not earned yet)"}</span>
+                <li
+                  key={b.id}
+                  className={cn(
+                    "flex flex-col items-center gap-2 rounded-xl border p-4 text-center text-sm",
+                    earned ? "border-warm/50 bg-warm-surface" : "border-dashed",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "grid size-12 place-items-center rounded-full",
+                      earned ? "bg-warm text-warm-foreground shadow-(--shadow-card)" : "border border-dashed text-muted-foreground",
+                    )}
+                    aria-hidden
+                  >
+                    {earned ? <Award className="size-6" /> : <Lock className="size-5" />}
+                  </span>
+                  <p className="font-semibold">
+                    {b.title}
+                    <span className="sr-only">{earned ? " (earned)" : " (not earned yet)"}</span>
+                  </p>
+                  <p className="text-xs text-muted-foreground">{b.description}</p>
+                  {earned ? (
+                    <p className="mt-auto rounded-full border border-success-border bg-success-surface px-2 py-0.5 text-xs font-medium text-success-ink">
+                      Earned {formatLocalDate(earned.earnedOn, { year: false })}
                     </p>
-                    <p className="text-muted-foreground">{b.description}</p>
-                    {earned && <p className="mt-1 text-xs text-muted-foreground">Earned {formatLocalDate(earned.earnedOn)}</p>}
-                  </div>
+                  ) : progress ? (
+                    <p className="mt-auto rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                      {progress.label}: {progress.value} of {progress.max}
+                    </p>
+                  ) : null}
                 </li>
               );
             })}
@@ -132,13 +199,15 @@ export function ProgressView() {
         <h2 id="history" className="mb-4 text-lg font-semibold">
           Recent activity
         </h2>
-        <ol className="grid gap-2 text-sm">
+        <ol className="relative grid gap-4 text-sm before:absolute before:top-2 before:bottom-2 before:left-4 before:w-px before:bg-border">
           {history.map((e, i) => {
-            const Icon = ICON[e.kind];
+            const { icon: Icon, tone } = ICON[e.kind];
             return (
-              <li key={i} className="flex items-start gap-3">
-                <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-                <span className="flex-1">{e.text}</span>
+              <li key={i} className="relative flex items-center gap-3">
+                <span className={cn("grid size-8 shrink-0 place-items-center rounded-full ring-4 ring-card", tone)} aria-hidden>
+                  <Icon className="size-4" />
+                </span>
+                <span className="flex-1 font-medium">{e.text}</span>
                 <span className="text-xs whitespace-nowrap text-muted-foreground">{formatLocalDate(e.date, { year: false })}</span>
               </li>
             );
@@ -153,11 +222,13 @@ export function ProgressView() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: React.ReactNode }) {
+function Stat({ icon: Icon, label, value, accent }: { icon: typeof Award; label: string; value: React.ReactNode; accent?: boolean }) {
   return (
-    <div className="rounded-xl border bg-card px-4 py-3">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 text-xl font-semibold">{value}</p>
+    <div className="rounded-xl border bg-card px-4 py-3 shadow-(--shadow-card)">
+      <p className="flex items-center gap-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+        <Icon className="size-3.5" aria-hidden /> {label}
+      </p>
+      <p className={cn("mt-1 font-heading text-2xl font-bold", accent && "text-warm-ink")}>{value}</p>
     </div>
   );
 }
