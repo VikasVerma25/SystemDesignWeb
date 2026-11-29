@@ -31,8 +31,8 @@ test("review schedule: D+3, late review pushes to D+19, then D+49, then mastered
 
   // D+3: due, shown on the dashboard without any modal.
   await at(page, 3, "/");
-  await expect(page.getByText("Ready to review?")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "1 topic is due for review" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Due reviews" })).toBeVisible();
+  await expect(page.getByText(/topic due for review/)).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   // Review late on D+12: next is 7 days after the day actually reviewed.
@@ -78,7 +78,7 @@ test("'need another review' and snooze bring it back tomorrow, never dropped", a
   await expect(page.getByText("Review 1 of 3 · Thu, 3 Dec 2026")).toBeVisible();
 
   await at(page, 5, "/");
-  await expect(page.getByText("Ready to review?")).toBeVisible();
+  await expect(page.getByText(/topic due for review/)).toBeVisible();
   const state = await readState(page);
   expect(state.revisions["client-server"]).toMatchObject({ step: 0, dueDate: "2026-12-03", status: "scheduled" });
 });

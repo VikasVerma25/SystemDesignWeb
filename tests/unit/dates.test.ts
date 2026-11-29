@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays, daysBetween, isLocalDate, startOfWeek, toLocalDate, todayLocal } from "@/lib/domain/dates";
+import { dayLabel, formatLocalDate, formatLongDate } from "@/lib/format";
 
 describe("dates", () => {
   it("formats the local calendar date, not UTC", () => {
@@ -38,5 +39,13 @@ describe("dates", () => {
     expect(startOfWeek("2026-11-23")).toBe("2026-11-23"); // Monday
     expect(startOfWeek("2026-11-29")).toBe("2026-11-23"); // Sunday
     expect(startOfWeek("2027-01-01")).toBe("2026-12-28"); // across a year
+  });
+
+  it("labels days relative to today", () => {
+    expect(formatLongDate("2026-11-29")).toBe("Sunday, 29 November");
+    expect(dayLabel("2026-11-29", "2026-11-29")).toBe("Today");
+    expect(dayLabel("2026-11-28", "2026-11-29")).toBe("Yesterday");
+    expect(dayLabel("2026-11-26", "2026-11-29")).toBe("Thursday");
+    expect(dayLabel("2026-11-22", "2026-11-29")).toBe(formatLocalDate("2026-11-22", { year: false }));
   });
 });

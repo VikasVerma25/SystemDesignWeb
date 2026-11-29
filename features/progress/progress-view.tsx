@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 
 const card = "rounded-xl border bg-card p-5 shadow-(--shadow-card) sm:p-6";
 const LEVELS = ["Emerging", "Developing", "Solid", "Strong"];
-const ICON: Record<HistoryEvent["kind"], { icon: typeof Award; tone: string }> = {
+export const ICON: Record<HistoryEvent["kind"], { icon: typeof Award; tone: string }> = {
   unit: { icon: BookCheck, tone: "bg-info-surface text-info-ink" },
   topic: { icon: CheckCircle2, tone: "bg-success-surface text-success-ink" },
   review: { icon: RotateCcw, tone: "bg-stage-6-surface text-stage-6-ink" },

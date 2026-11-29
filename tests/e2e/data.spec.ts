@@ -66,7 +66,8 @@ test("settings: gamification off hides XP; motion and weekly goal apply", async 
   await completeUnit(page, "what-is-system-design", "what-it-means");
   await page.goto("/");
   await expect(page.getByText(/\d+ XP/)).toBeVisible();
-  await expect(page.getByText(/Weekly goal: 1 of 3 days/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Weekly goal" })).toBeVisible();
+  await expect(page.getByText("1 of 3 days")).toBeVisible();
 
   await page.goto("/settings");
   await page.getByLabel("Show XP, badges and celebrations").uncheck();
@@ -76,7 +77,8 @@ test("settings: gamification off hides XP; motion and weekly goal apply", async 
 
   await page.goto("/");
   await expect(page.getByText(/\d+ XP/)).toHaveCount(0);
-  await expect(page.getByText(/Weekly goal: 1 of 5 days/)).toBeVisible();
+  await expect(page.getByText("1 of 5 days")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Rewards" })).toHaveCount(0);
   await page.goto("/progress");
   await expect(page.getByRole("heading", { name: "Badges" })).toHaveCount(0);
 });
@@ -126,7 +128,10 @@ for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await completeUnit(page, "what-is-system-design", "what-it-means");
     await page.goto("/");
-    await expect(page.getByRole("img", { name: /What is system design\? progress: 50%/ })).toBeVisible();
+    await expect(page.getByRole("progressbar", { name: "What is system design?: units complete" })).toBeVisible();
+    // The ring repeats the bar, so it's hidden on phones.
+    if ((page.viewportSize()?.width ?? 0) >= 640)
+      await expect(page.getByRole("img", { name: /What is system design\? progress: 50%/ })).toBeVisible();
     for (const route of ["/", "/progress"]) {
       await page.goto(route);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

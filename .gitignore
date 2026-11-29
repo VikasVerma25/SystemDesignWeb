@@ -46,3 +46,6 @@ next-env.d.ts
 /playwright/.cache/
 
 .vercel
+
+# design mockups (reference only)
+/design/
