@@ -98,8 +98,8 @@ export function TokenBucketSim({ capacity = 10, refillPerSec = 2, requestsPerSec
           </svg>
           <div className="min-w-0 text-sm">
             <dl className="grid grid-cols-3 gap-2">
-              <Stat label="Accepted" value={sim.accepted} className="text-emerald-700 dark:text-emerald-400" />
-              <Stat label="Rejected (429)" value={sim.rejected} className="text-red-700 dark:text-red-400" />
+              <Stat label="Accepted" value={sim.accepted} className="text-success-ink" />
+              <Stat label="Rejected (429)" value={sim.rejected} className="text-destructive-ink" />
               <Stat label="Time" value={`${sim.t.toFixed(1)}s`} />
             </dl>
             <p className="mt-3 mb-1 text-xs text-muted-foreground">Last {sim.recent.length} requests (newest right)</p>
@@ -109,7 +109,7 @@ export function TokenBucketSim({ capacity = 10, refillPerSec = 2, requestsPerSec
                   key={i}
                   className={cn(
                     "grid size-4 place-items-center rounded-sm text-[10px] leading-none font-bold text-white",
-                    r.accepted ? "bg-emerald-600" : "bg-red-600",
+                    r.accepted ? "bg-success" : "bg-destructive",
                   )}
                 >
                   {r.accepted ? "✓" : "✕"}

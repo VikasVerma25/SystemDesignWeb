@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
 import { SiteHeader } from "@/components/site-header";
 import { StorageNotice } from "@/components/storage-notice";
 import { MotionSync } from "@/components/motion-sync";
 import { AchievementToast } from "@/components/achievement-toast";
 import { ThemeProvider } from "@/components/theme-provider";
+import { SectionScope } from "@/components/section-scope";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: { default: "System Design Prep", template: "%s · System Design Prep" },
@@ -20,7 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${bricolage.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
         <ThemeProvider>
@@ -31,12 +33,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             Skip to content
           </a>
           <MotionSync />
-          <SiteHeader />
-          <StorageNotice />
-          <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 outline-none sm:py-12">
-            {children}
-          </main>
-          <AchievementToast />
+          <SectionScope>
+            <SiteHeader />
+            <StorageNotice />
+            {/* The section's "room": a tinted band (and pattern) behind the top of each page. */}
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-x-0 top-14 -z-10 h-80 [mask-image:linear-gradient(to_bottom,black_55%,transparent)]"
+              style={{ background: "var(--section-pattern), var(--header-tint)" }}
+            />
+            <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 outline-none sm:py-12">
+              {children}
+            </main>
+            <AchievementToast />
+          </SectionScope>
         </ThemeProvider>
       </body>
     </html>

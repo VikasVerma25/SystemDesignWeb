@@ -34,8 +34,8 @@ export function OrderSteps({ activity, onAnswer }: Props) {
             key={step}
             className={cn(
               "flex items-center gap-3 rounded-lg border bg-background px-3 py-2 text-sm leading-6",
-              checked && step === activity.steps[i] && "border-emerald-600/60",
-              checked && step !== activity.steps[i] && "border-amber-500/60",
+              checked && step === activity.steps[i] && "border-success",
+              checked && step !== activity.steps[i] && "border-destructive",
             )}
           >
             <span className="w-5 shrink-0 text-center font-mono text-xs text-muted-foreground">{i + 1}</span>

@@ -23,21 +23,26 @@ export function Roadmap() {
         const topics = catalog.topics.filter((t) => t.stage === stage.id);
         const progress = state ? stageProgress(state, catalog, stage.id) : null;
         return (
-          <li key={stage.id} aria-labelledby={`stage-${stage.id}`}>
+          <li key={stage.id} aria-labelledby={`stage-${stage.id}`} data-stage={stage.id}>
             <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-              <div>
-                <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Stage {stage.id}</p>
+              <div className="flex items-start gap-4">
+                <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-xl bg-stage font-heading text-xl font-bold text-white dark:text-background shadow-(--shadow-card)">
+                  {stage.id}
+                </span>
+                <div>
+                <p className="text-xs font-semibold tracking-wide text-stage-ink uppercase">Stage {stage.id}</p>
                 <h2 id={`stage-${stage.id}`} className="text-xl font-semibold tracking-tight">
                   {stage.title}
                 </h2>
                 <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{stage.description}</p>
+                </div>
               </div>
               {progress && progress.total > 0 && (
                 <div className="w-full max-w-48 text-right text-xs text-muted-foreground sm:w-48">
                   <p className="mb-1">
                     {progress.completed} of {progress.total} available done
                   </p>
-                  <ProgressBar value={progress.completed} max={progress.total} label={`Stage ${stage.id} progress`} />
+                  <ProgressBar value={progress.completed} max={progress.total} label={`Stage ${stage.id} progress`} stage={stage.id} />
                 </div>
               )}
             </div>
@@ -73,7 +78,7 @@ function TopicCard({ topic, recommended }: { topic: Topic; recommended: boolean 
   return (
     <li
       className={cn(
-        "group relative flex flex-col gap-2 rounded-xl border bg-card px-4 py-3 shadow-xs transition-colors hover:border-primary/50 has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50",
+        "group relative flex flex-col gap-2 rounded-xl border bg-card px-4 py-3 shadow-(--shadow-card) transition-[border-color,box-shadow] hover:border-stage/60 hover:shadow-(--shadow-raised) has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50",
         recommended && "border-primary/60 ring-1 ring-primary/30",
       )}
     >
@@ -92,7 +97,7 @@ function TopicCard({ topic, recommended }: { topic: Topic; recommended: boolean 
           <ProgressBar value={progress.completedUnits} max={progress.totalUnits} label={`${topic.title} progress`} className="h-1.5" />
         )}
         {status !== "complete" && missing.length > 0 && (
-          <p className="flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400">
+          <p className="flex items-center gap-1.5 text-xs text-warning-ink">
             <Info className="size-3.5" aria-hidden />
             Prerequisite not done: {missing.map((id) => catalog.topicsById.get(id)?.title ?? id).join(", ")}
           </p>

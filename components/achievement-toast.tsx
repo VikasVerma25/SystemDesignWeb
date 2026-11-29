@@ -40,7 +40,7 @@ export function AchievementToast() {
     <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
       {badge && (
         <div className="pointer-events-auto flex max-w-sm animate-in items-center gap-3 rounded-xl border bg-popover px-4 py-3 shadow-lg fade-in slide-in-from-bottom-4">
-          <Award className="size-6 shrink-0 text-amber-500" aria-hidden />
+          <Award className="size-6 shrink-0 text-warm" aria-hidden />
           <p className="text-sm">
             <span className="block font-semibold">Badge earned: {badge.title}</span>
             <span className="text-muted-foreground">{badge.description}</span>

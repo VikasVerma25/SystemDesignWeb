@@ -31,8 +31,8 @@ export function CacheSim({ hitRatio = 0.8, cacheMs = 1, dbMs = 20, qps = 10_000 
           </dl>
           {/* Stacked bar: share of requests served from cache vs database. */}
           <div className="flex h-4 overflow-hidden rounded-full border" aria-hidden>
-            <div className="bg-emerald-600" style={{ width: `${h}%` }} />
-            <div className="bg-amber-500" style={{ width: `${100 - h}%` }} />
+            <div className="bg-success" style={{ width: `${h}%` }} />
+            <div className="bg-warning" style={{ width: `${100 - h}%` }} />
           </div>
           <p className="text-xs text-muted-foreground">
             Green: served from cache. Amber: misses that also hit the database.

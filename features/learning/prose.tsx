@@ -2,10 +2,10 @@ import { AlertTriangle, ChevronRight, Lightbulb, MessageSquareQuote, Sparkles } 
 import { cn } from "@/lib/utils";
 
 const CALLOUTS = {
-  scenario: { icon: MessageSquareQuote, label: "Scenario", className: "border-primary/30 bg-primary/5" },
-  analogy: { icon: Sparkles, label: "Analogy", className: "border-violet-500/30 bg-violet-500/5" },
-  tip: { icon: Lightbulb, label: "Tip", className: "border-emerald-600/30 bg-emerald-600/5" },
-  warning: { icon: AlertTriangle, label: "Common mistake", className: "border-amber-500/40 bg-amber-500/5" },
+  scenario: { icon: MessageSquareQuote, label: "Scenario", className: "border-info-border bg-info-surface" },
+  analogy: { icon: Sparkles, label: "Analogy", className: "border-stage-6/30 bg-stage-6-surface" },
+  tip: { icon: Lightbulb, label: "Tip", className: "border-success-border bg-success-surface" },
+  warning: { icon: AlertTriangle, label: "Common mistake", className: "border-warning-border bg-warning-surface" },
 } as const;
 
 export function Callout({

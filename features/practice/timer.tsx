@@ -37,7 +37,7 @@ export function InterviewTimer({ initialElapsed, onSave }: { initialElapsed: num
     <div
       className={cn(
         "flex flex-wrap items-center gap-3 rounded-lg border px-4 py-2 text-sm",
-        over ? "border-amber-500/50 bg-amber-500/10" : "bg-card",
+        over ? "border-warning-border bg-warning-surface" : "bg-card",
       )}
     >
       <TimerIcon className="size-4 text-muted-foreground" aria-hidden />

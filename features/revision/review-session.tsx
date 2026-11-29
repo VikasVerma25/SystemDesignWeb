@@ -145,7 +145,7 @@ function TopicReview({
               <Visual />
             </details>
           )}
-          <div className="rounded-lg border border-amber-500/40 bg-amber-500/5 px-4 py-3">
+          <div className="rounded-lg border border-warning-border bg-warning-surface px-4 py-3">
             <p className="font-semibold">Common mistakes</p>
             <ul className="mt-1 list-disc space-y-1 pl-5">
               {r.commonMistakes.map((m) => (
@@ -227,7 +227,7 @@ function NextDue({ result }: { result: Result }) {
   if (!result.nextDue)
     return (
       <p className="flex items-center gap-2 font-medium" data-testid="next-review">
-        <Award className="size-5 text-emerald-600" aria-hidden /> Mastered! That was the final review for this topic.
+        <Award className="size-5 text-success" aria-hidden /> Mastered! That was the final review for this topic.
       </p>
     );
   return (

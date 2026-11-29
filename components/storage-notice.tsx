@@ -10,9 +10,9 @@ export function StorageNotice() {
   const snap = useAppStore();
   if (!snap || (!snap.recovered && !snap.writeError)) return null;
   return (
-    <div role="status" className="border-b border-amber-500/40 bg-amber-500/10">
+    <div role="status" className="border-b border-warning-border bg-warning-surface">
       <div className="mx-auto flex max-w-6xl items-start gap-3 px-4 py-2.5 text-sm">
-        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden />
+        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning-ink" aria-hidden />
         <p className="flex-1">
           {snap.writeError ? (
             <>Progress couldn&apos;t be saved: {snap.writeError} </>

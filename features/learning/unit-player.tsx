@@ -85,7 +85,7 @@ export function CompleteUnitBar({ topic, unitId }: { topic: Topic; unitId: strin
           />
         ) : done ? (
           <p className="flex items-center gap-2 font-medium">
-            <CheckCircle2 className="size-5 text-emerald-600" aria-hidden />
+            <CheckCircle2 className="size-5 text-success" aria-hidden />
             Unit complete{nextUnit ? `. Next up: ${nextUnit.title}.` : "."}
           </p>
         ) : (
@@ -149,7 +149,7 @@ function TopicComplete({
           // One small, one-off celebration; CSS removes it under reduced motion.
           <PartyPopper className="size-6 animate-in text-primary duration-700 zoom-in-50 spin-in-12" aria-hidden />
         ) : (
-          <CheckCircle2 className="size-6 text-emerald-600" aria-hidden />
+          <CheckCircle2 className="size-6 text-success" aria-hidden />
         )}
         Topic complete: {topicTitle}
       </p>

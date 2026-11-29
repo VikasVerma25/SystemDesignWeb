@@ -35,7 +35,7 @@ export function Dashboard() {
 
       <ReviewCard state={state} />
 
-      <section aria-labelledby="next-step" className="rounded-xl border border-primary/40 bg-primary/5 p-5 sm:p-6">
+      <section aria-labelledby="next-step" className="rounded-xl border bg-card p-5 shadow-(--shadow-card) sm:p-6">
         {step ? (
           <>
             <p id="next-step" className="flex items-center gap-2 text-sm font-medium text-primary">
@@ -92,7 +92,7 @@ export function Dashboard() {
                     {p.completed}/{p.total}
                   </span>
                 </div>
-                <ProgressBar value={p.completed} max={p.total} label={`Stage ${s.id} progress`} className="h-1.5" />
+                <ProgressBar value={p.completed} max={p.total} label={`Stage ${s.id} progress`} className="h-1.5" stage={s.id} />
               </li>
             );
           })}

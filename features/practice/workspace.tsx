@@ -147,7 +147,7 @@ function ActiveAttempt({
                     <span
                       className={cn(
                         "grid size-5 shrink-0 place-items-center rounded-full border text-[11px]",
-                        filled && "border-primary bg-primary text-primary-foreground",
+                        filled && "border-section bg-section text-section-foreground",
                       )}
                       aria-hidden
                     >
@@ -424,7 +424,7 @@ function AttemptHistory({ attempts }: { attempts: InterviewAttempt[] }) {
                 {total} / {MAX_SCORE}
               </span>
               {improved && (
-                <span className="flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                <span className="flex items-center gap-1 text-xs font-medium text-success-ink">
                   <TrendingUp className="size-3.5" aria-hidden /> New best
                 </span>
               )}

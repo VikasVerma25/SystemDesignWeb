@@ -110,8 +110,8 @@ export function RevisionCenter() {
             {mastered.length ? (
               <ul className="flex flex-wrap gap-2">
                 {mastered.map((r) => (
-                  <li key={r.topicId} className="flex items-center gap-1.5 rounded-full border bg-emerald-600/5 px-3 py-1 text-sm">
-                    <Award className="size-4 text-emerald-600" aria-hidden /> {title(r.topicId)}
+                  <li key={r.topicId} className="flex items-center gap-1.5 rounded-full border bg-success-surface px-3 py-1 text-sm">
+                    <Award className="size-4 text-success" aria-hidden /> {title(r.topicId)}
                   </li>
                 ))}
               </ul>

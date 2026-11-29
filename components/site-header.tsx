@@ -15,10 +15,12 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-background">
+    <header className="sticky top-0 z-40 border-t-2 border-b border-t-section bg-background">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
-        <Link href="/" className="flex items-center gap-2 rounded-md font-semibold focus-visible:ring-3 focus-visible:ring-ring/50">
-          <Network className="size-5 text-primary" aria-hidden />
+        <Link href="/" className="flex items-center gap-2 rounded-md font-heading font-semibold text-primary focus-visible:ring-3 focus-visible:ring-ring/50">
+          <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground shadow-(--shadow-xs)">
+            <Network className="size-4.5" aria-hidden />
+          </span>
           <span>System Design Prep</span>
         </Link>
 
@@ -32,8 +34,8 @@ export function SiteHeader() {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "rounded-md px-3 py-1.5 text-sm transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
-                      active ? "bg-muted font-medium text-foreground" : "text-muted-foreground",
+                      "rounded-full px-3 py-1.5 text-sm transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
+                      active ? "bg-section-surface font-medium text-section-ink ring-1 ring-section/40" : "text-muted-foreground",
                     )}
                   >
                     {item.label}
@@ -64,7 +66,7 @@ export function SiteHeader() {
                           aria-current={active ? "page" : undefined}
                           className={cn(
                             "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
-                            active && "bg-muted font-medium",
+                            active && "bg-section-surface font-medium text-section-ink",
                           )}
                         >
                           <Icon className="size-4 text-muted-foreground" aria-hidden />

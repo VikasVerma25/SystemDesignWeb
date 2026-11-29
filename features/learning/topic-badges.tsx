@@ -6,7 +6,7 @@ import type { TopicStatus } from "@/lib/domain/progress";
 export function StatusBadge({ status, recommended }: { status: TopicStatus; recommended?: boolean }) {
   if (status === "complete")
     return (
-      <Badge className="bg-emerald-600/10 text-emerald-700 dark:text-emerald-400">
+      <Badge className="bg-success/10 text-success-ink">
         <CheckCircle2 aria-hidden /> Complete
       </Badge>
     );
@@ -44,7 +44,7 @@ export function TopicMeta({ topic, minutesLabel }: { topic: Topic; minutesLabel:
         </Badge>
       )}
       {topic.status === "draft" && (
-        <Badge variant="outline" className="border-amber-500/50 text-[11px]">
+        <Badge variant="outline" className="border-warning-border bg-warning-surface text-warning-ink text-[11px]">
           Draft
         </Badge>
       )}

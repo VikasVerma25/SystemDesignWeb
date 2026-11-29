@@ -18,7 +18,7 @@ export function ReviewCard({ state }: { state: AppState }) {
     const next = upcoming[0];
     return (
       <section aria-labelledby="review-card" className="flex flex-wrap items-center gap-3 rounded-xl border bg-card px-5 py-4 text-sm">
-        <CalendarCheck className="size-5 text-emerald-600" aria-hidden />
+        <CalendarCheck className="size-5 text-success" aria-hidden />
         <p id="review-card" className="flex-1">
           <span className="font-medium">No reviews due.</span> Next: {catalog.topicsById.get(next.topicId)?.title} on{" "}
           {formatLocalDate(next.dueDate!)}.
@@ -33,8 +33,8 @@ export function ReviewCard({ state }: { state: AppState }) {
   const inSession = Math.min(due.length, SESSION_SIZE);
   const names = due.slice(0, 3).map((d) => catalog.topicsById.get(d.topicId)?.title);
   return (
-    <section aria-labelledby="review-card" className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-5 sm:p-6">
-      <p className="flex items-center gap-2 text-sm font-medium text-amber-700 dark:text-amber-400">
+    <section aria-labelledby="review-card" className="rounded-xl border border-warning-border bg-warning-surface p-5 sm:p-6">
+      <p className="flex items-center gap-2 text-sm font-medium text-warning-ink">
         <RotateCcw className="size-4" aria-hidden />
         Ready to review?
       </p>

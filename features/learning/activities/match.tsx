@@ -48,9 +48,9 @@ export function Match({ activity, onAnswer }: Props) {
               </select>
               {checked &&
                 (ok ? (
-                  <Check className="size-5 text-emerald-600" aria-label="correct" />
+                  <Check className="size-5 text-success" aria-label="correct" />
                 ) : (
-                  <X className="size-5 text-amber-600" aria-label="incorrect" />
+                  <X className="size-5 text-destructive" aria-label="incorrect" />
                 ))}
             </div>
           );

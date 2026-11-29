@@ -189,12 +189,12 @@ function DataSection({ state }: { state: AppState }) {
           </Button>
           <div aria-live="polite">
             {pending && !pending.ok && (
-              <p className="mt-3 flex items-center gap-2 text-sm text-destructive">
+              <p className="mt-3 flex items-center gap-2 text-sm text-destructive-ink">
                 <AlertTriangle className="size-4" aria-hidden /> {pending.error}
               </p>
             )}
             {pending?.ok && (
-              <div className="mt-3 rounded-lg border border-amber-500/40 bg-amber-500/5 p-4 text-sm">
+              <div className="mt-3 rounded-lg border border-warning-border bg-warning-surface p-4 text-sm">
                 <p className="font-medium">Replace your progress with this backup?</p>
                 <p className="mt-1 text-muted-foreground">
                   The backup has {pending.summary.topicsCompleted} topics, {pending.summary.unitsCompleted} units,{" "}
@@ -219,12 +219,12 @@ function DataSection({ state }: { state: AppState }) {
                 </div>
               </div>
             )}
-            {message && <p className="mt-3 text-sm font-medium text-emerald-700 dark:text-emerald-400">{message}</p>}
+            {message && <p className="mt-3 text-sm font-medium text-success-ink">{message}</p>}
           </div>
         </div>
 
         <div>
-          <h3 className="font-medium text-destructive">Reset my progress</h3>
+          <h3 className="font-medium text-destructive-ink">Reset my progress</h3>
           <p className="text-sm text-muted-foreground">
             Permanently deletes all progress, reviews, XP and interview attempts in this browser. This can&apos;t be undone.
           </p>
@@ -265,7 +265,7 @@ function CorruptCopies() {
   return (
     <section aria-labelledby="corrupt" className={card}>
       <h2 id="corrupt" className="flex items-center gap-2 text-lg font-semibold">
-        <FileWarning className="size-5 text-amber-600" aria-hidden /> Unreadable saved data
+        <FileWarning className="size-5 text-warning-ink" aria-hidden /> Unreadable saved data
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">
         These copies were kept when saved progress couldn&apos;t be read, so nothing was silently lost. Download one to inspect or

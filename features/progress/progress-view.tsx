@@ -64,14 +64,14 @@ export function ProgressView() {
                 <div className="flex flex-wrap justify-between gap-2">
                   <span>
                     <span className="text-muted-foreground">Stage {s.id}:</span> <span className="font-medium">{s.title}</span>
-                    {p.complete && <CheckCircle2 className="ml-1 inline size-4 text-emerald-600" aria-label="complete" />}
+                    {p.complete && <CheckCircle2 className="ml-1 inline size-4 text-success" aria-label="complete" />}
                   </span>
                   <span className="text-muted-foreground">
                     {p.completed}/{p.total} topics
                     {acc && acc.answered > 0 && ` · ${Math.round((acc.correct / acc.answered) * 100)}% of activities eventually correct`}
                   </span>
                 </div>
-                <ProgressBar value={p.completed} max={p.total} label={`Stage ${s.id} progress`} />
+                <ProgressBar value={p.completed} max={p.total} label={`Stage ${s.id} progress`} stage={s.id} />
               </li>
             );
           })}
@@ -89,7 +89,7 @@ export function ProgressView() {
               const earned = state.badges[b.id];
               return (
                 <li key={b.id} className={cn("flex gap-3 rounded-lg border p-3", !earned && "opacity-60")}>
-                  {earned ? <Award className="size-6 shrink-0 text-amber-500" aria-hidden /> : <Lock className="size-6 shrink-0 text-muted-foreground" aria-hidden />}
+                  {earned ? <Award className="size-6 shrink-0 text-warm" aria-hidden /> : <Lock className="size-6 shrink-0 text-muted-foreground" aria-hidden />}
                   <div className="text-sm">
                     <p className="font-medium">
                       {b.title}

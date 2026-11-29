@@ -57,7 +57,7 @@ export function ActivityShell({
         {TYPE_LABEL[activity.type]}
         {record && (
           <span className="ml-auto flex items-center gap-1 text-muted-foreground normal-case">
-            {solved && <CheckCircle2 className="size-3.5 text-emerald-600" aria-hidden />}
+            {solved && <CheckCircle2 className="size-3.5 text-success" aria-hidden />}
             {solved ? "Done" : "Answered"} · {record.attempts} {record.attempts === 1 ? "attempt" : "attempts"}
           </span>
         )}
@@ -112,9 +112,9 @@ export function Feedback({
     <div
       className={cn(
         "mt-4 rounded-lg border px-4 py-3 text-sm leading-6",
-        tone === "correct" && "border-emerald-600/40 bg-emerald-600/5",
-        tone === "incorrect" && "border-amber-500/50 bg-amber-500/5",
-        tone === "neutral" && "border-primary/30 bg-primary/5",
+        tone === "correct" && "border-success-border bg-success-surface",
+        tone === "incorrect" && "border-destructive-border bg-destructive-surface",
+        tone === "neutral" && "border-info-border bg-info-surface",
       )}
     >
       <p className="font-semibold">{title}</p>

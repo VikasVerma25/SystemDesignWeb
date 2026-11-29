@@ -65,7 +65,7 @@ export function TopicUnits({ topic }: { topic: Topic }) {
                 )}
               >
                 {done ? (
-                  <CheckCircle2 className="size-5 shrink-0 text-emerald-600" aria-label="Completed" />
+                  <CheckCircle2 className="size-5 shrink-0 text-success" aria-label="Completed" />
                 ) : (
                   <Circle className="size-5 shrink-0 text-muted-foreground" aria-label="Not completed" />
                 )}

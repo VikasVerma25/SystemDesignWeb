@@ -30,9 +30,9 @@ export function WeekCard({ state }: { state: AppState }) {
       {week.enabled && (
         <div className="sm:col-span-2">
           <p className="flex items-center gap-2 text-sm font-medium">
-            <Flame className="size-4 text-orange-500" aria-hidden />
+            <Flame className="size-4 text-warm" aria-hidden />
             Weekly goal: {week.days} of {week.goal} days
-            {week.met && <span className="text-emerald-700 dark:text-emerald-400">· met!</span>}
+            {week.met && <span className="text-success-ink">· met!</span>}
           </p>
           <ol className="mt-3 flex gap-1.5" aria-label="Study days this week">
             {DAYS.map((d, i) => {
@@ -44,7 +44,7 @@ export function WeekCard({ state }: { state: AppState }) {
                   aria-label={`${date}${done ? ": studied" : ""}`}
                   className={cn(
                     "grid size-8 place-items-center rounded-full border text-xs",
-                    done && "border-primary bg-primary text-primary-foreground",
+                    done && "border-warm bg-warm text-warm-foreground",
                     date === today && !done && "border-primary",
                     date > today && "opacity-50",
                   )}
@@ -64,7 +64,7 @@ export function WeekCard({ state }: { state: AppState }) {
             <span className="font-semibold">{state.xp.total} XP</span>
           </p>
           <p className="flex items-center gap-2">
-            <Award className="size-4 text-amber-500" aria-hidden />
+            <Award className="size-4 text-warm" aria-hidden />
             {earned.length} of {BADGES.length} badges
           </p>
           {latest && <p className="text-xs text-muted-foreground">Latest: {latest.title}</p>}

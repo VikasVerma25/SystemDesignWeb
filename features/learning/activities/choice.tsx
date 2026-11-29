@@ -42,8 +42,8 @@ export function ChoiceQuestion({
                 className={cn(
                   "flex cursor-pointer items-start gap-3 rounded-lg border px-4 py-3 text-sm leading-6 transition-colors hover:bg-muted/60 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50",
                   isChosen && "border-primary bg-primary/5",
-                  checked && isChosen && o.correct && "border-emerald-600 bg-emerald-600/5",
-                  checked && isChosen && !o.correct && "border-amber-500 bg-amber-500/5",
+                  checked && isChosen && o.correct && "border-success bg-success-surface",
+                  checked && isChosen && !o.correct && "border-destructive bg-destructive-surface",
                   checked && "cursor-default",
                 )}
               >

@@ -75,7 +75,7 @@ export function ScalingSim({ traffic: initialTraffic = 3500, servers: initialSer
                   className={cn(
                     "grid place-items-center rounded-lg border",
                     mode === "vertical" ? "size-20" : "size-12",
-                    down ? "border-red-500 bg-red-500/10 text-red-600" : "border-primary/50 bg-primary/10 text-primary",
+                    down ? "border-destructive bg-destructive-surface text-destructive-ink" : "border-primary/50 bg-primary/10 text-primary",
                   )}
                 >
                   <Icon className={mode === "vertical" ? "size-9" : "size-6"} />
@@ -86,8 +86,8 @@ export function ScalingSim({ traffic: initialTraffic = 3500, servers: initialSer
           <dl className="grid grid-cols-2 gap-2">
             <Stat label="Capacity" value={`${s.capacity.toLocaleString("en-US")} req/s`} />
             <Stat label="Relative cost" value={`${s.relativeCost}×`} />
-            <Stat label="Served" value={s.served.toLocaleString("en-US")} className="text-emerald-700 dark:text-emerald-400" />
-            <Stat label="Dropped" value={s.dropped.toLocaleString("en-US")} className={s.dropped ? "text-red-700 dark:text-red-400" : undefined} />
+            <Stat label="Served" value={s.served.toLocaleString("en-US")} className="text-success-ink" />
+            <Stat label="Dropped" value={s.dropped.toLocaleString("en-US")} className={s.dropped ? "text-destructive-ink" : undefined} />
           </dl>
           <p className="text-sm" aria-live="polite">
             {s.dropped === 0
