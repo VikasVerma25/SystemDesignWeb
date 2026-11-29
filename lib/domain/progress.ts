@@ -43,12 +43,18 @@ export function stageProgress(state: AppState, catalog: Catalog, stageId: number
   const topics = catalog.topics.filter((t) => t.stage === stageId);
   const required = topics.filter((t) => !t.optional);
   const completed = required.filter((t) => t.id in state.topics).length;
+  const optionalCompleted = topics.filter((t) => t.optional && t.id in state.topics).length;
+  const optionalTotal = topics.length - required.length;
   return {
     completed,
     total: required.length,
-    optionalCompleted: topics.filter((t) => t.optional && t.id in state.topics).length,
-    optionalTotal: topics.length - required.length,
+    optionalCompleted,
+    optionalTotal,
     complete: required.length > 0 && completed === required.length,
+    /** What to show: required topics, or the optional ones for an all-optional stage (never "0/0"). */
+    display: required.length
+      ? { done: completed, of: required.length, optional: false }
+      : { done: optionalCompleted, of: optionalTotal, optional: true },
   };
 }
 

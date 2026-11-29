@@ -128,6 +128,7 @@ describe("badges", () => {
     // Stage 1 complete without the optional "extra" topic.
     expect(s.badges["stage-complete"]).toEqual({ earnedOn: D });
     expect(stageProgress(s, catalog, 1)).toMatchObject({ completed: 2, total: 2, optionalTotal: 1, complete: true });
+    expect(stageProgress(s, catalog, 1).display).toEqual({ done: 2, of: 2, optional: false });
     s = recordReview(s, ctx(addDays(D, 3)), { topicId: "basics", outcome: "snooze" });
     expect(s.badges["first-review"]).toBeUndefined();
     s = recordReview(s, ctx(addDays(D, 4)), { topicId: "basics", outcome: "again" });
@@ -194,5 +195,13 @@ describe("weekly streak", () => {
   it("is zero with no goal or no met weeks", () => {
     expect(weekStreak(withDays(["2026-11-23", "2026-11-24"], 0), "2026-11-28")).toBe(0);
     expect(weekStreak(withDays(["2026-11-23"]), "2026-11-28")).toBe(0);
+  });
+});
+
+describe("stage display", () => {
+  it("shows optional topics for an all-optional stage instead of 0/0", () => {
+    const c = makeCatalog([{ ...makeTopic("deep"), stage: 5, optional: true }, { ...makeTopic("deeper"), stage: 5, optional: true }]);
+    const s: AppState = { ...createInitialState(), topics: { deep: { completedOn: "2026-11-28" } } };
+    expect(stageProgress(s, c, 5)).toMatchObject({ total: 0, complete: false, display: { done: 1, of: 2, optional: true } });
   });
 });

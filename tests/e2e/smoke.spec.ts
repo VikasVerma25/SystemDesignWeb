@@ -43,3 +43,12 @@ test("navigation reaches every section", async ({ page, isMobile }) => {
     await expect(page.getByRole("heading", { level: 1, name: label })).toBeVisible();
   }
 });
+
+test("unknown pages show a helpful 404 with a way back", async ({ page }) => {
+  const res = await page.goto("/no-such-page");
+  expect(res?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1, name: "This page doesn't exist" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Go to the dashboard" })).toBeVisible();
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+  expect(results.violations).toEqual([]);
+});

@@ -109,10 +109,11 @@ export function Dashboard() {
                     <span className="text-muted-foreground">Stage {s.id}:</span> {s.title}
                   </span>
                   <span className="text-muted-foreground">
-                    {p.completed}/{p.total}
+                    {p.display.done}/{p.display.of}
+                    {p.display.optional && " optional"}
                   </span>
                 </div>
-                <ProgressBar value={p.completed} max={p.total} label={`Stage ${s.id} progress`} className="h-1.5" stage={s.id} />
+                <ProgressBar value={p.display.done} max={p.display.of} label={`Stage ${s.id} progress`} className="h-1.5" stage={s.id} />
               </li>
             );
           })}

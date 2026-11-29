@@ -75,11 +75,11 @@ export function ProgressView() {
                     {p.complete && <CheckCircle2 className="ml-1 inline size-4 text-success" aria-label="complete" />}
                   </span>
                   <span className="text-muted-foreground">
-                    {p.completed}/{p.total} topics
+                    {p.display.done}/{p.display.of} {p.display.optional ? "optional topics" : "topics"}
                     {acc && acc.answered > 0 && ` · ${Math.round((acc.correct / acc.answered) * 100)}% of activities eventually correct`}
                   </span>
                 </div>
-                <ProgressBar value={p.completed} max={p.total} label={`Stage ${s.id} progress`} stage={s.id} />
+                <ProgressBar value={p.display.done} max={p.display.of} label={`Stage ${s.id} progress`} stage={s.id} />
               </li>
             );
           })}

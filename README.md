@@ -62,6 +62,27 @@ tests/e2e         Playwright
 - [x] Phase 5 — Interview practice
 - [x] Phase 6 — Data, gamification, polish
 - [x] Phase 7 — Curriculum expansion (43 topics, 6 interview problems; new topics are drafts pending review)
-- [ ] Phase 8 — QA and Vercel deployment
+- [x] Phase 8 — QA and Vercel deployment (full e2e suite passes against production; manual Safari/Firefox and real-phone checks still to do)
 
-Deployment instructions will be added in Phase 8.
+## Deployment
+
+Hosted on Vercel, imported from this GitHub repo. Vercel detects Next.js and builds the static
+export; there are no environment variables. Pushes to `main` deploy to production, and pull
+requests get preview URLs. After a deploy, run the e2e suite against it with `BASE_URL` (see
+Scripts).
+
+## Data
+
+Progress is stored only in your browser's localStorage. Vercel does not back it up. See
+[`docs/DATA.md`](docs/DATA.md) for the schema, migrations, and backup/reset. Content authoring is
+in [`docs/CONTENT_GUIDE.md`](docs/CONTENT_GUIDE.md).
+
+## Known limitations
+
+- No sync between devices or browsers; use Export/Import in Settings to move progress.
+- 40 topics and 5 interview problems are drafts (shown with a "Draft" badge) until reviewed.
+- Reviews are only shown when you open the app; there are no notifications or emails.
+- Automated tests run in Chromium only.
+- Self-assessment is self-reported; there's no automatic grading of interview answers.
+
+Possible future work: account-based sync, more interview problems, a free-form diagram canvas.

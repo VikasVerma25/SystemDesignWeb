@@ -37,12 +37,12 @@ export function Roadmap() {
                 <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{stage.description}</p>
                 </div>
               </div>
-              {progress && progress.total > 0 && (
+              {progress && progress.display.of > 0 && (
                 <div className="w-full max-w-48 text-right text-xs text-muted-foreground sm:w-48">
                   <p className="mb-1">
-                    {progress.completed} of {progress.total} available done
+                    {progress.display.done} of {progress.display.of} {progress.display.optional ? "optional " : ""}done
                   </p>
-                  <ProgressBar value={progress.completed} max={progress.total} label={`Stage ${stage.id} progress`} stage={stage.id} />
+                  <ProgressBar value={progress.display.done} max={progress.display.of} label={`Stage ${stage.id} progress`} stage={stage.id} />
                 </div>
               )}
             </div>
