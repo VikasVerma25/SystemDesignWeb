@@ -8,6 +8,17 @@ bite-sized lessons, simulations, interview practice, and spaced revision (3 → 
 - Product brief: [`project-brief.txt`](project-brief.txt)
 - Build plan & final decisions: [`project-build.txt`](project-build.txt) (wins where they differ)
 
+## Features
+
+- **Roadmap**: 43 topics across 7 stages, from foundations (APIs, databases, caching) to full designs (chat, news feed, payments, maps).
+- **Lessons**: short units with glossary popovers and optional "Deeper" sections, plus 2–3 activities per unit (MCQ, spot the flaw, predict and reveal, ordering, estimation) with hints and worked solutions.
+- **Animated diagrams**: step-through walkthroughs (consistent hashing, replication failover, CAP partitions, queues, CDN, fan-out and more) that pause to ask you to predict what happens next.
+- **Simulations**: token bucket, cache hit ratio, vertical vs horizontal scaling, request lifecycle.
+- **Interview practice**: 6 problems (URL shortener, chat, news feed, notifications, autocomplete, web crawler) with a guided 8-step flow, timed mode, a reference design and self-assessment.
+- **Spaced revision**: topics come back after 3, 7 and 30 days, with recall questions, common mistakes and an application question.
+- **Progress**: streaks, XP, badges, a weekly recap and stage-by-stage stats.
+- **Private by design**: no backend; progress stays in your browser, with export and import for backups.
+
 ## Stack
 
 Next.js 16 (App Router, **static export**) · TypeScript (strict) · Tailwind CSS v4 ·
