@@ -6,7 +6,7 @@ import { useAppStore } from "@/lib/storage/store";
 /** Mirrors the motion and celebration settings onto <html data-motion / data-celebrate> so CSS can honour them. */
 export function MotionSync() {
   const settings = useAppStore()?.state.settings;
-  const motion = settings?.motion ?? "system";
+  const motion = settings?.motion ?? "full";
   const celebrate = settings?.gamification ?? true;
   useEffect(() => {
     document.documentElement.dataset.motion = motion;

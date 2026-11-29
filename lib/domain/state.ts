@@ -77,9 +77,9 @@ export const AppStateSchema = z.object({
       /** Study days per week; 0 turns the goal off. */
       weeklyGoal: z.number().int().min(0).max(7).default(3),
       gamification: z.boolean().default(true),
-      motion: z.enum(["system", "reduce", "full"]).default("system"),
+      motion: z.enum(["system", "reduce", "full"]).default("full"),
     })
-    .default({ weeklyGoal: 3, gamification: true, motion: "system" }),
+    .default({ weeklyGoal: 3, gamification: true, motion: "full" }),
   resume: z.object({ topicId: z.string(), unitId: z.string() }).nullable().default(null),
   /** Highest character stage already celebrated (see character.ts). */
   levelSeen: z.number().int().min(1).max(8).default(1),

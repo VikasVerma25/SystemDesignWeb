@@ -32,7 +32,7 @@ describe("empty state", () => {
   const s = createInitialState();
   it("has sensible defaults", () => {
     expect(s.xp.total).toBe(0);
-    expect(s.settings).toEqual({ weeklyGoal: 3, gamification: true, motion: "system" });
+    expect(s.settings).toEqual({ weeklyGoal: 3, gamification: true, motion: "full" });
   });
   it("recommends the first topic and reports zero progress", () => {
     expect(recommendedNext(s, catalog)?.id).toBe("basics");

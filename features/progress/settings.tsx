@@ -90,7 +90,7 @@ function Preferences({ state }: { state: AppState }) {
 
         <Choice
           legend="Theme"
-          value={theme ?? "system"}
+          value={theme ?? "light"}
           onChange={setTheme}
           options={[
             ["system", "Follow my device"],

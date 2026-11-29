@@ -30,7 +30,7 @@ Defined with Zod in `lib/domain/state.ts`; that file is the source of truth.
 | `badges` | `badgeId` → `{ earnedOn }`; badges are never taken away |
 | `studyDays` | local dates with any learning (last ~120 days kept), for the weekly goal and streak |
 | `interview` | `problemId` → attempts: notes per step, architecture, timer, self-assessment |
-| `settings` | `weeklyGoal` (0–7), `gamification`, `motion` |
+| `settings` | `weeklyGoal` (0–7), `gamification`, `motion` (`full` by default; `system` or `reduce`) |
 | `resume` | the last unit opened, for "Continue where you left off" |
 | `levelSeen` | highest character level already celebrated (1–8, default 1); the level itself is derived from `topics` |
 

@@ -37,7 +37,7 @@ describe("history", () => {
 
   it("updates settings without touching progress", () => {
     const s = updateSettings(createInitialState(), { weeklyGoal: 5, gamification: false });
-    expect(s.settings).toEqual({ weeklyGoal: 5, gamification: false, motion: "system" });
+    expect(s.settings).toEqual({ weeklyGoal: 5, gamification: false, motion: "full" });
   });
 });
 
