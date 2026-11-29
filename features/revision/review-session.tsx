@@ -3,16 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import {
-  ArrowRight,
-  Award,
-  BellOff,
-  CalendarClock,
-  Check,
-  Eye,
-  Keyboard,
-  RefreshCw,
-} from "lucide-react";
+import { ArrowRight, Award, BellOff, CalendarClock, Check, Eye, Keyboard, RefreshCw } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CelebrationBurst } from "@/components/celebration-burst";
 import { EmptyState } from "@/components/empty-state";
@@ -40,16 +31,9 @@ export function ReviewSession() {
   // The queue is fixed when the session starts, so items don't vanish as they're rated.
   const [queue, setQueue] = useState<string[] | null>(null);
   const [results, setResults] = useState<Result[]>([]);
-  if (snap && queue === null)
-    setQueue(buildSessionQueue(snap.state, catalog, todayLocal(), topicParam));
+  if (snap && queue === null) setQueue(buildSessionQueue(snap.state, catalog, todayLocal(), topicParam));
 
-  if (!snap || queue === null)
-    return (
-      <div
-        className="h-64 animate-pulse rounded-xl bg-muted"
-        aria-busy="true"
-      />
-    );
+  if (!snap || queue === null) return <div className="h-64 animate-pulse rounded-xl bg-muted" aria-busy="true" />;
 
   if (queue.length === 0)
     return (
@@ -74,25 +58,15 @@ export function ReviewSession() {
               Card {index + 1} of {queue.length}
             </span>
             <span className="text-sm text-muted-foreground">
-              <span className="font-medium text-success-ink">
-                {results.filter((r) => r.outcome === "remembered").length} got
-                it
-              </span>{" "}
-              · {results.filter((r) => r.outcome === "again").length} again
+              <span className="font-medium text-success-ink">{results.filter((r) => r.outcome === "remembered").length} got it</span> ·{" "}
+              {results.filter((r) => r.outcome === "again").length} again
             </span>
           </p>
-          <Link
-            href="/revision"
-            className={buttonVariants({ variant: "ghost", size: "sm" })}
-          >
+          <Link href="/revision" className={buttonVariants({ variant: "ghost", size: "sm" })}>
             End session
           </Link>
         </div>
-        <ProgressBar
-          value={index}
-          max={queue.length}
-          label="Review session progress"
-        />
+        <ProgressBar value={index} max={queue.length} label="Review session progress" />
       </div>
       {/* A deck: one card edge peeks out per topic still waiting (up to two). */}
       <div
@@ -102,24 +76,16 @@ export function ReviewSession() {
         }}
       >
         {queue.length - index > 2 && (
-          <div
-            aria-hidden
-            className="absolute inset-x-6 top-6 bottom-0 rounded-xl border bg-card opacity-60 shadow-(--shadow-card)"
-          />
+          <div aria-hidden className="absolute inset-x-6 top-6 bottom-0 rounded-xl border bg-card opacity-60 shadow-(--shadow-card)" />
         )}
         {queue.length - index > 1 && (
-          <div
-            aria-hidden
-            className="absolute inset-x-3 top-3 bottom-1.5 rounded-xl border bg-card opacity-80 shadow-(--shadow-card)"
-          />
+          <div aria-hidden className="absolute inset-x-3 top-3 bottom-1.5 rounded-xl border bg-card opacity-80 shadow-(--shadow-card)" />
         )}
         <TopicReview
           key={topic.id}
           topic={topic}
           onRated={(outcome) => {
-            const state = dispatch((s, ctx) =>
-              recordReview(s, ctx, { topicId: topic.id, outcome }),
-            );
+            const state = dispatch((s, ctx) => recordReview(s, ctx, { topicId: topic.id, outcome }));
             return state.revisions[topic.id]?.dueDate ?? null;
           }}
           onNext={(r) => setResults([...results, r])}
@@ -127,8 +93,7 @@ export function ReviewSession() {
         />
       </div>
       <p className="flex items-center gap-2 text-xs text-muted-foreground max-sm:hidden">
-        <Keyboard className="size-3.5" aria-hidden /> Space reveals the next
-        answer or continues · 1, 2, 3 rate the topic
+        <Keyboard className="size-3.5" aria-hidden /> Space reveals the next answer or continues · 1, 2, 3 rate the topic
       </p>
     </div>
   );
@@ -176,25 +141,13 @@ function TopicReview({
   // Space advances (reveal, then continue); 1-3 rate. Ignored while a control has focus, so Space still presses buttons.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (
-        e.ctrlKey ||
-        e.metaKey ||
-        e.altKey ||
-        (e.target as Element).closest?.(
-          "button, a, input, textarea, select, summary, [role=slider]",
-        )
-      )
-        return;
+      if (e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).closest?.("button, a, input, textarea, select, summary, [role=slider]")) return;
       if (e.key === " ") {
         e.preventDefault();
         if (rated) return onNext(rated);
         if (step === 0) {
-          const hidden = r.recallQuestions.findIndex(
-            (_, i) => !revealed.has(i),
-          );
-          return hidden === -1
-            ? go(1)
-            : setRevealed(new Set(revealed).add(hidden));
+          const hidden = r.recallQuestions.findIndex((_, i) => !revealed.has(i));
+          return hidden === -1 ? go(1) : setRevealed(new Set(revealed).add(hidden));
         }
         if (step === 2 && !applyShown) return setApplyShown(true);
         if (step < 3) go(step + 1);
@@ -207,26 +160,18 @@ function TopicReview({
   });
 
   return (
-    <article
-      className="relative rounded-xl border bg-card p-5 shadow-(--shadow-card) sm:p-6"
-      aria-labelledby="review-topic"
-    >
+    <article className="relative rounded-xl border bg-card p-5 shadow-(--shadow-card) sm:p-6" aria-labelledby="review-topic">
       <h2 id="review-topic" className="text-2xl font-semibold tracking-tight">
         {topic.title}
       </h2>
-      <ol
-        className="mt-3 mb-6 flex flex-wrap gap-2 text-xs"
-        aria-label="Review steps"
-      >
+      <ol className="mt-3 mb-6 flex flex-wrap gap-2 text-xs" aria-label="Review steps">
         {STEPS.map((s, i) => (
           <li
             key={s}
             aria-current={i === step ? "step" : undefined}
             className={cn(
               "rounded-full border px-2.5 py-1",
-              i === step
-                ? "border-primary bg-primary/10 font-medium"
-                : "text-muted-foreground",
+              i === step ? "border-primary bg-primary/10 font-medium" : "text-muted-foreground",
               i < step && "border-primary/30",
             )}
           >
@@ -235,41 +180,20 @@ function TopicReview({
         ))}
       </ol>
 
-      <h3
-        ref={headingRef}
-        tabIndex={-1}
-        className="mb-3 font-semibold outline-none"
-      >
-        {
-          [
-            "Answer from memory first",
-            "Check your understanding",
-            "Apply it",
-            "How did it go?",
-          ][step]
-        }
+      <h3 ref={headingRef} tabIndex={-1} className="mb-3 font-semibold outline-none">
+        {["Answer from memory first", "Check your understanding", "Apply it", "How did it go?"][step]}
       </h3>
 
       {step === 0 && (
         <div className="grid gap-3">
-          <p className="text-sm text-muted-foreground">
-            Try to answer each question in your head (or out loud) before
-            revealing it.
-          </p>
+          <p className="text-sm text-muted-foreground">Try to answer each question in your head (or out loud) before revealing it.</p>
           {r.recallQuestions.map((q, i) => (
             <div key={q.question} className="rounded-lg border px-4 py-3">
               <p className="font-medium">{q.question}</p>
               {revealed.has(i) ? (
-                <p className="mt-2 rounded-md bg-muted/60 px-3 py-2 text-sm leading-6">
-                  {q.answer}
-                </p>
+                <p className="mt-2 rounded-md bg-muted/60 px-3 py-2 text-sm leading-6">{q.answer}</p>
               ) : (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="mt-2"
-                  onClick={() => setRevealed(new Set(revealed).add(i))}
-                >
+                <Button size="sm" variant="outline" className="mt-2" onClick={() => setRevealed(new Set(revealed).add(i))}>
                   <Eye aria-hidden /> Reveal answer
                 </Button>
               )}
@@ -288,9 +212,7 @@ function TopicReview({
           <p className="text-[15px]">{r.summary}</p>
           {Visual && (
             <details className="rounded-lg border px-4 py-3">
-              <summary className="cursor-pointer font-medium">
-                Replay the diagram
-              </summary>
+              <summary className="cursor-pointer font-medium">Replay the diagram</summary>
               <Visual />
             </details>
           )}
@@ -312,13 +234,9 @@ function TopicReview({
 
       {step === 2 && (
         <div className="grid gap-3 text-sm leading-6">
-          <p className="text-[15px] font-medium">
-            {r.applicationQuestion.question}
-          </p>
+          <p className="text-[15px] font-medium">{r.applicationQuestion.question}</p>
           {applyShown ? (
-            <p className="rounded-md bg-muted/60 px-3 py-2">
-              {r.applicationQuestion.answer}
-            </p>
+            <p className="rounded-md bg-muted/60 px-3 py-2">{r.applicationQuestion.answer}</p>
           ) : (
             <div>
               <Button variant="outline" onClick={() => setApplyShown(true)}>
@@ -336,23 +254,12 @@ function TopicReview({
 
       {step === 3 && !rated && (
         <div className="grid gap-3">
-          <p className="text-sm text-muted-foreground">
-            Be honest; this only decides when you see it next.
-          </p>
+          <p className="text-sm text-muted-foreground">Be honest; this only decides when you see it next.</p>
           <div className="flex flex-wrap gap-2">
             {RATINGS.map(([outcome, label, Icon, variant], i) => (
-              <Button
-                key={outcome}
-                size="lg"
-                variant={variant}
-                aria-keyshortcuts={String(i + 1)}
-                onClick={() => rate(outcome)}
-              >
+              <Button key={outcome} size="lg" variant={variant} aria-keyshortcuts={String(i + 1)} onClick={() => rate(outcome)}>
                 <Icon aria-hidden /> {label}
-                <kbd
-                  aria-hidden
-                  className="ml-1 rounded border border-current/25 px-1.5 font-mono text-[11px] opacity-70 max-sm:hidden"
-                >
+                <kbd aria-hidden className="ml-1 rounded border border-current/25 px-1.5 font-mono text-[11px] opacity-70 max-sm:hidden">
                   {i + 1}
                 </kbd>
               </Button>
@@ -366,8 +273,7 @@ function TopicReview({
           <NextDue result={rated} />
           <div>
             <Button size="lg" onClick={() => onNext(rated)}>
-              {isLast ? "Finish session" : "Next topic"}{" "}
-              <ArrowRight aria-hidden />
+              {isLast ? "Finish session" : "Next topic"} <ArrowRight aria-hidden />
             </Button>
           </div>
         </div>
@@ -379,10 +285,7 @@ function TopicReview({
 function NextDue({ result }: { result: Result }) {
   if (!result.nextDue)
     return (
-      <p
-        className="flex items-center gap-2 font-medium"
-        data-testid="next-review"
-      >
+      <p className="flex items-center gap-2 font-medium" data-testid="next-review">
         <span className="relative">
           <Award className="sdp-pop size-5 text-success" aria-hidden />
           <CelebrationBurst count={10} distance={24} />
@@ -402,14 +305,8 @@ function NextDue({ result }: { result: Result }) {
 
 function SessionSummary({ results }: { results: Result[] }) {
   return (
-    <section
-      className="rounded-xl border bg-card p-6"
-      aria-labelledby="session-done"
-    >
-      <h2
-        id="session-done"
-        className="flex items-center gap-3 text-xl font-semibold"
-      >
+    <section className="rounded-xl border bg-card p-6" aria-labelledby="session-done">
+      <h2 id="session-done" className="flex items-center gap-3 text-xl font-semibold">
         <span className="relative grid size-10 place-items-center rounded-full bg-section text-section-foreground">
           <Check className="sdp-pop size-5" aria-hidden />
           <CelebrationBurst />
@@ -418,18 +315,9 @@ function SessionSummary({ results }: { results: Result[] }) {
       </h2>
       <ul className="mt-4 grid gap-2 text-sm">
         {results.map((r) => (
-          <li
-            key={r.topicId}
-            className="flex flex-wrap justify-between gap-2 rounded-lg border px-4 py-2"
-          >
-            <span className="font-medium">
-              {catalog.topicsById.get(r.topicId)?.title}
-            </span>
-            <span className="text-muted-foreground">
-              {r.nextDue
-                ? `Next: ${formatLocalDate(r.nextDue, { year: false })}`
-                : "Mastered"}
-            </span>
+          <li key={r.topicId} className="flex flex-wrap justify-between gap-2 rounded-lg border px-4 py-2">
+            <span className="font-medium">{catalog.topicsById.get(r.topicId)?.title}</span>
+            <span className="text-muted-foreground">{r.nextDue ? `Next: ${formatLocalDate(r.nextDue, { year: false })}` : "Mastered"}</span>
           </li>
         ))}
       </ul>
@@ -437,10 +325,7 @@ function SessionSummary({ results }: { results: Result[] }) {
         <Link href="/" className={buttonVariants()}>
           Back to dashboard
         </Link>
-        <Link
-          href="/revision"
-          className={buttonVariants({ variant: "outline" })}
-        >
+        <Link href="/revision" className={buttonVariants({ variant: "outline" })}>
           Revision center
         </Link>
       </div>

@@ -31,7 +31,7 @@ export function Dashboard() {
   const overall = overallProgress(state, catalog);
   const isNew = Object.keys(state.activities).length === 0 && Object.keys(state.topics).length === 0;
   const streak = weekStreak(state, today);
-  const gamified = state.settings.gamification && !isNew;
+  const gamified = state.settings.gamification;
   const stepProgress = step ? topicProgress(state, step.topic) : null;
   const stagesWithTopics = catalog.stages.filter((s) => catalog.topics.some((t) => t.stage === s.id));
   const history = recentActivity(state, catalog, Object.fromEntries(BADGES.map((b) => [b.id, b.title])), 4);
@@ -85,15 +85,13 @@ export function Dashboard() {
                 {step.topic.title} · Unit {step.topic.units.indexOf(step.unit) + 1} of {stepProgress.totalUnits} · about{" "}
                 {minutes(step.unit.estimatedMinutes)}
               </p>
-              {stepProgress.completedUnits > 0 && (
-                <ProgressBar
-                  value={stepProgress.completedUnits}
-                  max={stepProgress.totalUnits}
-                  stage={step.topic.stage}
-                  label={`${step.topic.title}: units complete`}
-                  className="h-2.5"
-                />
-              )}
+              <ProgressBar
+                value={stepProgress.completedUnits}
+                max={stepProgress.totalUnits}
+                stage={step.topic.stage}
+                label={`${step.topic.title}: units complete`}
+                className="h-2.5"
+              />
               <div className="mt-1 flex flex-wrap gap-2">
                 <Link href={`/learn/${step.topic.id}/${step.unit.id}`} className={buttonVariants({ size: "lg" })}>
                   {step.kind === "resume" ? "Continue" : "Start"}
@@ -104,17 +102,15 @@ export function Dashboard() {
                 </Link>
               </div>
             </div>
-            {stepProgress.completedUnits > 0 && (
-              <div className="hidden flex-[1_1_140px] justify-center sm:flex">
-                <ProgressRing
-                  value={stepProgress.completedUnits}
-                  max={stepProgress.totalUnits}
-                  stage={step.topic.stage}
-                  size={120}
-                  label={`${step.topic.title} progress`}
-                />
-              </div>
-            )}
+            <div className="hidden flex-[1_1_140px] justify-center sm:flex">
+              <ProgressRing
+                value={stepProgress.completedUnits}
+                max={stepProgress.totalUnits}
+                stage={step.topic.stage}
+                size={120}
+                label={`${step.topic.title} progress`}
+              />
+            </div>
           </>
         ) : (
           <div>
@@ -122,7 +118,13 @@ export function Dashboard() {
               <Trophy className="size-4" aria-hidden /> All available topics complete
             </p>
             <p className="mt-2 text-sm">More topics are on the way. Meanwhile, revisit topics or practise interview problems.</p>
-            <Link href="/roadmap" className={buttonVariants({ variant: "outline", className: "mt-4" })}>
+            <Link
+              href="/roadmap"
+              className={buttonVariants({
+                variant: "outline",
+                className: "mt-4",
+              })}
+            >
               <MapIcon aria-hidden /> Open the roadmap
             </Link>
           </div>
@@ -135,7 +137,7 @@ export function Dashboard() {
         {gamified && <RewardsCard state={state} />}
       </div>
 
-      <div className={cn("grid gap-6", history.length > 0 && "lg:grid-cols-[minmax(0,1fr)_20rem]")}>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <section aria-labelledby="your-progress" className="grid content-start gap-4 rounded-xl border bg-card p-5 sm:p-6">
           <div className="flex items-baseline justify-between gap-4">
             <h2 id="your-progress" className="font-semibold">
@@ -167,17 +169,20 @@ export function Dashboard() {
                 <span
                   key={s.id}
                   data-stage={s.id}
-                  style={{ flex: p.of, background: `linear-gradient(90deg, var(--stage) ${pct}%, var(--stage-surface) ${pct}%)` }}
+                  style={{
+                    flex: p.of,
+                    background: `linear-gradient(90deg, var(--stage) ${pct}%, var(--stage-surface) ${pct}%)`,
+                  }}
                 />
               );
             })}
           </div>
-          <ul className="mt-1 grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-x-7 gap-y-3.5">
+          <ul className="mt-1 grid gap-x-7 gap-y-4 sm:grid-cols-2">
             {stagesWithTopics.map((s) => {
               const p = stageProgress(state, catalog, s.id);
               return (
-                <li key={s.id} data-stage={s.id} className="grid gap-1.5 text-sm">
-                  <div className="flex items-start justify-between gap-2">
+                <li key={s.id} data-stage={s.id} className="flex flex-col justify-end gap-1.5 text-sm">
+                  <div className="flex items-end justify-between gap-2">
                     <span className="flex min-w-0 items-baseline gap-2">
                       <span className="size-2 shrink-0 self-center rounded-full bg-stage" aria-hidden />
                       <span>
@@ -196,32 +201,33 @@ export function Dashboard() {
           </ul>
         </section>
 
-        {history.length > 0 && (
-          <section aria-labelledby="recent" className="grid content-start gap-3.5 rounded-xl border bg-card p-5">
-            <h2 id="recent" className="font-semibold">
-              Recent activity
-            </h2>
-            <ol className="grid gap-3.5 text-sm">
-              {history.map((e, i) => {
-                const { icon: Icon, tone } = ICON[e.kind];
-                return (
-                  <li key={i} className="flex items-center gap-3">
-                    <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", tone)} aria-hidden>
-                      <Icon className="size-4" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-medium">{e.text}</span>
-                      <span className="text-xs text-muted-foreground">{dayLabel(e.date, today)}</span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-            <Link href="/progress" className="text-sm font-medium text-primary underline-offset-4 hover:underline">
-              All activity
-            </Link>
-          </section>
-        )}
+        <section aria-labelledby="recent" className="grid content-start gap-3.5 rounded-xl border bg-card p-5">
+          <h2 id="recent" className="font-semibold">
+            Recent activity
+          </h2>
+          {history.length === 0 && (
+            <p className="text-sm text-muted-foreground">Nothing yet. Lessons you finish, reviews and badges will show up here.</p>
+          )}
+          <ol className="grid gap-3.5 text-sm empty:hidden">
+            {history.map((e, i) => {
+              const { icon: Icon, tone } = ICON[e.kind];
+              return (
+                <li key={i} className="flex items-center gap-3">
+                  <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", tone)} aria-hidden>
+                    <Icon className="size-4" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium">{e.text}</span>
+                    <span className="text-xs text-muted-foreground">{dayLabel(e.date, today)}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+          <Link href="/progress" className="text-sm font-medium text-primary underline-offset-4 hover:underline">
+            All activity
+          </Link>
+        </section>
       </div>
     </div>
   );
@@ -231,13 +237,7 @@ export function Dashboard() {
 function welcomeLine(state: AppState, today: string, hasStep: boolean) {
   const week = weeklyProgress(state, today);
   const due = revisionOverview(state, catalog, today).due.length;
-  const goal = !week.enabled
-    ? ""
-    : week.met
-      ? "Weekly goal met. "
-      : week.goal - week.days === 1
-        ? "One more study day hits your weekly goal. "
-        : "";
+  const goal = !week.enabled ? "" : week.met ? "Weekly goal met. " : week.goal - week.days === 1 ? "One more study day hits your weekly goal. " : "";
   const reviews = due ? `${due} due ${due === 1 ? "review" : "reviews"}` : "";
   const next = hasStep
     ? `Pick up where you left off${reviews ? `, or clear your ${reviews}` : ""}.`

@@ -5,6 +5,7 @@ import { AlertTriangle, ArrowRight, Clock, Layers } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { catalog } from "@/content";
 import { todayLocal } from "@/lib/domain/dates";
+import { REVIEW_INTERVALS } from "@/lib/domain/revision";
 import { MINUTES_PER_REVIEW, revisionOverview, SESSION_SIZE } from "@/lib/domain/revision-session";
 import type { AppState } from "@/lib/domain/state";
 import { formatLocalDate } from "@/lib/format";
@@ -13,8 +14,6 @@ import { formatLocalDate } from "@/lib/format";
 export function ReviewCard({ state }: { state: AppState }) {
   const today = todayLocal();
   const { due, upcoming } = revisionOverview(state, catalog, today);
-  if (!due.length && !upcoming.length) return null;
-
   const header = (overdue: number) => (
     <div className="flex items-center justify-between gap-3">
       <span className="flex items-center gap-2.5">
@@ -38,10 +37,17 @@ export function ReviewCard({ state }: { state: AppState }) {
     return (
       <section aria-labelledby="review-card" data-section="revision" className="flex flex-col gap-3 rounded-xl border bg-card p-5">
         {header(0)}
-        <p className="text-sm">
-          <span className="font-medium">No reviews due.</span> Next: {catalog.topicsById.get(next.topicId)?.title} on{" "}
-          {formatLocalDate(next.dueDate!)}.
-        </p>
+        {next ? (
+          <p className="text-sm">
+            <span className="font-medium">No reviews due.</span> Next: {catalog.topicsById.get(next.topicId)?.title} on{" "}
+            {formatLocalDate(next.dueDate!)}.
+          </p>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            <span className="font-medium text-foreground">No reviews yet.</span> Finish a topic and its first review is scheduled{" "}
+            {REVIEW_INTERVALS[0]} days later, so you remember it.
+          </p>
+        )}
         <Link href="/revision" className="mt-auto text-sm font-medium text-section-ink underline-offset-4 hover:underline">
           Revision center
         </Link>

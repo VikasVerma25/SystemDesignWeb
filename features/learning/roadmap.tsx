@@ -5,16 +5,8 @@ import { Check, Info } from "lucide-react";
 import { ProgressBar } from "@/components/progress-bar";
 import { catalog } from "@/content";
 import type { Topic } from "@/content/schema";
-import {
-  stageProgress,
-  topicProgress,
-  topicStatus,
-} from "@/lib/domain/progress";
-import {
-  missingPrerequisites,
-  nextStep,
-  recommendedNext,
-} from "@/lib/domain/recommend";
+import { stageProgress, topicProgress, topicStatus } from "@/lib/domain/progress";
+import { missingPrerequisites, nextStep, recommendedNext } from "@/lib/domain/recommend";
 import { useAppStore } from "@/lib/storage/store";
 import { minutes } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -28,10 +20,7 @@ export function Roadmap() {
 
   return (
     <>
-      <nav
-        aria-label="Stages"
-        className="-mx-4 mb-10 overflow-x-auto px-4 pb-1"
-      >
+      <nav aria-label="Stages" className="-mx-4 mb-10 overflow-x-auto px-4 pb-1">
         <ol className="flex min-w-max gap-2 lg:grid lg:min-w-0 lg:grid-cols-7">
           {catalog.stages.map((stage) => {
             const p = state ? stageProgress(state, catalog, stage.id) : null;
@@ -50,21 +39,13 @@ export function Roadmap() {
                       className="grid size-5 place-items-center rounded-full bg-stage text-[11px] font-bold text-white dark:text-background"
                       aria-hidden
                     >
-                      {p?.complete ? (
-                        <Check className="size-3" strokeWidth={3} />
-                      ) : (
-                        stage.id
-                      )}
+                      {p?.complete ? <Check className="size-3" strokeWidth={3} /> : stage.id}
                     </span>
                     Stage {stage.id}
                   </span>
-                  <span className="leading-snug font-medium">
-                    {stage.title}
-                  </span>
+                  <span className="leading-snug font-medium">{stage.title}</span>
                   {here === stage.id && (
-                    <span className="self-start rounded-full bg-stage-surface px-2 py-0.5 text-xs font-semibold text-stage-ink">
-                      You are here
-                    </span>
+                    <span className="self-start rounded-full bg-stage-surface px-2 py-0.5 text-xs font-semibold text-stage-ink">You are here</span>
                   )}
                 </a>
               </li>
@@ -75,15 +56,9 @@ export function Roadmap() {
       <ol className="grid gap-10">
         {catalog.stages.map((stage) => {
           const topics = catalog.topics.filter((t) => t.stage === stage.id);
-          const progress = state
-            ? stageProgress(state, catalog, stage.id)
-            : null;
+          const progress = state ? stageProgress(state, catalog, stage.id) : null;
           return (
-            <li
-              key={stage.id}
-              aria-labelledby={`stage-${stage.id}`}
-              data-stage={stage.id}
-            >
+            <li key={stage.id} aria-labelledby={`stage-${stage.id}`} data-stage={stage.id}>
               <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
                 <div className="flex items-start gap-4">
                   <span
@@ -93,48 +68,28 @@ export function Roadmap() {
                     {stage.id}
                   </span>
                   <div>
-                    <p className="text-xs font-semibold tracking-wide text-stage-ink uppercase">
-                      Stage {stage.id}
-                    </p>
-                    <h2
-                      id={`stage-${stage.id}`}
-                      className="scroll-mt-20 text-xl font-semibold tracking-tight"
-                    >
+                    <p className="text-xs font-semibold tracking-wide text-stage-ink uppercase">Stage {stage.id}</p>
+                    <h2 id={`stage-${stage.id}`} className="scroll-mt-20 text-xl font-semibold tracking-tight">
                       {stage.title}
                     </h2>
-                    <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-                      {stage.description}
-                    </p>
+                    <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{stage.description}</p>
                   </div>
                 </div>
                 {progress && progress.display.of > 0 && (
                   <div className="w-full max-w-48 text-right text-xs text-muted-foreground sm:w-48">
                     <p className="mb-1">
-                      {progress.display.done} of {progress.display.of}{" "}
-                      {progress.display.optional ? "optional " : ""}done
+                      {progress.display.done} of {progress.display.of} {progress.display.optional ? "optional " : ""}done
                     </p>
-                    <ProgressBar
-                      value={progress.display.done}
-                      max={progress.display.of}
-                      label={`Stage ${stage.id} progress`}
-                      stage={stage.id}
-                    />
+                    <ProgressBar value={progress.display.done} max={progress.display.of} label={`Stage ${stage.id} progress`} stage={stage.id} />
                   </div>
                 )}
               </div>
               <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {topics.map((t) => (
-                  <TopicCard
-                    key={t.id}
-                    topic={t}
-                    recommended={recommended?.id === t.id}
-                  />
+                  <TopicCard key={t.id} topic={t} recommended={recommended?.id === t.id} />
                 ))}
                 {stage.planned.map((title) => (
-                  <li
-                    key={title}
-                    className="flex min-h-24 flex-col justify-between rounded-xl border border-dashed px-4 py-3 text-muted-foreground"
-                  >
+                  <li key={title} className="flex min-h-24 flex-col justify-between rounded-xl border border-dashed px-4 py-3 text-muted-foreground">
                     <span className="text-sm font-medium">{title}</span>
                     <span className="text-xs">Coming soon</span>
                   </li>
@@ -148,13 +103,7 @@ export function Roadmap() {
   );
 }
 
-function TopicCard({
-  topic,
-  recommended,
-}: {
-  topic: Topic;
-  recommended: boolean;
-}) {
+function TopicCard({ topic, recommended }: { topic: Topic; recommended: boolean }) {
   const snap = useAppStore();
   const state = snap?.state;
   const status = state ? topicStatus(state, topic) : "not-started";
@@ -174,10 +123,7 @@ function TopicCard({
     >
       <div className="flex items-start justify-between gap-2">
         <h3 className="font-medium">
-          <Link
-            href={`/learn/${topic.id}`}
-            className="outline-none after:absolute after:inset-0"
-          >
+          <Link href={`/learn/${topic.id}`} className="outline-none after:absolute after:inset-0">
             {topic.title}
           </Link>
         </h3>
@@ -187,20 +133,12 @@ function TopicCard({
       <div className="mt-auto grid gap-2 pt-1">
         <TopicMeta topic={topic} minutesLabel={remaining} />
         {progress && status === "in-progress" && (
-          <ProgressBar
-            value={progress.completedUnits}
-            max={progress.totalUnits}
-            label={`${topic.title} progress`}
-            className="h-1.5"
-          />
+          <ProgressBar value={progress.completedUnits} max={progress.totalUnits} label={`${topic.title} progress`} className="h-1.5" />
         )}
         {status !== "complete" && missing.length > 0 && (
           <p className="flex items-center gap-1.5 text-xs text-warning-ink">
             <Info className="size-3.5" aria-hidden />
-            Prerequisite not done:{" "}
-            {missing
-              .map((id) => catalog.topicsById.get(id)?.title ?? id)
-              .join(", ")}
+            Prerequisite not done: {missing.map((id) => catalog.topicsById.get(id)?.title ?? id).join(", ")}
           </p>
         )}
       </div>

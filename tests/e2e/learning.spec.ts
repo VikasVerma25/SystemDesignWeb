@@ -86,3 +86,11 @@ test("complete unit is disabled until every activity is answered", async ({ page
   await expect(page.getByText("1 of 2 answered")).toBeVisible();
   await expect(button).toBeDisabled();
 });
+
+test("a fresh dashboard shows every panel, not just the weekly goal", async ({ page }) => {
+  await page.goto("/");
+  for (const name of ["Due reviews", "Weekly goal", "Rewards", "Your progress", "Recent activity"])
+    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+  await expect(page.getByText("No reviews yet.")).toBeVisible();
+  await expect(page.getByRole("progressbar", { name: /: units complete$/ })).toBeVisible();
+});
