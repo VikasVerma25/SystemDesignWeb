@@ -1,0 +1,55 @@
+<Callout type="scenario">
+The basic design works for Alice and Bob. The interviewer pushes further: "What about a group of 100? A channel with 100,000 people? How do you know someone's online? And what if a chat server dies?"
+</Callout>
+
+## Group messages: copy or share?
+
+In a one-to-one chat there's one receiver. In a group, one message has many receivers, and there are two ways to handle it.
+
+**<Term id="fan-out-on-write">Fan-out on write</Term>.** When Alice posts in a 100-person group, the system copies the message (or a pointer to it) into each member's **inbox**: a per-user queue of things to deliver. Each member's devices just read their own inbox. It's simple, and reading is cheap. The cost is one write per member per message.
+
+**<Term id="fan-out-on-read">Fan-out on read</Term>.** Store the message once in the group's log. Members read from that shared log when they open the group, and online members get a live push. Writing is cheap; reading does a little more work.
+
+For small groups, fan-out on write is the common choice because the copying cost is small. It's one reason many apps cap group size.
+
+<Activity id="group-fanout" />
+
+## Online presence
+
+That little green dot looks trivial, but it's a design problem of its own.
+
+**Going online** is easy: when a user's WebSocket connects, the presence service records them as online, with a "last active" time, in a fast key-value store.
+
+**Going offline** is harder. A user who closes the app might disconnect cleanly, but a phone that loses signal just goes silent. And mobile connections drop and reconnect all the time. If every drop flipped the status to offline and every reconnect flipped it back, friends would see constant flicker, and each flip would send updates to everyone who can see that user.
+
+The usual fix is a <Term id="heartbeat">heartbeat</Term>: the app sends a tiny message every few seconds, and the user is only marked offline if no heartbeat arrives within a timeout.
+
+<Activity id="heartbeat-predict" />
+
+<Callout type="warning">
+**Presence for big groups.** Telling every friend whenever a user's status changes is fine for a few hundred friends. In a 100,000-member channel it isn't. Common compromises: only fetch presence when someone opens a group or a member list, or only show it for small groups.
+</Callout>
+
+## Many devices, one account
+
+Alice reads messages on her phone during the day and on her laptop at night. Each device opens its own WebSocket, possibly to different chat servers, so the system tracks all of a user's active connections, not just one.
+
+<Activity id="multi-device" />
+
+Each device keeps its own "latest message ID seen" per conversation. Because IDs increase within a conversation, catching up is a single "give me everything after ID X" query, and the two devices never need to talk to each other.
+
+## When the user is offline
+
+If none of Bob's devices are connected, the message is still stored, and the system hands it to a <Term id="push-notification">push notification</Term> service, which uses Apple's or Google's push services to alert his phone. When Bob opens the app, it connects, asks for messages newer than its last seen IDs, and catches up. The notification is just a nudge; the message store is the source of truth.
+
+## When things fail
+
+- **A chat server crashes.** Every connection on it drops. Clients notice, wait a short random time (so 100,000 clients don't all reconnect in the same second), ask service discovery for a healthy server and reconnect. They then catch up using their last seen IDs.
+- **The sender's connection drops mid-send.** The app retries. To avoid duplicates, the app attaches its own unique ID to each outgoing message, so the server can spot and ignore a repeat.
+- **The message store is slow.** The queue absorbs bursts, but the sender should only see "sent" once the message is safely stored. Acknowledging earlier is faster but risks losing messages in a crash.
+
+<Deeper title="What does 'delivered' actually guarantee?">
+Networks can drop an acknowledgement even when the message arrived, so retries are unavoidable. That means the system typically delivers **at least once**, and the client removes duplicates using the message ID. The double-tick "delivered" and "read" receipts are themselves small messages sent back from the receiver's device, flowing through the same path in reverse.
+</Deeper>
+
+When you've worked through these ideas, try the **Chat system** interview problem in the Practice area to design it end to end, from requirements through to failure handling.

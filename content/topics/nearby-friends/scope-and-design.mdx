@@ -1,0 +1,55 @@
+<Callout type="scenario">
+You open a social app at a festival and see "Sam is 0.3 miles away" and "Priya is 1.2 miles away", with the distances shifting as people walk around. Unlike searching for restaurants, the things you're looking for move, and only your friends count.
+</Callout>
+
+## How is this different from a proximity service?
+
+A proximity service searches **fixed** places for **anyone**. Nearby friends shows **moving** people to **their friends only**. Business locations change rarely, so an index rebuilt nightly is fine. Friends' locations change every few seconds, so this is a **real-time messaging** problem more than a search problem.
+
+## Agree the scope
+
+- Users who **opt in** see a list of friends within a set distance, say 5 miles, with the distance and when it was last updated.
+- The list refreshes every few seconds; each phone sends its location roughly **every 30 seconds**.
+- Friends who haven't updated for a while (say 10 minutes) disappear from the list.
+- Location history is stored for later use, such as machine learning, subject to privacy rules.
+
+Non-functional needs: low latency for updates, reliability overall but **occasional lost updates are acceptable** (another arrives in 30 seconds), and eventual consistency for location data is fine.
+
+## Rough numbers
+
+<Activity id="update-estimate" />
+
+Each update then goes out to the user's nearby friends. If the average user has 400 friends and about 10% of them are online, every update fans out to about 40 friends: 334,000 × 40 ≈ 13 million pushes a second. Fan-out, not ingestion, is the big number.
+
+## The high-level design
+
+- **WebSocket servers** keep a long-lived, two-way connection with each active phone (the same technique as a chat system), so the server can push friends' updates the moment they happen. Each connection gets a small handler on the server.
+- **Location cache** (<Term id="redis" />): the latest location of each active user, keyed by user id.
+- **Location history database**: every update, appended for later use. It's write-heavy, so a database built for heavy writes and easy horizontal scaling (Cassandra is a common choice) fits.
+- **Redis pub/sub**: a lightweight message bus. Each user gets their own **channel**. Publishing to a channel delivers the message to every current subscriber; nothing is stored.
+- **API servers** for ordinary requests: sign-in, profiles, adding and removing friends.
+- **User database** for profiles and the friend list.
+
+## One update, end to end
+
+<Activity id="update-order" />
+
+When a user opens the app, their handler does some setup: it saves their location, loads their friend list, **subscribes to every friend's channel**, and fetches friends' current locations from the cache to fill the screen straight away. From then on, updates simply flow in.
+
+The distance check happens on the server for each subscriber, so a friend 50 miles away never receives your updates at all.
+
+## The location cache and its TTL
+
+Each cache entry is stored with a <Term id="ttl">TTL</Term> (time to live): an automatic expiry time.
+
+<Activity id="ttl-mcq" />
+
+The cache only holds the latest location, and losing it isn't a disaster: if a cache server restarts, every active user refills it within 30 seconds. That's why an in-memory store without heavy durability guarantees is a reasonable choice here.
+
+<Callout type="warning">
+Don't query a geospatial index for every update ("find all users near Alice"). With hundreds of thousands of updates a second, that's huge wasted work. Friendship already tells you whose updates matter; you only need a distance check.
+</Callout>
+
+<Deeper title="Why not just poll?">
+Phones could ask the server "where are my friends?" every few seconds over plain HTTP. With 10 million concurrent users polling every 5 seconds, that's 2 million requests a second, most returning nothing new, and updates still arrive up to 5 seconds late. A persistent WebSocket connection lets the server push only real changes, immediately. The cost is that the servers become stateful, which the next lesson tackles.
+</Deeper>

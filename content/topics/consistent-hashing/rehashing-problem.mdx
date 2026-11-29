@@ -1,0 +1,61 @@
+<Callout type="scenario">
+You run a cluster of cache servers and need to decide which server stores each key. The obvious answer takes one line of code. It works perfectly, right up until the day you add a server and your database falls over.
+</Callout>
+
+## The obvious approach: hash, then mod
+
+To spread keys over N servers, hash the key to a number and take the remainder after dividing by N:
+
+```
+server = hash(key) mod N
+```
+
+A good hash function scatters keys evenly, so each server gets about 1/N of them, and every client can work out the right server without asking anyone. With 4 servers:
+
+| Key | hash(key) | mod 4 | Server |
+| --- | --- | --- | --- |
+| user:ada | 18 | 2 | S2 |
+| user:bo | 7 | 3 | S3 |
+| user:cy | 12 | 0 | S0 |
+| user:di | 25 | 1 | S1 |
+
+(The hash values are made small to keep the arithmetic easy; real hashes are huge numbers.)
+
+## What happens when N changes
+
+Now add a fifth server and switch to `mod 5`. Recompute: 18 mod 5 = 3, 7 mod 5 = 2, 12 mod 5 = 2, 25 mod 5 = 0. **Every one of these keys moved**, even though the new server only needed to take a fifth of the data.
+
+<Activity id="modulo-predict" />
+
+This isn't bad luck. A key only stays where it was if its remainder happens to be the same for both N and N + 1, and that's rare. Going from N to N + 1 servers keeps only about 1/(N + 1) of keys in place, so the bigger the cluster, the bigger the share that moves.
+
+The same happens when a server is **removed**, whether you planned it or it crashed. Removals are often unplanned, which makes it worse.
+
+## Why moving keys hurts
+
+What "moving" costs depends on the system:
+
+- **Cache cluster.** Lookups for remapped keys go to servers that don't have them. They miss and fall through to the database, all at once.
+- **Sharded database.** Remapped data must physically be copied between machines: terabytes of transfer, slow and risky, while traffic keeps arriving.
+
+<Activity id="cache-consequence" />
+
+<Callout type="warning">
+A common mistake is to treat "the cache is just a cache, misses are fine". One miss is fine. Most of the cache missing at peak time can send many times the usual traffic to a database that was sized assuming most reads hit the cache.
+</Callout>
+
+## What we want instead
+
+When one server is added to N, the minimum possible movement is for the new server to take its fair share, about 1/(N + 1) of keys, and for nothing else to move. When a server leaves, only its own keys (about 1/N) should move. A scheme that achieves this is called <Term id="consistent-hashing">consistent hashing</Term>, and it's next.
+
+| | Hash mod N | Consistent hashing |
+| --- | --- | --- |
+| Add 1 server to 4 | about 80% of keys move | about 20% move |
+| Remove 1 of 10 | about 90% move | about 10% move |
+| Even spread | Yes | Yes, with virtual nodes |
+
+<Deeper title="Checking the 80% yourself">
+A key with hash h stays on the same server only if h mod 4 equals h mod 5. The pattern of remainders repeats every 20 (the lowest common multiple of 4 and 5), so check h = 0 to 19. Only 0, 1, 2 and 3 give the same remainder for both, because for these h is smaller than both 4 and 5. That's 4 out of 20 = 20% staying, so 80% move.
+
+The same reasoning for N to N + 1 gives N out of N × (N + 1), which is 1/(N + 1) staying. For 9 to 10 servers: 9 out of 90 = 10% stay, 90% move.
+</Deeper>

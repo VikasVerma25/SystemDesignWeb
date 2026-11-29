@@ -1,0 +1,57 @@
+<Callout type="scenario">
+You've decided the web servers must be stateless. The interviewer asks: "Where do the sessions go, then? And when a user clicks 'log out everywhere' because their phone was stolen, how do you make that work?"
+</Callout>
+
+## Two main options
+
+There are two common ways to take session state off the web servers. Both work; they make different trade-offs.
+
+### Option 1: a shared session store
+
+When a user logs in, the server creates a random session id, sends it to the browser in a cookie, and saves the session data (user id, roles, cart) in a <Term id="session-store">session store</Term> that every server can reach, often <Term id="redis">Redis</Term> or a database.
+
+On each request: read the session id from the cookie → look it up in the store → handle the request.
+
+- **Revocation is easy.** To log a user out, delete their session from the store. The next request finds nothing.
+- **Small cookies.** The browser only holds an opaque id that means nothing on its own.
+- **Cost:** an extra lookup on every request (typically well under a millisecond on the same network for an in-memory store), and the store becomes a critical dependency. If it's down, nobody is logged in, so it must itself be replicated.
+
+### Option 2: signed tokens (JWT)
+
+With a <Term id="jwt">JWT</Term>, the server puts the session facts (user id, roles, an expiry time) inside a token, **signs** it with a secret key, and hands it to the client. The client sends it with every request. Any server holding the key can check the signature and trust the contents, without looking anything up.
+
+- **No lookup.** Servers verify a signature locally, so there's no shared store on the hot path.
+- **Works across services.** Many services can verify the same token.
+- **Cost: revocation is hard.** A valid token stays valid until it expires. If a phone is stolen, the token on it keeps working.
+
+Note that a JWT is signed, not encrypted by default: anyone holding it can read its contents, they just can't change them without breaking the signature. Don't put secrets in it.
+
+<Activity id="approach-match" />
+
+## The revocation trade-off
+
+Revocation is the heart of the choice, and interviewers like to probe it. Common ways to soften the JWT problem:
+
+- **Short-lived access tokens** (say 15 minutes) plus a longer-lived **refresh token** that's checked against a database when a new access token is issued. Logging out revokes the refresh token, so access ends within 15 minutes at most.
+- **A deny list** of revoked token ids that servers check. This brings back a shared lookup, but only for a small list.
+
+Notice the pattern: the closer you get to instant revocation, the closer you get back to a shared store. There's no free lunch; pick based on how fast revocation must be and how much a lookup costs you.
+
+<Activity id="revoke-answer" />
+
+## What statelessness buys you
+
+Once no server holds anything precious:
+
+- **<Term id="autoscaling">Autoscaling</Term> works.** Add ten servers at 6 pm and remove them at midnight; nobody is logged out.
+- **Failover is clean.** If a server crashes, its in-flight requests fail, but the user's next request goes to any other server and carries on.
+- **Deploys are routine.** Replace servers one at a time without sticky-session headaches.
+- **Load evens out.** The load balancer can use plain round robin or least connections, since any server will do.
+
+The state still exists, now in the session store or database. Those shared components need their own scaling and redundancy, but that's a much smaller, better-understood problem than every web server being special.
+
+<Activity id="stateless-benefit" />
+
+<Callout type="warning">
+**"Stateless means no database."** Stateless describes the web or app tier, not the whole system. The data has to live somewhere; you've moved it to components designed to store it reliably.
+</Callout>

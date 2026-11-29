@@ -1,0 +1,58 @@
+<Callout type="scenario">
+"Design a distributed message queue like Kafka." You already know what a queue is from the queues topic. Now the interviewer wants the inside: how messages are stored, how millions per second fit through, and what happens when a machine dies.
+</Callout>
+
+## Pin down the requirements
+
+A message queue lets **producers** write messages and **consumers** read them later, so the two sides don't have to be up, or fast, at the same time. Before drawing boxes, agree on scope. A reasonable set:
+
+- **Functional:** producers send messages to a named stream; consumers read them; messages can be read again (replayed) for a retention period, say 7 days; ordering is kept for related messages.
+- **Non-functional:** high <Term id="throughput">throughput</Term> (hundreds of thousands to millions of messages per second), low <Term id="latency">latency</Term> where needed, durable storage, and the ability to add machines as load grows.
+
+Asking "do consumers need to replay old messages?" is a good early question. A classic queue deletes a message once it's consumed. A **log-based** queue keeps messages for a set time and lets each reader track its own position, which is what makes replay and multiple independent readers possible. This lesson designs the log-based kind.
+
+<Callout type="analogy">
+A classic queue is a ticket roll at a deli counter: once a number is called, it's gone. A log is a ship's logbook: entries are written in order and never erased, and anyone can read from any page, keeping their own bookmark.
+</Callout>
+
+## Topics, partitions and brokers
+
+- A **topic** is a named category of messages, such as `orders` or `clicks`.
+- One machine can't hold or serve a busy topic alone, so each topic is split into <Term id="topic-partition">partitions</Term>. Each partition is an ordered list that only grows at the end. This is <Term id="sharding">sharding</Term> applied to a stream.
+- A **broker** is a server that stores some partitions. A cluster has many brokers, and partitions are spread across them.
+- Every message in a partition gets a sequence number called its **offset**: 0, 1, 2 and so on.
+
+Which partition does a message go to? If the message has a **key** (a user id, an order id), the producer hashes the key, so the same key always lands in the same partition. Without a key, messages are spread round-robin.
+
+<Callout type="warning">
+Order is guaranteed **within a partition only**. Two messages in different partitions have no defined order relative to each other. If "related messages in order" is a requirement, make sure related messages share a key.
+</Callout>
+
+<Activity id="order-key" />
+
+## Consumer groups
+
+A <Term id="consumer-group">consumer group</Term> is a set of consumers working together on a topic. The rules are simple:
+
+- Each partition is read by **exactly one** consumer in the group, which keeps that partition's order.
+- One consumer can read several partitions.
+- Different groups are independent. A billing group and an analytics group can both read every message in the `orders` topic, each at its own pace.
+
+When a consumer joins, leaves or crashes, the group **rebalances**: partitions are reassigned among the live members. During a rebalance, the affected partitions pause briefly.
+
+<Activity id="group-predict" />
+
+This is why the partition count matters so much at design time. It caps consumer parallelism, and increasing it later changes which partition each key hashes to, breaking per-key ordering for messages in flight. Teams usually over-provision partitions a little up front.
+
+## High-level architecture
+
+1. **Producers** batch messages and send each batch to the broker that leads the target partition.
+2. **Brokers** append messages to partition logs on disk and replicate them to other brokers.
+3. **Consumers** ask brokers for messages from a given offset, process them, and **commit** their new offset.
+4. A **metadata/coordination service** (ZooKeeper in older Kafka, a built-in consensus layer in newer versions) tracks which brokers are alive, which broker leads each partition, and group membership.
+
+<Activity id="mq-match" />
+
+<Deeper title="Queue versus log: when each fits">
+Classic queues (for example RabbitMQ or Amazon SQS in their typical use) are a good fit for task distribution: each job should be done once by any free worker, messages can be acknowledged individually, and there's no need for replay. Log-based systems (Kafka, Pulsar, Kinesis) suit event streams with many independent readers, replay, and very high throughput. Neither is universally better; say which requirement pushes you one way.
+</Deeper>

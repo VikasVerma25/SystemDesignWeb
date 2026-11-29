@@ -1,0 +1,59 @@
+<Callout type="scenario">
+"Design YouTube." It sounds enormous, and it is: billions of viewers, hundreds of hours of video uploaded every minute. In 45 minutes you can't design all of it, so the first move is to agree which slice you'll build.
+</Callout>
+
+## Agree the scope
+
+Ask questions until the problem is small enough to design:
+
+- **Core features?** Upload a video and watch a video. Comments, likes and recommendations are out of scope unless the interviewer wants them.
+- **Clients?** Web, mobile apps and smart TVs, so videos must play on many devices and screen sizes.
+- **Resolutions?** Several, from low quality for weak mobile networks up to HD and beyond.
+- **Non-functional needs?** Smooth playback, high availability, a fast upload experience, and **low cost**, because video infrastructure is expensive.
+- **Scale?** Agree some numbers, such as 5 million daily active users (<Term id="dau">DAU</Term>) each watching 5 videos a day.
+
+## Back-of-the-envelope numbers
+
+<Term id="back-of-the-envelope">Rough estimates</Term> show where the hard problems are.
+
+<Activity id="storage-estimate" />
+
+Delivery is even bigger. If each of 5 million users watches 5 videos a day and each view streams about 300 MB, that's 5,000,000 × 5 × 0.3 GB = 7,500,000 GB (7.5 PB) a day. At an assumed CDN price of $0.02 per GB, that's about $150,000 **per day**. That number will matter in the last lesson.
+
+## The high-level design
+
+Split the system into a **heavy path** for video bytes and a **light path** for information about videos.
+
+- **Client** apps on phones, browsers and TVs.
+- **API servers** handle everything except streaming: sign-in, upload requests, video metadata, feeds.
+- **Metadata database** stores each video's title, owner, size, status (uploading, processing, ready) and playback URLs. A **metadata cache** in front of it serves the many reads.
+- **Original storage**: an <Term id="object-storage">object store</Term> for raw uploads.
+- **Transcoding servers** convert raw uploads into formats devices can play.
+- **Transcoded storage**: another object store bucket for the finished files.
+- A <Term id="cdn">CDN</Term> caches videos close to viewers and does the actual streaming.
+- A **completion queue and handler**: when transcoding finishes, a message on a queue triggers a worker that updates the metadata database and cache.
+
+## The upload flow
+
+Sending a 2 GB file through an API server would hold one of its connections open for minutes and use its bandwidth, so many uploads would quickly overwhelm the API tier. Instead:
+
+1. The client asks the API server for permission to upload.
+2. The server authenticates the user, creates a metadata row with status "uploading", and returns a <Term id="pre-signed-url">pre-signed URL</Term> for one object key, valid for, say, an hour.
+3. The client uploads the bytes **directly** to original storage using that URL, in parts, so a dropped connection only loses one part.
+4. Storage triggers transcoding; when it finishes, the completion handler marks the video "ready" and records its URLs.
+
+In parallel with step 3, the client sends the title and description to the API server, so metadata and video travel separately.
+
+<Activity id="presigned-mcq" />
+
+<Callout type="tip">
+To speed up uploads for users far away, put upload endpoints in several regions (or use the CDN as an upload entry point). The file travels a short distance over the public internet and then crosses the provider's faster internal network.
+</Callout>
+
+## Watching a video
+
+Streaming is simpler: the client gets the video's metadata (including the playback URL) from the API, then fetches the video itself from the nearest CDN edge. Videos are streamed in small pieces, so playback starts within a second or two instead of after a full download. How those pieces work is the next lesson.
+
+<Deeper title="Metadata at scale">
+The metadata database is read-heavy: every page view reads titles and thumbnails. Use <Term id="cache">caching</Term> for hot videos, read replicas for scale, and shard by video id once one database is too small. Metadata is tiny compared with video, so even billions of rows are manageable.
+</Deeper>

@@ -61,3 +61,33 @@ export function accuracyByStage(state: AppState, catalog: Catalog) {
   }
   return out;
 }
+
+export type WeakTopic = { topicId: string; shaky: number; answered: number; again: number };
+
+/**
+ * Topics worth practising again: activities that needed more than one try (or were never
+ * right), and reviews rated "need another review". Self-assessed activities don't count.
+ */
+export function weakTopics(state: AppState, catalog: Catalog, limit = 5): WeakTopic[] {
+  const byTopic = new Map<string, WeakTopic>();
+  const get = (topicId: string) => {
+    let w = byTopic.get(topicId);
+    if (!w) byTopic.set(topicId, (w = { topicId, shaky: 0, answered: 0, again: 0 }));
+    return w;
+  };
+  for (const [key, a] of Object.entries(state.activities)) {
+    const topicId = key.split("/")[0];
+    if (!catalog.topicsById.has(topicId) || a.firstCorrectOn === null) continue;
+    const w = get(topicId);
+    w.answered += 1;
+    if (!(a.attempts === 1 && a.firstCorrectOn)) w.shaky += 1;
+  }
+  for (const r of Object.values(state.revisions)) {
+    if (!catalog.topicsById.has(r.topicId)) continue;
+    get(r.topicId).again += r.history.filter((h) => h.outcome === "again").length;
+  }
+  return [...byTopic.values()]
+    .filter((w) => w.again > 0 || (w.answered >= 2 && w.shaky / w.answered >= 0.4))
+    .sort((a, b) => b.again - a.again || b.shaky / Math.max(1, b.answered) - a.shaky / Math.max(1, a.answered))
+    .slice(0, limit);
+}

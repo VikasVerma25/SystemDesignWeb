@@ -1,0 +1,58 @@
+<Callout type="scenario">
+You type an address and tap "Directions". In about a second you get a route and "arrives 6:42pm". Twenty minutes later the app says "faster route available, saves 8 minutes". Behind that are millions of phones quietly reporting where they are.
+</Callout>
+
+## The location service
+
+Phones that are navigating record their GPS position frequently. That data serves two purposes: it keeps the driver's own trip on track, and, combined across millions of drivers, it reveals **live traffic** (if everyone on a road is crawling, the road is congested).
+
+Sending every reading the moment it's taken would be wasteful.
+
+<Activity id="location-estimate" />
+
+So clients **batch**: record a position every second, send a batch every 15 seconds or so. This cuts requests about fifteenfold and saves battery and data. The batch interval can adapt: more often when the driver is approaching a turn, less often on a long, straight motorway.
+
+The service is extremely **write-heavy**, so store locations in a database built for high write volume and horizontal scaling (Cassandra is a common choice), keyed by user and time. Also publish each batch to a stream such as Kafka, so other systems (live traffic, map improvements, analytics) can consume it independently.
+
+## Road data as a graph
+
+Navigation treats the road network as a **graph**: intersections are **nodes**, road segments between them are **edges**, and each edge has a cost such as expected travel time. Finding a route means finding the cheapest path between two nodes.
+
+- **Dijkstra's algorithm** explores outward from the start, always extending the cheapest path found so far, until it reaches the destination. It's correct but explores in every direction, like ripples in a pond.
+- **A\*** is Dijkstra with a sense of direction: it prefers paths that lead towards the destination (using straight-line distance as a guide), so it explores far less of the map.
+
+You don't need the maths in an interview; you need to explain why the size of the graph is the real problem.
+
+<Activity id="graph-flaw" />
+
+## Routing tiles
+
+The fix is to split the road network into <Term id="routing-tile">routing tiles</Term>: each tile holds the graph for one small area, plus links to neighbouring tiles. Tiles are stored in object storage and cached by the navigation servers. The search loads tiles as it reaches them.
+
+For long trips, use **layers of detail**: small tiles with every local street, medium tiles with main roads, and large tiles with only motorways. A trip from London to Edinburgh uses detailed tiles near each end and the motorway layer in between, just like a human planning the journey.
+
+## The navigation service, end to end
+
+1. **Geocode** the destination into coordinates.
+2. **Route planner** finds a few candidate routes using routing tiles and travel times.
+3. **ETA service** estimates the time for each, using current traffic and historical patterns (rush hour, weekends), often with a machine learning model.
+4. **Ranker** applies user preferences (avoid tolls, avoid motorways) and returns the best options.
+
+## Live traffic, ETA and rerouting
+
+An ETA from distance alone would be badly wrong at rush hour. The traffic pipeline turns location updates into current speeds for each road segment and updates the edge costs used by routing.
+
+<Activity id="reroute-short" />
+
+<Callout type="warning">
+Rerouting needs a way to find **which active trips** a traffic change affects. Recomputing every trip in the world each time traffic changes would be enormous wasted work. Indexing active trips by the routing tiles they pass through narrows it to the drivers who care.
+</Callout>
+
+Pushing a new route needs a channel from server to phone. A WebSocket (or similar persistent connection) works well, since the app is open throughout the trip; mobile push notifications are a fallback.
+
+<Deeper title="Trade-offs to mention">
+- **Batch interval**: longer saves battery and requests but makes traffic data staler.
+- **Precomputation**: precomputing shortcuts between major junctions makes routing faster, but they must be rebuilt when road costs change.
+- **Rerouting thresholds**: suggesting a new route for a 10-second saving annoys drivers; require a meaningful improvement.
+- **Accuracy versus freshness**: historical traffic is stable but misses today's accident; live traffic catches it but can be noisy when few drivers are on a road.
+</Deeper>

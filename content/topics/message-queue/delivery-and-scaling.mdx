@@ -1,0 +1,56 @@
+<Callout type="scenario">
+"A consumer crashes halfway through a batch. What does the next consumer see? Could a customer be charged twice?" This is the follow-up almost every message-queue interview reaches.
+</Callout>
+
+## Pull or push?
+
+There are two ways to get messages to consumers:
+
+- **Push:** the broker sends messages as they arrive. Latency is low, but a slow consumer can be flooded, and the broker has to track each consumer's speed.
+- **Pull:** consumers ask for "up to N messages from offset X". Each consumer sets its own pace, can grab large batches when catching up, and can rewind to replay. The cost is that idle consumers keep polling; **long polling** (the broker holds the request open until data arrives or a timeout passes) reduces the waste.
+
+Kafka-style logs use pull because consumers in different groups run at very different speeds and replay is a core feature. Push suits systems where latency matters most and consumers are uniform.
+
+## Offsets decide the guarantee
+
+A consumer's progress is its <Term id="consumer-offset">committed offset</Term>. The moment you commit relative to doing the work decides what happens after a crash:
+
+| Commit offset… | After a crash | Guarantee |
+| --- | --- | --- |
+| Before processing | Messages read but not processed are skipped | **At-most-once**: may lose, never repeats |
+| After processing | Messages processed but not committed are re-read | **At-least-once**: never loses, may repeat |
+
+<Activity id="commit-predict" />
+
+At-least-once is the usual default because losing data is generally worse than repeating it, as long as the consumer copes with repeats. An operation is <Term id="idempotent" /> when doing it twice has the same effect as doing it once, such as "set order 42 to paid" instead of "add £10 to the balance".
+
+<Activity id="semantics-choice" />
+
+## Exactly-once, honestly
+
+<Term id="exactly-once">Exactly-once</Term> is better described as "effectively once": a message may be delivered twice, but its effect is applied once. The common building blocks:
+
+- **Deduplicate by id.** Each message carries a unique id; the consumer records processed ids (with an expiry) and skips repeats.
+- **Atomic result plus offset.** Store the consumer's offset in the same database transaction as its output. Either both commit or neither does.
+- **Idempotent producers.** The producer tags each batch with a sequence number, so the broker can drop a duplicate caused by a retry after a lost acknowledgement.
+- **Transactions across topics.** Some systems let a consumer read, write to an output topic and commit its offset as one atomic unit.
+
+Each costs latency, storage or complexity, so reserve it for flows like billing.
+
+<Activity id="exactly-once-answer" />
+
+## Scaling and failures
+
+- **More brokers:** move some partitions to new brokers. Copying their data takes time and network bandwidth, so rebalancing is done gradually.
+- **More consumers:** add consumers up to the partition count. Beyond that, add partitions, accepting that per-key ordering is disrupted during the change.
+- **Broker failure:** in-sync followers take over as leaders for the partitions it led; producers and consumers refresh metadata and reconnect.
+- **Consumer failure:** the group rebalances and another consumer resumes from the last committed offset, which is exactly why duplicates appear under at-least-once.
+- **Slow consumer:** messages pile up. Monitor **consumer lag** (latest offset minus committed offset) and alert before lag exceeds retention, or messages will be deleted before they're read.
+
+<Callout type="warning">
+A common mistake is treating the queue as infinitely elastic. Retention is finite. A consumer that's down for longer than the retention period loses data even with acks=all.
+</Callout>
+
+<Deeper title="Extras interviewers sometimes ask about">
+**Delayed or scheduled messages** (deliver in 30 minutes) don't fit a pure log well. One approach writes them to a temporary topic per delay level and has a scheduler move them to the real topic when due. **Message filtering** (a consumer only wants some messages) is usually done by consumers or by splitting topics, because brokers filtering every message would slow the fast path.
+</Deeper>

@@ -1,0 +1,41 @@
+<Callout type="scenario">
+The interviewer likes your design and starts poking at details: "What happens when you add a cache node?", "What if the worker crashes halfway?", "How do you make the IDs?" Each follow-up is short, and each one tests whether you understand a building block or just its name.
+</Callout>
+
+## Follow-ups come fast
+
+This set mimics the deep-dive part of an interview, where questions jump between topics in quick succession. Give yourself about two minutes per question. If you're unsure, reason from first principles out loud, just as you would in the room: interviewers give credit for clear reasoning even when the final answer needs a nudge.
+
+## Question 1: adding a node
+
+Spreading keys across cache nodes is often done with a hash of the key. The question is what happens when the number of nodes changes.
+
+<Activity id="rehash-moves" />
+
+Why it matters: if most keys move, most cache lookups miss at once, and the database takes the full load. That's the same stampede you saw when a cache restarts, triggered this time by a routine scaling step.
+
+## Question 2: asynchronous work, step by step
+
+Queues let an API reply quickly and leave slow work to background workers. Getting the order of steps right is what keeps work from being lost or done twice.
+
+<Activity id="upload-pipeline" />
+
+<Callout type="warning">
+**Acknowledging too early.** If a worker acknowledges the message as soon as it receives it and then crashes, the queue thinks the job is done and the video stays stuck on "processing" forever. Acknowledge after the work is saved, and make the work <Term id="idempotent">idempotent</Term> so a repeat delivery is harmless.
+</Callout>
+
+## Question 3: quick-fire facts
+
+This one mixes <Term id="load-balancer">load balancing</Term>, rate limiting, ID generation and queues. Several answers are correct. Read each statement carefully: one or two are traps that sound reasonable.
+
+<Activity id="true-statements" />
+
+<Deeper title="Where these facts show up">
+- **Least connections vs round robin.** <Term id="round-robin">Round robin</Term> is perfect for short, similar requests. Chat, live updates and streaming hold connections for minutes, so balancing by open connections avoids one server quietly filling up.
+- **Snowflake-style IDs.** Packing a timestamp, a machine number and a counter into 64 bits gives IDs that are unique without a central coordinator and roughly sorted by time, which helps database indexes. The cost: they depend on machine clocks, so a clock jumping backwards must be handled.
+- **Token bucket rates.** Interviewers like to check that you separate burst (capacity) from sustained rate (refill).
+</Deeper>
+
+## What next?
+
+If you got everything right, try explaining each answer to an imaginary interviewer in under a minute. If you missed some, that's useful information: note the topic, revisit its lesson, and come back to this set in a few days.

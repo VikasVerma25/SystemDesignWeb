@@ -1,0 +1,56 @@
+<Callout type="scenario">
+The interviewer says: "Hash mod N moves too much data. Show me something better." You draw a circle on the whiteboard.
+</Callout>
+
+## The hash ring
+
+Take the full range of hash values, say 0 to 2³² − 1, and bend it into a circle so the largest value wraps round to 0. This is the <Term id="hash-ring">hash ring</Term>.
+
+1. **Place the servers.** Hash each server's name (or IP address) to get a position on the ring.
+2. **Place the keys.** Hash each key with the same function to get its position.
+3. **Assign.** Each key belongs to the **first server you meet going clockwise** from the key.
+
+<Callout type="analogy">
+Bus stops on a circular route. Wherever you're standing, you walk clockwise to the next stop. Adding a new stop only changes things for the people standing just before it.
+</Callout>
+
+In code there's no actual circle: keep the server positions in a sorted list and binary-search for the first position greater than or equal to the key's hash, wrapping to the start if you fall off the end.
+
+## Adding and removing servers
+
+- **Add server S4** between S1 and S2 on the ring. Only the keys between S1 and S4 change hands: they used to walk on to S2 and now stop at S4. Every other key stays put.
+- **Remove S2.** Only S2's keys move, to the next server clockwise. Nothing else changes.
+
+So each change moves about **1/N** of the keys, which is the minimum needed.
+
+<Activity id="keys-moved" />
+
+## The problem with one point per server
+
+With only a few random positions on a circle, the gaps between them are very uneven. One server might own 40% of the ring and another 5%. And when a server fails, *all* its keys land on its one clockwise neighbour, possibly doubling that server's load.
+
+## Virtual nodes
+
+The fix is to give each physical server many positions on the ring, called <Term id="virtual-node">virtual nodes</Term>: hash `S1#1`, `S1#2`, … `S1#200` instead of just `S1`. Now each server owns many small arcs scattered round the ring.
+
+- **Even load.** Many small arcs average out, so each server's share is close to 1/N. More virtual nodes give a more even spread, at the cost of a bigger position table to store and search.
+- **Graceful failure.** A failed server's arcs are spread round the ring, so its keys are taken over by many different servers, not just one.
+- **Different-sized machines.** Give a server with twice the capacity twice as many virtual nodes.
+
+<Activity id="lookup-steps" />
+
+<Activity id="vnode-benefits" />
+
+<Callout type="warning">
+Consistent hashing balances **keys**, not **traffic**. If one key is wildly popular (a celebrity's profile), it still lives on one server. Handle hot keys separately, with caching or by splitting the key.
+</Callout>
+
+## Where it's used
+
+- **Dynamo-style key-value stores** (Amazon Dynamo, Cassandra) partition data with a ring. A key is also copied to the next few distinct servers clockwise, which gives replication for free.
+- **Distributed caches**, where client libraries for memcached-style clusters pick a server with consistent hashing so adding a cache node doesn't empty the cache.
+- **CDNs and load balancers**, which use it to send requests for the same object or user to the same server, keeping its cache warm, while tolerating servers joining and leaving.
+
+<Deeper title="Replication on the ring">
+To keep N copies of a key, walk clockwise from the key and pick the first N **distinct physical** servers, skipping virtual nodes that belong to a server you've already picked. Otherwise two "replicas" could end up on the same machine. Stores that span data centres also skip servers until the replicas sit in different racks or sites.
+</Deeper>

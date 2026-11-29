@@ -1,0 +1,71 @@
+<Callout type="scenario">
+"Design a system like Datadog or Prometheus that monitors our 10,000 servers and wakes someone up when something breaks." It sounds like a dashboard. It's really a firehose of tiny writes, and the interesting part is surviving it.
+</Callout>
+
+## Scope it first
+
+Monitoring covers three kinds of data: **metrics** (numbers over time, like CPU or error rate), **logs** (text events) and **traces** (the path of one request through services). This design is about **metrics**. Say so explicitly, because logs and traces have very different storage needs.
+
+Reasonable requirements:
+
+- **Functional:** collect metrics from servers, databases and services; store them; let people query and graph them; alert when rules are broken.
+- **Non-functional:** handle a very high, steady write rate; serve recent data quickly for dashboards; keep data for a long time (say a year) affordably; and stay up when the systems it watches are failing, because that's when it's needed most.
+
+Two things are notably *relaxed*: individual data points don't need strong durability (losing one sample out of millions barely changes a graph), and reads are far rarer than writes.
+
+## The data model
+
+Every measurement is a **data point** with four parts:
+
+| Part | Example | Purpose |
+| --- | --- | --- |
+| Name | `cpu_load` | What's being measured |
+| Labels | `host=web-7, region=eu-west` | Which instance it came from |
+| Timestamp | 10:15:20 | When |
+| Value | 0.73 | How much |
+
+A **time series** is the sequence of values for one name plus one exact set of labels. `cpu_load` for `web-7` and `cpu_load` for `web-8` are two separate series. Labels let you slice later: "average CPU across all hosts in eu-west".
+
+<Activity id="labels-match" />
+
+## How much data?
+
+Monitoring is write-heavy in a way few other systems are. Work through the numbers:
+
+<Activity id="points-estimate" />
+
+Half a million writes a second, all day, every day. Reads, by contrast, are a few hundred dashboard refreshes and alert queries, and they mostly ask for **recent** data over a **time range**. That access pattern drives the storage choices in the next unit.
+
+## Collecting the data: pull or push?
+
+**Pull:** a collector keeps a list of targets (from service discovery) and visits each one's metrics endpoint on a schedule, say every 15 seconds. Prometheus works this way.
+
+- Easy to tell if a target is down: the scrape fails.
+- The collector controls the pace, so a buggy service can't flood it.
+- Needs network access to every target, and struggles with jobs that exist for only a few seconds.
+
+**Push:** each server runs an agent that sends metrics to a collection endpoint. Many hosted services and StatsD-style systems work this way.
+
+- Works through firewalls and for short-lived jobs.
+- The agent can pre-aggregate before sending, reducing traffic.
+- A misconfigured client can overload collectors, and "no data" is ambiguous: is the server down or just quiet?
+
+<Activity id="pull-push" />
+
+<Callout type="tip">
+Neither model is universally better. A strong answer picks one for the stated environment ("long-lived servers in our own data centre, so pull with service discovery") and mentions a push path for batch jobs.
+</Callout>
+
+## The ingestion pipeline
+
+Collectors don't write straight into storage. A common shape is:
+
+1. **Collectors** (pull or push) receive data points.
+2. They write them into a **message queue**, partitioned by series or metric name.
+3. **Consumers** read from the queue, optionally aggregate, and write to the time-series database.
+
+The queue decouples collection from storage. If the database is slow or being upgraded, data waits in the queue rather than being dropped, and you can add consumers to catch up.
+
+<Deeper title="Where can aggregation happen?">
+You can aggregate in three places. **On the agent:** cheapest on the network, but you lose raw detail before it's stored. **In the pipeline** (a stream processor between queue and database): reduces write volume, but late-arriving points complicate it. **At query time:** keeps every raw point and is most flexible, but queries get slower and storage larger. Many systems combine them, for example counting on the agent and rolling up older data in the database.
+</Deeper>

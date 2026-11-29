@@ -1,0 +1,54 @@
+<Callout type="scenario">
+A photo app uploads 10,000 images a second. Each image is a few megabytes of bytes, plus a tiny record: its name, owner, size and where it lives. Those two things behave very differently, so a good design stores them in different places.
+</Callout>
+
+## The core idea: split metadata from data
+
+Think of a library. The **catalogue** is small, searched constantly and must be accurate. The **shelves** are enormous, and books on them rarely move. You'd never store the catalogue by scribbling on the books.
+
+An object store works the same way:
+
+- The **metadata service** records, for each object: bucket, key, version, size, owner, permissions and the **object id** that says where the bytes are. It's small per object and queried on every request, so it lives in a database that is <Term id="sharding">sharded</Term> across machines.
+- The **data service** stores the raw bytes on many **storage nodes**. It knows nothing about bucket names or users. You give it bytes, it gives you back an object id; you give it the id, it gives you the bytes.
+
+In front sits a stateless **API service** that authenticates requests, checks permissions and coordinates the two.
+
+## Walking through an upload
+
+<Activity id="upload-order" />
+
+The ordering matters. If metadata were written first and the data write then failed, the bucket would list an object whose bytes don't exist. Writing metadata **last** means a failure leaves, at worst, orphaned bytes that nobody points to, which a background clean-up job can delete later.
+
+A download is the reverse: look up bucket and key in the metadata service to get the object id, then fetch the bytes from the data service and stream them back.
+
+## Inside the data service
+
+The data service has three parts:
+
+1. A **placement service** decides which storage nodes hold each object. It keeps a map of the cluster (data centres, racks, nodes) and spreads copies across **failure domains**, so one rack losing power doesn't take out every copy. It also tracks node health using regular heartbeats.
+2. **Storage nodes** hold the bytes on their disks.
+3. A **lookup layer** maps object id to node, file and position.
+
+A typical write goes to a primary node, which forwards the bytes to the other nodes and replies once enough of them confirm. Waiting for all copies is safest but slowest; waiting for fewer is faster but riskier. That's a consistency and latency <Term id="trade-off" />.
+
+<Activity id="small-files-flaw" />
+
+## Packing objects into big files
+
+Rather than one disk file per object, storage nodes **append** incoming objects to a large open file. When it reaches a size limit (say, a few gigabytes), it's closed as read-only and a new one is opened. A small local table maps each object id to `(file name, offset, size)`. Reads then become: find the file, jump to the offset, read that many bytes.
+
+Appending is fast because disks handle sequential writes well, and closed files never change, which makes copying and checking them simple.
+
+<Callout type="tip">
+To catch silent disk corruption, store a **checksum** (a short fingerprint such as a hash) with each object and each file. On read, recompute it; if it doesn't match, fetch a healthy copy instead and repair the bad one.
+</Callout>
+
+## Scaling the metadata
+
+With billions of objects, one database can't hold all the metadata. The two common queries are "get this bucket and key" and "list keys with this prefix", and they pull in different directions.
+
+<Activity id="metadata-shard" />
+
+<Deeper title="Listing with sharded metadata">
+If keys are hashed across shards, a prefix listing must ask every shard, then merge and sort the results. To page through large listings, the service returns a **continuation token** (the last key seen), and each shard resumes after it. This is slower than a lookup, but listing is far rarer than reading objects, and the trade-off keeps lookups simple and load evenly spread. Range-based sharding by key makes listing cheap, at the risk of hot shards when many keys share a prefix.
+</Deeper>

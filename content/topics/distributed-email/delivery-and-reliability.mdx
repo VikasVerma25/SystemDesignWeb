@@ -1,0 +1,59 @@
+<Callout type="scenario">
+Two complaints arrive in the same week. "My inbox only updates when I refresh." And from a business customer: "All our invoices are going to our clients' spam folders." Both are part of designing email.
+</Callout>
+
+## New mail in real time
+
+When mail arrives, the user's open web app and phone should show it within a second or two. Options:
+
+- **Polling:** the client asks "anything new?" every few seconds. Simple, but at hundreds of millions of online users, almost every request is wasted.
+- **Long polling:** the server holds each request open until there's news. Better, but connections constantly reopen.
+- **Persistent connections:** a WebSocket keeps one two-way connection open per client, so the server can push events whenever something changes.
+
+<Activity id="realtime-mcq" />
+
+How it fits together: online clients connect to a fleet of **real-time servers**. A shared registry records which real-time server holds each user's connections. When a worker stores new mail, it publishes an event; the matching real-time server pushes it to that user's clients, which then fetch the message through the normal API. Offline mobile devices get a platform push notification instead.
+
+Failure case: a real-time server dies and its connections drop. Clients reconnect (with random backoff, so they don't all reconnect at once) to another server and **resync** by asking "what changed since my last sync point?". The push is a speed-up; the API remains the source of truth.
+
+## Deliverability: not ending up in spam
+
+Sending mail is easy. Getting other providers to put it in the inbox is not, because spammers have abused email for decades. Receivers check <Term id="email-authentication">SPF, DKIM and DMARC</Term> and the sender's reputation.
+
+<Activity id="auth-match" />
+
+Practical measures for an email provider:
+
+- Publish SPF, DKIM and DMARC records for your domains, and sign all outgoing mail.
+- **Warm up** new sending IP addresses gradually, since receivers distrust sudden volume from unknown IPs.
+- Separate IP pools for different traffic (for example personal mail versus bulk mail) so one bad sender doesn't damage everyone's reputation.
+- Process bounces and spam complaints quickly, and stop compromised accounts sending.
+
+## Spam and virus checks on incoming mail
+
+Incoming mail goes through layers, cheapest first:
+
+1. **Connection checks:** block known-bad IP addresses and senders exceeding rate limits.
+2. **Authentication checks:** does the message pass SPF, DKIM and DMARC for the domain it claims?
+3. **Content checks:** spam classifiers (often machine-learning models using signals from millions of users' "report spam" clicks) and virus scanning of attachments.
+4. **Verdict:** deliver to inbox, deliver to spam, quarantine, or reject.
+
+These run in workers off the incoming queue, so a slow virus scan doesn't block accepting mail. The trade-off is a few seconds' delay before mail appears.
+
+## Consistency or availability, per feature
+
+No single setting fits the whole product. Decide feature by feature:
+
+<Activity id="consistency-answer" />
+
+<Term id="replication">Replication</Term> underpins the durability promise: each message is written to several machines (and usually another region) before it's acknowledged. During a network partition, a reasonable choice is to keep accepting incoming mail into durable queues (availability) while making a user's mailbox briefly read-only rather than risk conflicting edits (consistency for the owner's view).
+
+## Other failure cases
+
+- **Storage partition unavailable:** affected users can't read mail for a while, but incoming mail waits safely in queues and is written once storage returns.
+- **Outbound destination down:** retry with backoff for days, then bounce to the sender.
+- **Spam filter outage:** choose deliberately. Delivering unfiltered mail exposes users to spam and malware; holding mail delays everything. Many providers hold briefly, then fall back to a simpler filter.
+
+<Deeper title="Security and privacy at a glance">
+Mail is sensitive. Encrypt connections between servers (STARTTLS) and to clients (HTTPS), encrypt data at rest, and make sure attachment links are short-lived and tied to the requesting user. End-to-end encryption, where even the provider can't read mail, is possible but breaks server-side search and spam filtering, a real product trade-off worth mentioning.
+</Deeper>

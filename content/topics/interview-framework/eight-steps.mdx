@@ -1,0 +1,52 @@
+<Callout type="scenario">
+The interviewer says "Design a ride-sharing app" and leans back. 45 minutes on the clock. Some candidates spend 25 of them on requirements; others draw a database schema in the first minute. A simple time plan, and knowing what each step should **produce**, stops both.
+</Callout>
+
+## From four steps to eight
+
+The *What is system design?* topic gave you the four-step shape: scope, high-level design, deep dive, wrap-up. This course's Interview Practice splits that into eight smaller steps, so each has a clear output you can practise. Here's a suggested budget for a 45-minute interview:
+
+| Step | Minutes | What you should have at the end |
+| --- | --- | --- |
+| 1. Clarify requirements | 5 | A short list of core features, explicit non-goals, and the key quality targets |
+| 2. Estimate scale | 5 | Peak QPS, storage and any number that changes the design |
+| 3. API and data model | 5 | The main endpoints and the core entities with their key fields |
+| 4. High-level design | 8 | A box diagram that satisfies every core feature |
+| 5. Walk through the flows | 5 | Each core request traced through the diagram |
+| 6. Deep dive | 10 | One or two hard parts designed properly, with alternatives compared |
+| 7. Bottlenecks and trade-offs | 5 | Failure points, scaling limits and what you'd change at 10× |
+| 8. Summarise | 2 | A 30-second recap of the design and its main trade-offs |
+
+That adds up to 45. Treat the numbers as a guide, not a script: if the interviewer wants to skip estimation, skip it. The real rule is **leave at least a third of the time for the deep dive and trade-offs**, because that's where most of the signal is.
+
+<Activity id="steps-order" />
+
+## What each step is for
+
+**1. Clarify requirements.** Turn a vague prompt into a scoped problem. Ask about the most important features, who the users are, how many there are, and quality targets such as latency and availability. Write <Term id="functional-requirement">functional</Term> and <Term id="non-functional-requirement">non-functional requirements</Term> on the board, and say what's out of scope ("I'll leave payments out unless you'd like them in").
+
+**2. Estimate scale.** Do quick <Term id="back-of-the-envelope">back-of-the-envelope</Term> maths, then state the conclusion: "Peak is about 30,000 reads a second, so we'll need caching; storage is a few TB, so one database is fine for now."
+
+**3. API and data model.** Name the main endpoints (method, path, key inputs and outputs) and the core tables or objects. This forces precision: "post a ride request" becomes `POST /rides` with a pickup, a destination and a rider id.
+
+**4. High-level design.** Draw the minimum set of boxes that delivers every core feature: clients, load balancer, services, data stores. Start simple; add a cache or queue only when a requirement or number calls for it. Then check in: "Does this direction make sense before I go deeper?"
+
+**5. Walk through the flows.** Trace each core use case through the diagram, step by step. This is where missing pieces show up: "Wait, how does the driver's phone learn about the new ride?"
+
+**6. Deep dive.** Pick the one or two hardest parts for *this* problem (often the interviewer will steer you) and design them properly: data structures, algorithms, consistency, at least two alternatives and why you'd choose one.
+
+**7. Bottlenecks and trade-offs.** Ask "what breaks first?" Look for single points of failure, hot spots, and what happens when each component fails. Say what you'd change at 10× scale.
+
+**8. Summarise.** Recap the design in a few sentences, the main trade-offs you made, and what you'd do with more time.
+
+<Activity id="step-output-match" />
+
+## Watching the clock
+
+Glance at the time at the end of each step. If you're behind, say so and compress: "I'm conscious of time, so I'll keep the API brief and move to the design." Interviewers appreciate someone who manages time out loud far more than someone who runs out of it.
+
+<Activity id="behind-schedule" />
+
+<Deeper title="Adapting to 60 minutes or a different interviewer">
+For a 60-minute slot, give most of the extra time to the deep dive and bottlenecks, not to requirements. Some interviewers drive hard and jump straight to a topic they care about; follow them, and fill in skipped steps only if they matter. Others say almost nothing; then it's on you to move through the steps and check in at each transition. Either way, the eight outputs are a checklist, not a ritual.
+</Deeper>

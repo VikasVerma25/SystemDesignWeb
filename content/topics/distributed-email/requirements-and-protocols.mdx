@@ -1,0 +1,54 @@
+<Callout type="scenario">
+"Design Gmail." A billion users, decades-old protocols, spam, attachments, search, and an inbox that updates the instant mail arrives. The trick is to scope it quickly and find the parts that are genuinely hard.
+</Callout>
+
+## Requirements
+
+Agree a scope first:
+
+- **Functional:** send and receive email; read mail in folders or labels with threads; search mail; attachments; mark read or unread; spam and virus filtering.
+- **Non-functional:** never lose an email once accepted; high availability; a new email appears within seconds; storage that grows to many petabytes affordably; protection against abuse.
+
+Email has an unusual mix. Each individual message is small and written once, but there are tens of billions per day and they're kept for years. Reads are almost always "show me *my* mail".
+
+## How much data?
+
+<Activity id="storage-estimate" />
+
+Write traffic is large but manageable: if each user sends about 10 emails a day, that's 10 billion sends a day, or about 116,000 per second on average (10,000,000,000 ÷ 86,400). Storage is the real monster, which shapes everything that follows.
+
+## Email protocols in two minutes
+
+Email predates the web, and a handful of protocols glue the whole internet's mail together:
+
+- <Term id="smtp" /> **sends** mail: from a client to its mail server, and from one provider's server to another's.
+- <Term id="imap">IMAP</Term> and POP let desktop clients **read** mail. IMAP keeps mail on the server and syncs state (read, folders) across devices; POP usually downloads to one device.
+- Web and mobile apps from a provider usually skip IMAP and call the provider's own **HTTP API**, which can offer features like threads, labels and push updates.
+
+How does one server find another? Each domain publishes **MX records** in <Term id="dns" />, saying which servers accept mail for it. To email `bob@example.org`, your server looks up the MX record for `example.org` and connects there.
+
+<Activity id="protocol-match" />
+
+## From one server to a distributed design
+
+A traditional mail server stored each user's mail as files in a directory on one machine. That breaks at scale: one machine can't hold the data, files make search and sync slow, and a disk failure loses mail.
+
+A distributed design splits the roles:
+
+1. **Web servers** handle the app's HTTP API: sending, listing folders, reading, searching.
+2. **Real-time servers** hold persistent connections to online clients and push new-mail events.
+3. **SMTP inbound servers** accept mail from other providers; **SMTP outbound workers** deliver our users' mail to the internet.
+4. **Queues** sit between accepting and processing, for both directions, so spikes and slow downstream steps don't lose mail.
+5. **Storage:** a metadata database, object storage for attachments, a search index, and a cache for recent mail.
+
+<Activity id="send-steps" />
+
+The incoming direction mirrors this: an SMTP server accepts mail from another provider, applies quick checks (is the recipient real, is the sender abusive), writes the message to an incoming queue, and only then replies "accepted". Workers take messages off the queue, run spam and virus checks, store them, update the search index and notify the recipient's devices.
+
+<Callout type="warning">
+The moment you reply "250 OK" to another mail server, the email is your responsibility. The sender will delete its copy. Only acknowledge after the message is durably stored, for example in a replicated queue.
+</Callout>
+
+<Deeper title="What happens when delivery fails?">
+If Bob's provider is down or rejects the connection temporarily, the outbound worker retries with backoff for hours or days, and eventually sends Alice a "bounce" message. Permanent errors (no such user) bounce immediately. Providers also limit how fast they accept mail from any one sender, so outbound workers must throttle per destination domain.
+</Deeper>

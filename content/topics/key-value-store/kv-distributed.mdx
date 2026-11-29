@@ -1,0 +1,65 @@
+<Callout type="scenario">
+You've told the interviewer one server won't do. Now: "Walk me through the distributed version. Which node gets my write? What if that node is down?"
+</Callout>
+
+## Partitioning: which node holds a key?
+
+Use <Term id="consistent-hashing" />. Hash every node (as many virtual nodes) onto a ring, hash the key, and walk clockwise to the first node. This gives:
+
+- **Even spread** of keys, thanks to virtual nodes.
+- **Cheap scaling**: adding a node moves only about 1/N of keys.
+- **Heterogeneous hardware**: bigger machines get more virtual nodes.
+
+## Replication: copies on the ring
+
+To keep N copies (commonly N = 3), keep walking clockwise from the key's position and store it on the first N nodes. The ring then tells every node, without asking anyone, exactly where a key's replicas live.
+
+<Activity id="replica-placement" />
+
+For extra safety, choose replicas in different racks or even different data centres, so one power failure or network cut doesn't take out every copy.
+
+## Who handles a request?
+
+Any node can act as the **coordinator** for a request. The client (or a load balancer) sends `put` or `get` to some node; the coordinator works out the replicas from the ring, forwards the request to them, and waits for enough replies. There's no special master node to fail.
+
+## Consistency: tune it with quorums
+
+The coordinator uses <Term id="quorum">quorum</Term> settings:
+
+- A **write** succeeds once W replicas confirm it.
+- A **read** collects answers from R replicas and returns the newest.
+- `W + R > N` makes every read overlap the latest successful write; smaller W and R are faster but may return stale data.
+
+<Activity id="read-heavy-quorum" />
+
+Since the requirements stressed availability, a common interview choice is N = 3, W = 2, R = 2: one replica can be slow or down for both reads and writes, and reads still overlap the latest write.
+
+## Conflicts: when replicas disagree
+
+In an availability-first store, two clients can write the same key on different replicas during a partition. The store keeps a <Term id="version-vector">version vector</Term> with each value. On read, if one version clearly follows the other, the older one is dropped. If they were concurrent, the store returns both and lets the client merge (for example, combining two shopping carts) and write back the result. A simpler alternative is last-write-wins, which accepts that one of the concurrent writes is lost.
+
+## Failures: a tool for each case
+
+| Situation | Technique | Idea |
+| --- | --- | --- |
+| Is node X alive? | Gossip | Nodes share heartbeat counters with random peers |
+| Node down for minutes | Sloppy quorum + <Term id="hinted-handoff">hinted handoff</Term> | A healthy stand-in keeps the write and hands it back later |
+| Replicas drifted apart | Anti-entropy with Merkle trees | Compare hash trees, copy only differing ranges |
+| Whole data centre down | Cross-site replication | Replicas in other sites keep serving |
+
+<Activity id="kv-component-match" />
+
+## Putting it together
+
+A `put` request flows like this:
+
+1. The client sends `put(k, v)` to any node, which becomes the coordinator.
+2. The coordinator hashes `k` and finds its N replicas on the ring, skipping down nodes (gossip tells it which).
+3. It sends the write, with an updated version vector, to the replicas.
+4. When W of them confirm, it tells the client "success". Missing replicas catch up through hinted handoff or anti-entropy.
+
+A `get` is the same shape with R replies; if they disagree, the coordinator returns the newest (or all concurrent versions) and can write the newest back to stale replicas, which is called **read repair**.
+
+<Callout type="warning">
+Don't present this as the only valid design. A CP key-value store (built on a consensus protocol like Raft, as in etcd) gives strong consistency instead, but refuses writes when it can't reach a majority. The right choice depends on the requirements you agreed in step 1.
+</Callout>

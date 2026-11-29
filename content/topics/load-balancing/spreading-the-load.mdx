@@ -1,0 +1,55 @@
+<Callout type="scenario">
+Your app runs on one server and it's at 95% CPU every evening. You add a second, identical server. Now you have a new problem: users only know one address. Who decides which server each request goes to, and what happens when one of them dies?
+</Callout>
+
+## The idea
+
+A <Term id="load-balancer">load balancer</Term> is a component that sits in front of a group of servers (often called a **pool**) and passes each incoming request to one of them. Clients only ever talk to the load balancer's address. They don't know or care how many servers are behind it.
+
+That simple step gives you three things:
+
+1. **More capacity.** Four servers can handle roughly four times the traffic of one, as long as the work is spread fairly.
+2. **Failure tolerance.** If one server crashes, the load balancer stops sending it traffic and the others carry on.
+3. **Freedom to change the pool.** You can add servers at peak, remove them at night, or replace them one at a time during a deploy, without clients noticing.
+
+<Callout type="analogy">
+A load balancer is like the host at a busy restaurant. Diners don't pick a waiter; the host seats each party with whoever has room, and quietly stops seating people in a section whose waiter has gone home sick.
+</Callout>
+
+## Health checks: knowing who's alive
+
+The load balancer can only route around a broken server if it knows the server is broken. It finds out with a <Term id="health-check">health check</Term>: every few seconds it sends a small probe (for example `GET /health`) to each server.
+
+- If a server fails several checks in a row, it's marked **unhealthy** and removed from rotation.
+- When it passes several checks in a row again, it's added back.
+
+Requiring a few failures (not just one) avoids flapping servers in and out over a single slow response. The cost is that detection isn't instant.
+
+A good health endpoint checks that the server can actually do its job, not just that the process is running. But be careful: if `/health` also fails whenever a shared database is slow, *every* server can fail at once and the load balancer removes them all.
+
+<Activity id="detection-window" />
+
+## Choosing a server: the algorithms
+
+Once the load balancer knows which servers are healthy, it needs a rule for picking one.
+
+| Algorithm | How it picks | Good when | Weak when |
+| --- | --- | --- | --- |
+| <Term id="round-robin">Round robin</Term> | The next server in turn | Servers are identical and requests cost about the same | Some requests are much heavier than others |
+| Weighted round robin | In turn, but bigger servers get more turns | Servers have different sizes | Weights need updating when hardware changes |
+| <Term id="least-connections">Least connections</Term> | The server with the fewest open connections | Request durations vary a lot (uploads, long queries) | Needs live connection counts; slightly more work |
+| Hash-based | A hash of something stable (client IP, user id) picks the server | The same client should reach the same server, e.g. for a local cache | Adding or removing a server reshuffles many clients; uneven keys create hot servers |
+
+Round robin is the usual default. None of these is "best": each assumes something about your servers and traffic.
+
+<Activity id="algorithm-match" />
+
+<Deeper title="Why simple hashing reshuffles everyone">
+With hash-based routing, a common rule is `server = hash(userId) mod N`, where N is the number of servers. If N changes from 4 to 5, the result of `mod N` changes for most users, so most of them land on a different server and lose whatever that server had cached for them. Consistent hashing, covered in a later topic, is designed so that only a small share of keys move when servers come and go.
+</Deeper>
+
+## Weights in practice
+
+Weighted round robin is useful during migrations. Suppose you run two old servers that each handle 1,000 requests per second and add one new server that handles 2,000. Plain round robin gives each a third of the traffic, which overloads the old ones first. Weights of 1, 1 and 2 send half the traffic to the new machine, matching each server's share to its capacity.
+
+<Activity id="weighted-pick" />

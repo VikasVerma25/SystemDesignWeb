@@ -1,0 +1,76 @@
+<Callout type="scenario">
+It's the last double room for New Year's Eve. Two guests in different cities press "Book" within the same millisecond. Your design has to decide, reliably, which one gets it.
+</Callout>
+
+## The race
+
+Booking looks like three steps: read the inventory row, check there's room, write the new reserved count. Run two of those at once:
+
+<Activity id="last-room" />
+
+This is a <Term id="race-condition">race condition</Term>: the outcome depends on timing. There are three standard ways to stop it, plus one simple trick.
+
+## Option 1: pessimistic locking
+
+<Term id="pessimistic-locking">Pessimistic locking</Term> assumes conflicts will happen and prevents them up front. Inside a transaction, read the inventory rows with a lock:
+
+```
+BEGIN;
+SELECT total_inventory, total_reserved FROM room_type_inventory
+  WHERE hotel_id = 7 AND room_type_id = 3 AND date IN ('2026-05-12', '2026-05-13')
+  FOR UPDATE;
+-- check every night has room, then update and insert the reservation
+COMMIT;
+```
+
+The second guest's transaction waits at the `SELECT` until the first commits, then reads the updated count and sees the hotel is full.
+
+- **Good:** simple to reason about; works well when many people want the same rows.
+- **Watch out:** waiting adds latency; long transactions block others; two transactions locking rows in different orders can **deadlock** (lock rows in a consistent order, such as by date, to avoid it).
+
+## Option 2: optimistic locking
+
+<Term id="optimistic-locking">Optimistic locking</Term> assumes conflicts are rare. Add a `version` column. Read the row and its version, then update only if the version hasn't changed:
+
+```
+UPDATE room_type_inventory
+  SET total_reserved = total_reserved + 1, version = version + 1
+  WHERE hotel_id = 7 AND room_type_id = 3 AND date = '2026-05-12' AND version = 41;
+```
+
+If another booking got in first, the version is now 42, zero rows update, and the application retries (re-reading and re-checking) or reports "sold out".
+
+- **Good:** no waiting; very cheap when conflicts are rare, which is normal for hotels.
+- **Watch out:** under heavy contention, most attempts fail and retry, wasting work and frustrating users.
+
+## Option 3: database constraints
+
+Put the rule in the schema: a check constraint that `total_reserved` must not exceed `total_inventory`. Any update that would oversell is rejected by the database, however the application code is written.
+
+- **Good:** very little code, and it protects against bugs elsewhere.
+- **Watch out:** not every database supports check constraints the same way; the rule lives in the schema, so changing it (for overbooking) means a migration.
+
+<Callout type="tip">
+A neat combination is a single conditional update: `SET total_reserved = total_reserved + 1 WHERE ... AND total_reserved + 1 <= total_inventory`. The check and the write happen in one atomic statement. If zero rows change, there was no room.
+</Callout>
+
+<Activity id="locking-match" />
+
+None of these is "the" answer. For normal hotel traffic, optimistic locking or a conditional update plus a constraint is a good default. For a flash sale where thousands want the same rows, pessimistic locking or a queue in front works better.
+
+## The other double booking: retries
+
+Locking prevents two *different* guests overselling. It does nothing about the *same* guest submitting twice.
+
+<Activity id="double-click-flaw" />
+
+The fix is an **idempotency key**. The client generates a unique id for each booking attempt (the `reservationId` from the API) and sends the same id on every retry. The reservation table has a unique constraint on it:
+
+1. First request: insert succeeds, inventory is updated, the reservation is returned.
+2. Retry with the same id: the insert hits the unique constraint, so the server looks up the existing reservation and returns it, with no second inventory change.
+
+This makes booking <Term id="idempotent" />: doing it twice has the same effect as doing it once. The id must be created **before** the first attempt, for example when the booking page loads, not on each click.
+
+<Deeper title="Holding a room while the guest pays">
+Many systems split booking into two steps: a **hold** (reserved count goes up, reservation status "pending", expires in 10 minutes) and a **confirm** after payment. A background job releases expired holds. This keeps rooms from being sold while someone types in card details, but it means some inventory is temporarily unavailable, and the expiry job becomes something that must not fail silently.
+</Deeper>

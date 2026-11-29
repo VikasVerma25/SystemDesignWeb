@@ -1,0 +1,65 @@
+<Callout type="scenario">
+The interviewer adds: "Our company splits everything into microservices: reservations, inventory, payments, loyalty. Each has its own database. Now how do you avoid double booking, or charging for a room you couldn't give them?"
+</Callout>
+
+## First, question the split
+
+All the concurrency tricks in the last unit relied on one thing: the inventory rows and the reservation row live in the **same database**, so one local transaction covers both. Split them into separate services with separate databases and that guarantee disappears.
+
+A reasonable position in an interview: keep reservation and inventory in one service and one database, because they change together and must be consistent. Split out things that genuinely change independently, such as hotel content, search and user profiles. This isn't anti-microservices; it's drawing service boundaries around data that needs to be transactional.
+
+But payments almost always live elsewhere (often at an external provider), so you still need a way to coordinate.
+
+## Two-phase commit
+
+<Term id="two-phase-commit">Two-phase commit</Term> (2PC) uses a coordinator:
+
+1. **Prepare:** the coordinator asks every participant "can you commit?". Each does the work, locks what it needs and votes yes or no.
+2. **Commit or abort:** if all vote yes, the coordinator tells everyone to commit; if any vote no, everyone aborts.
+
+It gives real atomicity, but every participant must support the protocol, locks are held between the phases, and if the coordinator crashes after "prepare", participants can be stuck holding locks until it recovers. It also can't include an external card provider.
+
+## Sagas
+
+A <Term id="saga" /> breaks the operation into **local** transactions, each with a **compensating action** that undoes it:
+
+| Step | Local transaction | Compensation if a later step fails |
+| --- | --- | --- |
+| 1 | Hold the room (reserved + 1, status pending) | Release the room (reserved − 1, status cancelled) |
+| 2 | Charge the card | Refund the charge |
+| 3 | Add loyalty points | Remove the points |
+
+If the charge fails, step 1's compensation releases the room. Steps can be driven by a central **orchestrator** that calls each service in turn, or by **choreography**, where each service reacts to events from the previous one.
+
+<Activity id="saga-or-2pc" />
+
+The price is that a saga is only **eventually consistent**: for a short time, a room can be held while payment is still pending. Compensations must themselves be retried until they succeed and must be idempotent, because they can run more than once.
+
+<Callout type="warning">
+A compensation isn't always a perfect undo. A refund doesn't erase the original charge from the guest's statement, and an email already sent can't be unsent. Design the order of steps so the hardest-to-undo step (charging the card) happens as late as possible.
+</Callout>
+
+## Caching inventory carefully
+
+Search pages hit availability constantly, so caching it is tempting. The rule: cache for **display**, never for the **decision**.
+
+<Activity id="cache-flaw" />
+
+A practical pattern: search reads cached or replica availability that may be slightly behind; the booking path checks and updates inventory in the database transaction; after a successful booking, the service updates or invalidates the cache entry. A guest may occasionally see "available" and then learn it just sold out. That's an acceptable trade for fast search.
+
+## Overbooking
+
+Hotels deliberately sell a few more rooms than exist, because some guests cancel or don't show up. That's a business policy, and the system should make it a setting, not a hack.
+
+<Activity id="overbooking-answer" />
+
+## Scaling and failure
+
+- **Database load:** a few writes per second fits one primary. If it ever didn't, shard by hotel id: every booking touches one hotel, so transactions stay on one shard.
+- **Database failover:** use a primary with synchronous or semi-synchronous replicas, so a promoted replica has every committed reservation.
+- **Expired holds:** if the job that releases unpaid holds stops, inventory quietly disappears. Monitor how many holds are older than their expiry.
+- **Reconciliation:** a periodic job checks that each inventory row's reserved count matches the active reservations, catching any bug that slipped past.
+
+<Deeper title="Why sharding by hotel works so well here">
+Almost every query and transaction is scoped to a single hotel: availability, booking, cancellation. Sharding by hotel id keeps those operations on one shard with ordinary local transactions. The cost is cross-hotel queries ("all reservations for this guest"), which you'd serve from a separate read model or a guest-keyed index, updated asynchronously.
+</Deeper>

@@ -1,0 +1,51 @@
+<Callout type="scenario">
+The interviewer asks, "Why a NoSQL database here?" You answer, "Because it scales." They nod and write something down. A stronger answer names what you gave up, and when you'd have chosen differently.
+</Callout>
+
+## One sentence for every trade-off
+
+A <Term id="trade-off">trade-off</Term> is a choice where gaining one property costs you some of another. In an interview, say each one the same way:
+
+> **Option A gives X at the cost of Y. Choose A when Z.**
+
+The "when Z" part is what scores. It shows your choice comes from the requirements, not habit. Below is a revision tour of the trade-offs that turn up in nearly every design. Read each one, then try saying it out loud in your own words.
+
+## Data and storage
+
+**SQL vs NoSQL.** A <Term id="relational-database">relational database</Term> gives you transactions, joins and a fixed schema that protects data quality, at the cost of harder horizontal scaling. A <Term id="nosql">NoSQL</Term> store gives flexible schemas and simple scaling across many machines, at the cost of weaker transactions and no joins. Choose SQL when correctness and relationships matter (orders, payments); choose NoSQL when access patterns are simple key lookups at huge scale (sessions, feeds, URL mappings).
+
+**Normalisation vs denormalisation.** <Term id="normalization">Normalisation</Term> stores each fact once, so there are no inconsistent copies, at the cost of joins on every read. <Term id="denormalization">Denormalisation</Term> copies data where it's read, so reads are fast, at the cost of keeping copies in sync. Choose normalisation for write-heavy, correctness-critical data; denormalise for read-heavy views like feeds and dashboards.
+
+**Strong vs eventual consistency.** Strong consistency means every read sees the latest write, at the cost of latency (replicas must agree) and, during a network partition, rejecting some requests. Eventual consistency answers fast and stays available, at the cost of briefly stale reads. Choose strong for balances, inventory and bookings; eventual for likes, view counts and timelines.
+
+<Deeper title="CAP in one paragraph">
+The CAP theorem says that when a network partition splits your replicas, you must choose between consistency (refuse to answer rather than risk a wrong answer) and availability (answer anyway, possibly with stale data). It only forces the choice during a partition. The rest of the time, the trade-off is between consistency and latency: waiting for replicas to agree takes longer than answering from the nearest one.
+</Deeper>
+
+<Activity id="wallet-flaw" />
+
+## Speed and freshness
+
+**Caching freshness vs speed.** A cache gives fast reads and protects the database, at the cost of serving data that may be out of date until it expires or is invalidated. A long expiry time means more hits but staler data. Choose aggressive caching for data that changes rarely or where staleness is harmless (product descriptions); keep caching short or skip it for prices at checkout.
+
+**Latency vs throughput.** <Term id="latency">Latency</Term> is how long one request takes; <Term id="throughput">throughput</Term> is how many you finish per second. Batching (writing 500 rows at once) raises throughput at the cost of each item waiting for its batch. Choose batching for analytics and log pipelines; avoid it on the path where a user is waiting.
+
+**301 vs 302 redirects.** A 301 (permanent) lets browsers cache the redirect, cutting load and latency, at the cost of losing visibility of repeat clicks. A 302 (temporary) brings every click back to you, at the cost of more traffic.
+
+<Activity id="redirect-flaw" />
+
+## Work and growth
+
+**Synchronous vs asynchronous processing.** Synchronous work (do it before replying) gives the user an immediate, definite result, at the cost of slower responses and failures spreading to the caller. Asynchronous work (put it on a queue, reply now) keeps responses fast and absorbs spikes, at the cost of eventual results and extra moving parts. Choose synchronous when the user needs the answer now (payment authorised?); asynchronous for emails, thumbnails and notifications.
+
+**Push vs pull (fan-out on write vs read).** <Term id="fan-out">Fan-out</Term> on write precomputes each follower's feed when a post is made, so reads are instant, at the cost of huge write bursts for accounts with many followers. Fan-out on read builds the feed when it's opened: cheap writes, slower reads.
+
+<Activity id="celebrity-fan-out" />
+
+**Vertical vs horizontal scaling.** <Term id="vertical-scaling">Vertical scaling</Term> (a bigger machine) is simple and needs no code changes, at the cost of a hard ceiling and a single machine that can fail. <Term id="horizontal-scaling">Horizontal scaling</Term> (more machines) has no practical ceiling and survives individual failures, at the cost of needing stateless services, a load balancer and harder data partitioning. Start vertical while it's enough; go horizontal when you need the headroom or the redundancy.
+
+**Fail open vs fail closed.** When a protective component (a rate limiter, an authorisation check) can't do its job, failing open lets traffic through, which keeps the product up but drops protection. Failing closed rejects traffic, which keeps protection but causes an outage. Fail open for low-risk reads; fail closed for anything involving security, money or abuse.
+
+<Callout type="tip">
+You don't need to pick the "right" side. Interviewers are happy with either choice if you state the cost and the condition that would flip it: "If we later needed exact click counts, I'd switch to 302."
+</Callout>

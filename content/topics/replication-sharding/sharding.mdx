@@ -1,0 +1,69 @@
+<Callout type="scenario">
+Your database now holds 12 TB and takes 50,000 writes per second. No single machine can store that much or keep up, and adding read replicas does nothing for the writes. You need to split the data itself.
+</Callout>
+
+## Partitioning and sharding
+
+**Partitioning** means splitting one big dataset into smaller pieces. When the pieces live on different machines, it's usually called <Term id="sharding">sharding</Term>, and each piece is a **shard**. Each shard holds a subset of the rows and takes only the writes for those rows, so adding shards adds write capacity and storage. This is <Term id="horizontal-scaling">horizontal scaling</Term> for data.
+
+Sharding and replication work together: each shard is normally replicated (a leader plus followers), so losing one machine loses neither data nor a slice of the service.
+
+<Callout type="analogy">
+A library too big for one building. You split the books across several buildings (sharding) and keep a photocopy of each building's collection somewhere else (replication). The trick is a rule that tells everyone which building holds which book.
+</Callout>
+
+## The rule: shard key and strategy
+
+The <Term id="shard-key">shard key</Term> is the field used to place each row, such as `user_id`. The strategy turns a key into a shard:
+
+| Strategy | How it works | Good at | Watch out for |
+| --- | --- | --- | --- |
+| **Range** | Each shard owns a key range (A–F, G–M…, or by date) | Range scans like "all orders in March" | Uneven ranges; new keys all landing on one shard |
+| **Hash** | Shard = hash(key) mapped to a shard | Even spread of data and traffic | Range queries must ask every shard |
+| **Directory** | A lookup table maps each key (or group) to a shard | Total flexibility; move one tenant at a time | The directory is another service to keep fast and available |
+
+A plain `hash(key) mod number_of_shards` is the simplest hash strategy, but changing the number of shards then moves most keys. Consistent hashing, covered in its own topic, fixes that.
+
+## Choosing a shard key
+
+A good shard key:
+
+- **Has many distinct values**, so data can be spread finely.
+- **Spreads traffic evenly**, not just data.
+- **Matches the most common query**, so that query touches one shard.
+
+<Activity id="shard-key-choice" />
+
+## Hot spots
+
+A <Term id="hot-spot">hot spot</Term> is a shard getting far more traffic than the rest. Common causes:
+
+- **Sequential keys with range sharding.** Timestamps or auto-increment ids send every new write to the last shard.
+- **A celebrity key.** Even with hashing, one hugely popular user or product lives on one shard.
+
+Fixes depend on the cause: hash instead of range; split a hot key by adding a suffix (`post123#1` … `post123#10`) and combine on read; or cache the hot data in front of the shard.
+
+## Sizing the shards
+
+<Activity id="shard-count" />
+
+## Resharding
+
+Data grows, so sooner or later you need more shards. <Term id="resharding">Resharding</Term> means moving data to the new layout while the system keeps running. The usual approach: copy data to its new home in the background, keep it in sync with ongoing writes, then switch routing and delete the old copy. Two tricks make this less painful:
+
+- **Many small logical shards.** Create, say, 1,000 logical shards up front and put many on each machine. Growing means moving whole logical shards to new machines rather than splitting data.
+- **Consistent hashing**, so adding a node moves only a small fraction of keys.
+
+## What sharding costs you
+
+Sharding is powerful but not free:
+
+- **Cross-shard queries.** Anything not filtered by the shard key must ask every shard and merge the results.
+- **Cross-shard joins.** Joining tables that live on different shards usually moves into application code, or you **denormalise** (store copies of related data together).
+- **Cross-shard transactions.** Updating rows on two shards atomically needs extra coordination, which is slow and complex, so designs try to keep each transaction on one shard.
+
+<Activity id="cross-shard" />
+
+<Callout type="tip">
+In interviews, don't shard by reflex. First check whether one well-sized machine plus replicas and a cache is enough. When you do shard, name the key, say why it matches the main query, and mention one hot-spot risk.
+</Callout>

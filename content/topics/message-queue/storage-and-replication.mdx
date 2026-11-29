@@ -1,0 +1,52 @@
+<Callout type="scenario">
+The interviewer pushes: "Disks are slow. How can a single broker take hundreds of megabytes a second? And if that broker dies, which messages survive?"
+</Callout>
+
+## An append-only log on disk
+
+Each partition is stored as a <Term id="commit-log">commit log</Term>: new messages are only ever added at the end, and nothing is updated in place. That one decision explains most of the performance:
+
+- **Sequential writes.** Appending to the end of a file is the fastest thing a disk can do. Random writes on spinning disks can be hundreds of times slower; even on SSDs, sequential access is friendlier.
+- **Sequential reads.** Consumers usually read forward from an offset, so reads are sequential too, and recent data is often still in the operating system's page cache (memory), so it never touches the disk.
+- **Batching.** Producers send many messages per request and brokers write them together, so the fixed cost of each network round trip and disk write is shared.
+
+The log isn't one giant file. It's split into **segments**, for example 1 GB each. Only the newest segment is written to; older segments are read-only. A small index per segment maps offsets to byte positions, so "start reading at offset 5,000,000" is a quick lookup.
+
+Segments make **retention** cheap: when a whole segment is older than the retention period (say 7 days), the broker simply deletes the file. There is no expensive row-by-row deletion.
+
+<Activity id="retention-estimate" />
+
+<Callout type="tip">
+Some topics use **compaction** instead of time-based retention: the broker keeps only the latest message per key. That suits "current state" streams such as a user's latest settings.
+</Callout>
+
+## Replication: leaders and followers
+
+A message stored on one disk is one failure away from being lost. So each partition has several copies, set by the **replication factor** (commonly 3), placed on different brokers. This is <Term id="replication" /> as you met it for databases:
+
+- One copy is the **leader**. Producers write to it and, by default, consumers read from it.
+- The others are **followers**. They continually fetch new messages from the leader and append them to their own logs.
+
+Followers that are caught up within an allowed lag form the set of <Term id="in-sync-replica">in-sync replicas</Term> (ISR). If a follower falls too far behind, it's dropped from the set until it catches up. When a leader dies, the coordination service promotes an in-sync follower to leader, because it has every acknowledged message.
+
+## Acknowledgement levels
+
+When does the broker tell the producer "got it"? That's the producer's **acks** setting, and it's a direct trade between latency and durability:
+
+| Setting | Producer waits for | Latency | Risk |
+| --- | --- | --- | --- |
+| acks=0 | Nothing | Lowest | Messages lost silently on any failure |
+| acks=1 | Leader has written it | Low | Lost if the leader dies before followers copy it |
+| acks=all | All in-sync replicas have it | Highest | Safe while at least one in-sync copy survives |
+
+<Activity id="acks-match" />
+
+"All in-sync replicas" can be a smaller group than you think. If followers drop out, the set may shrink to just the leader. A **minimum in-sync replicas** setting (often 2 with replication factor 3) says: refuse writes unless at least this many copies are in sync.
+
+<Activity id="isr-flaw" />
+
+That refusal is a deliberate choice of consistency over availability: the topic stops accepting writes rather than accept writes it can't protect. For metrics, you might prefer to keep accepting writes. For payments, you'd prefer the refusal.
+
+<Deeper title="Where does a broker keep track of all this?">
+Two kinds of state live outside the logs. **Consumer state** (each group's committed offset per partition) is often stored in an internal, compacted topic, so it's replicated like any other data. **Metadata** (topic configs, partition leaders, broker membership) lives in the coordination service, which uses a consensus protocol so that all brokers agree on who leads what, even during failures. Keeping the coordination layer small and highly available matters: if it's down, leader elections can't happen.
+</Deeper>

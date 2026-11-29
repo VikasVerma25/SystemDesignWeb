@@ -1,0 +1,51 @@
+<Callout type="scenario">
+A customer disputes a transfer from three months ago. Their balance table only shows today's number. How do you prove what happened, step by step, and what their balance was at the time?
+</Callout>
+
+## The idea: store what happened, not just where you ended up
+
+A normal balance table stores the **current state**: Alice has £90. It forgets how she got there.
+
+<Term id="event-sourcing">Event sourcing</Term> flips this around. The source of truth is an append-only log of **events**, facts like "Alice deposited £100" and "Alice sent Bob £10". The current balance is derived by applying those events in order. You've already met the same instinct in the payment system's <Term id="ledger" />; event sourcing makes it the core of the architecture.
+
+Four words to keep straight:
+
+| Word | Meaning | Example |
+| --- | --- | --- |
+| **Command** | A request, which may be rejected | "Transfer £10 from Alice to Bob" |
+| **Event** | A validated fact; immutable | "Alice transferred £10 to Bob" |
+| **State** | The result of applying events | Alice: £90, Bob: £10 |
+| **State machine** | The code that validates commands and applies events | The wallet service |
+
+<Activity id="wallet-es-order" />
+
+Notice the two halves. **Validation** (turning a command into an event) may look at current state and can reject. **Applying** an event must never fail and must be **deterministic**: given the same events in the same order, it always produces the same state, with no randomness, clocks or outside calls.
+
+## Why that's powerful for money
+
+- **Reproducibility.** Replay events from the beginning (or up to any timestamp) and you get exactly the state at that moment. That answers the dispute in the scenario.
+- **Auditability.** The event log *is* the audit trail. Nothing is overwritten, so every change and its cause is preserved.
+- **Recovery.** If the in-memory state or a database is lost, rebuild it from the log.
+- **Debugging.** Replay production events into a test copy to reproduce a bug exactly.
+
+<Activity id="wallet-audit-answer" />
+
+How does this help with distributed transfers? One design records each transfer as a single event in one place (so the fact that "the transfer happened" is atomic), then applies its effects to both accounts' state. Combined with sharding by account and the saga or TC/C patterns, the event log gives each step a durable, replayable record.
+
+## CQRS: separate models for reading
+
+Replaying events every time someone opens their history would be absurd. Instead, <Term id="cqrs" /> separates the two sides:
+
+- The **write side** (commands → events → state) focuses on correctness and is optimised for appending.
+- **Read models** subscribe to the event stream and build whatever views queries need: a balance table, a statement per user, a fraud dashboard. Each can use a different store and scale independently.
+
+<Activity id="wallet-cqrs" />
+
+The trade-off is **eventual consistency** between the two sides: a read model lags the log by a little, typically milliseconds to seconds. For "show my balance right after I send money", read from the write side, or have the client wait until the read model has processed that event.
+
+<Deeper title="Costs to state honestly">
+- **Storage grows forever.** Events are never deleted (legal retention often requires this anyway).
+- **Replay time.** Rebuilding from the first event gets slower each day; periodic **snapshots** of state, tagged with their log position, let you replay only recent events.
+- **Schema evolution.** Old events must remain readable as code changes, so event formats need versioning.
+- **Complexity.** More moving parts than a balance table. For a small wallet, a relational database with a ledger table may be the better design.
+</Deeper>

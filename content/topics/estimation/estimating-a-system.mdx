@@ -1,0 +1,70 @@
+<Callout type="scenario">
+"Design a photo-sharing app." You've agreed the features. Now the interviewer asks: "How much storage do we need, and can one database handle the traffic?" Three short calculations will answer both, and shape the rest of your design.
+</Callout>
+
+## The three formulas
+
+Almost every interview estimate is one of these:
+
+- **Requests per second** = daily requests ÷ about 10^5 seconds, then × a <Term id="peak-factor">peak factor</Term>.
+- **Storage** = items per day × size per item × days kept (retention), then × copies if data is replicated.
+- **Bandwidth** = requests per second × size per response.
+
+Everything else is choosing sensible assumptions and saying them out loud.
+
+## A worked example: photo sharing
+
+**Assumptions** (agree these with the interviewer; they're illustrative):
+
+- 10 million <Term id="dau">DAU</Term>.
+- 10% of users upload one photo a day, so 1 million uploads a day.
+- Each user views 20 photos a day, so 200 million views a day.
+- A stored photo averages 500 KB after compression.
+- Photos are kept for 5 years. Peak factor of 3.
+
+**Upload rate.** 1,000,000 ÷ 10^5 = **10 uploads per second** on average, about 30 at peak. Small.
+
+**View rate.** 200,000,000 ÷ 10^5 = **2,000 views per second** on average, about 6,000 at peak. Reads outnumber writes 200 to 1, which tells you to optimise reads.
+
+**Storage.** 1,000,000 × 500 KB = 500,000,000 KB = **500 GB per day**. Over a year: 500 GB × 365 ≈ 180 TB. Over 5 years: about **900 TB, close to 1 PB**. If storage keeps 3 copies for durability, that's around 3 PB of raw disk.
+
+**Bandwidth.** 2,000 views/s × 500 KB = 1,000,000 KB/s = **1 GB per second** on average, about 3 GB/s at peak. In network terms (× 8), that's roughly 24 Gbps at peak.
+
+## Turning numbers into decisions
+
+The point of the numbers is what they tell you:
+
+- **Photos: about 1 PB.** That's far beyond one server's disks, so store photos in a distributed object store, not in the database.
+- **Bandwidth: several GB/s at peak.** Serve photos through a <Term id="cdn">CDN</Term> so most bytes come from servers near users, not your origin.
+- **Metadata** (owner, caption, timestamps): assume 1 KB per photo. 1 million a day × 1 KB = 1 GB a day, about 1.8 TB over 5 years. That fits on one database machine, with read replicas for 6,000 reads per second at peak. No sharding needed yet.
+- **Upload rate of 30 per second** is easy for a small pool of servers.
+
+Notice how the same estimate gave very different answers for photos and metadata. That split is exactly the insight an interviewer hopes to see.
+
+<Activity id="storage-estimate" />
+
+## Sanity checks
+
+Before moving on, check the answer against something you know:
+
+- **Per user:** 1 PB over 10 million users is 100 MB each over five years, about 200 photos of 500 KB. Plausible for a photo app.
+- **Per server:** if one web server handles a few thousand simple requests per second, 6,000 peak QPS needs a handful of servers, not hundreds.
+- **Does it fit in memory?** Caching the hottest 20% of a day's metadata is about 200 MB: easily fits in one cache server's memory.
+
+If a result looks absurd (every user storing a terabyte, one server handling a million writes a second), recheck units and zeros first.
+
+<Activity id="average-flaw" />
+
+<Callout type="warning">
+**Spending ten minutes on precise arithmetic.** Interviewers care about clear assumptions and what you conclude from them. Round hard, finish in two or three minutes, and say what the numbers mean for the design.
+</Callout>
+
+## Guarantees versus guesses
+
+An estimate isn't a promise. Real peaks can exceed your factor (a viral post, a product launch), and average sizes drift. Say how your design copes if you're off by 10×: "metadata would be 18 TB, so we'd need to shard; I'd choose a shard key now so that's possible later."
+
+<Activity id="fits-in-memory" />
+
+<Deeper title="Common shortcuts">
+A million requests a day is roughly 10 per second (12 exactly). A billion a day is roughly 10,000 per second. One server-class machine today often has tens to hundreds of GB of memory and several TB of SSD, but the exact figures depend on the hardware, so state the numbers you assume. 1 Gbps is about 125 MB/s. With these, most interview estimates are two or three multiplications.
+</Deeper>

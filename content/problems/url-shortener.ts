@@ -7,7 +7,7 @@ export const urlShortener: InterviewProblemInput = {
   context:
     "A 45-minute interview. The interviewer has deliberately left out traffic numbers and feature details; it's your job to ask. A sensible, well-explained design matters more than any particular technology.",
   difficulty: "beginner",
-  relatedTopics: ["client-server", "rate-limiter"],
+  relatedTopics: ["url-shortener", "unique-id-generator", "caching", "client-server", "rate-limiter"],
   clarifyingQuestions: [
     { question: "What are the core features?", answer: "Create a short URL from a long one, and redirect a short URL to the long one. Custom aliases and analytics are nice-to-haves." },
     { question: "How much traffic should we expect?", answer: "About 100 million new short URLs per day. Reads (redirects) outnumber writes roughly 10 to 1." },

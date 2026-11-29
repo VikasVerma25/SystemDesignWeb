@@ -1,0 +1,68 @@
+<Callout type="scenario">
+Your app runs on one database server. At 3 a.m. its disk fails. Every user sees errors until someone restores last night's backup, and the day's orders are gone. The interviewer asks: "How would you make sure one machine dying doesn't do this?"
+</Callout>
+
+## Why keep copies?
+
+<Term id="replication">Replication</Term> means keeping the same data on more than one machine. It buys you three things:
+
+- **Survival.** If one machine dies, another copy is still there, so the database is no longer a <Term id="single-point-of-failure">single point of failure</Term>.
+- **More reads.** Several copies can answer read queries in parallel.
+- **Lower latency.** A copy in Europe can serve European users without a trip to the US.
+
+The hard part is keeping the copies in agreement while data changes.
+
+## Leader–follower: the common default
+
+In <Term id="leader-follower">leader–follower replication</Term>, one node (the **leader**, or primary) accepts every write. It records each change and streams it to the **followers**, which apply the changes in the same order. Followers can serve reads, and these are the <Term id="read-replica">read replicas</Term> you met when scaling.
+
+<Callout type="warning">
+Read replicas spread **reads**, not writes. Every write still goes through the one leader. If writes are your bottleneck, more replicas won't help; you need sharding (next unit).
+</Callout>
+
+## Synchronous or asynchronous?
+
+When a client writes, does the leader wait for followers before saying "done"?
+
+| | Synchronous | Asynchronous |
+| --- | --- | --- |
+| Leader replies after | the follower confirms it has the write | writing locally only |
+| Write latency | higher (waits for a network round trip) | lower |
+| If the leader dies | acknowledged writes exist on the follower | recent acknowledged writes may be lost |
+| If a follower is slow or down | writes slow down or stop | writes carry on |
+
+Many systems compromise: one follower is synchronous and the rest are asynchronous ("semi-synchronous"). That way at least two machines hold every acknowledged write, but one slow follower among many can't block everything.
+
+## Replication lag
+
+With asynchronous followers, there is always a gap between a write reaching the leader and reaching a follower. This is <Term id="replication-lag">replication lag</Term>. Typically it's milliseconds, but nothing guarantees that: under heavy load or after a network blip it can grow to seconds or more.
+
+<Activity id="read-your-write" />
+
+## Failover: when the leader dies
+
+If the leader fails, a follower must be **promoted** to become the new leader, and clients must be pointed at it. This is called failover. It sounds simple, but each step has a trap:
+
+1. **Detecting failure.** Usually a timeout: no reply for N seconds means "dead". Too short and you fail over during a brief hiccup; too long and you stay down longer.
+2. **Choosing the new leader.** Pick the follower with the most recent data, to lose as little as possible.
+3. **Stopping the old leader.** If it was only unreachable, not dead, it may come back still believing it's the leader.
+
+<Activity id="failover-flaw" />
+
+## Other ways to replicate
+
+Leader–follower isn't the only option.
+
+- **Multi-leader.** Several nodes accept writes (often one per data centre) and replicate to each other. Users write to a nearby leader, so writes are fast and a whole region can fail. The catch: two leaders can change the same record at the same time, and these **write conflicts** must be resolved somehow.
+- **Leaderless.** Any replica accepts writes. The client (or a coordinator) sends each write to several replicas and reads from several, and counts how many agree. This is the style of Dynamo-like key-value stores, and it's covered in the consistency topic.
+
+<Activity id="replication-match" />
+
+<Deeper title="How changes actually travel">
+The leader usually ships a log of changes rather than whole tables. Two common forms:
+
+- **Statement-based**: send the SQL statement itself. Compact, but statements like `NOW()` or random numbers can produce different results on each replica.
+- **Log-based**: send the low-level changes the leader made (for example, its write-ahead log, or row-by-row change records). Deterministic, so it's what most databases use today.
+
+A new follower starts from a snapshot of the data and then replays the log from the point the snapshot was taken.
+</Deeper>

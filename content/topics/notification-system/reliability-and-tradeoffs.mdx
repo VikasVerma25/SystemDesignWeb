@@ -1,0 +1,66 @@
+<Callout type="scenario">
+The interviewer leans in: "A user says they got the same 'Your parcel has arrived' message three times. Another says they never got their payment receipt. Explain how both can happen in your design, and what you'd do about it."
+</Callout>
+
+## Don't lose messages
+
+The first rule of a notification system is that an important message shouldn't disappear just because something failed.
+
+- **Persist before sending.** Write each notification to the notification log (or rely on a durable queue) before a worker sends it. If a worker crashes, the message is still recorded.
+- **Retry with backoff.** If a provider call fails, try again, waiting longer each time (for example 1 s, 2 s, 4 s, 8 s). This is **exponential backoff**, and it stops a struggling provider from being hammered.
+- **Give up eventually.** After a set number of attempts, move the message to a **dead-letter queue**: a holding area for messages that keep failing, so engineers can inspect them without blocking the rest.
+
+## Why duplicates happen
+
+Retries create a new problem. A worker can't always tell whether a send succeeded. If it called the provider and then crashed, or the provider's reply was lost on the network, the safe thing is to try again.
+
+<Activity id="crash-after-send" />
+
+This is called **at-least-once delivery**: every message is sent one or more times. The alternative, at-most-once (never retry), avoids duplicates but loses messages. Most notification systems choose at-least-once because a lost payment receipt is worse than a repeated parcel update.
+
+**Exactly-once** delivery to a phone is not something you can guarantee. The best you can do is make duplicates rare:
+
+- Give every notification an **event ID** when it's created.
+- Before sending, check whether that ID has already been sent (a fast lookup in a cache or the log). If it has, skip it.
+- Record "sent" as soon as possible after the provider confirms.
+
+This makes sending close to <Term id="idempotent">idempotent</Term>, but a crash in the gap between "provider accepted it" and "we recorded it" can still produce a repeat.
+
+<Callout type="warning">
+**Claiming "the queue guarantees exactly-once, so no duplicates".** Common queues guarantee at-least-once. Even systems that offer exactly-once processing inside the system can't control what an external provider does after a timeout. Explain the trade-off instead.
+</Callout>
+
+## Keep users in control
+
+- **Notification settings.** Store per-user, per-channel (and often per-category) preferences: user_id, channel, category, opted_in. Check them before sending. Ignoring an opt-out annoys users and, for marketing messages, may break the law in many countries.
+- **Per-user rate limits.** Cap how many notifications one person gets in a period. Too many and they'll turn notifications off entirely, which hurts everyone. A <Term id="rate-limiter">rate limiter</Term> keyed on the user ID does the job.
+- **Security.** Only authenticated internal services should be able to call the notification API, typically with an app key and secret. Otherwise anyone could send messages as you.
+
+<Activity id="pre-send-checks" />
+
+## Track what happens
+
+Each notification moves through states: **pending → sent → delivered → opened** (or **failed** / **dropped**). Providers report some of these back, and the app reports opens. Recording these events lets you:
+
+- spot a failing provider quickly (a sudden rise in failed sends),
+- remove stale device tokens when a provider says the app was uninstalled,
+- measure which notifications users actually value.
+
+Send these events to an analytics pipeline asynchronously, so tracking never slows down sending.
+
+## When a provider goes down
+
+<Activity id="provider-outage" />
+
+## Summary of the trade-offs
+
+| Decision | Benefit | Cost |
+| --- | --- | --- |
+| Queues per channel | Bursts absorbed, failures isolated | More infrastructure, asynchronous results |
+| At-least-once with retries | No lost messages | Occasional duplicates |
+| Deduplication by event ID | Fewer duplicates | An extra lookup per send |
+| Per-user rate limits | Users keep notifications on | Some messages delayed or dropped |
+
+## Try the full interview
+
+Open the **Notification system** problem in the Practice area and work through all eight steps: requirements, estimation, API and data model, high-level design, flows, a deep dive on reliability, trade-offs and a summary. Compare your answer with the reference only after you've written your own.

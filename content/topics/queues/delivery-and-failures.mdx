@@ -1,0 +1,62 @@
+<Callout type="scenario">
+A worker takes a "charge £20" message, calls the payment provider, and the charge succeeds. Then, before it tells the queue "done", the worker's machine is restarted. The queue never heard back, so it hands the message to another worker. Does the customer pay twice?
+</Callout>
+
+## Why delivery is tricky
+
+A consumer can crash at any moment: before the work, during it, or after the work but before acknowledging. The queue can't tell these apart. All it knows is whether an acknowledgement arrived. So when the consumer acknowledges decides what can go wrong.
+
+- **At-most-once.** Acknowledge as soon as you receive the message, then do the work. A crash loses the message, but it's never processed twice. Fine for data you can afford to drop, such as a metrics sample.
+- **At-least-once.** Do the work, then acknowledge. A crash before the acknowledgement means redelivery, so nothing is lost, but the work may happen twice. This is the default for most queues: see <Term id="at-least-once-delivery">at-least-once delivery</Term>.
+- **"Exactly-once."** Each message affects the result exactly once. Over an unreliable network, delivery alone can't promise this. In practice it's built from at-least-once delivery plus a consumer that recognises and skips duplicates.
+
+<Activity id="semantics-match" />
+
+## Idempotent consumers
+
+Since duplicates will happen, design consumers so that processing a message twice has the same effect as once, which makes them <Term id="idempotent" />. Common techniques:
+
+- **Natural idempotency.** "Set order 7's status to shipped" is safe to repeat. "Add £20 to the balance" is not.
+- **Deduplication by id.** Each message carries a unique id. The consumer records ids it has processed (for example, in a database table with a unique constraint) and skips any it has seen. Ideally the record and the work are saved in the same transaction.
+- **Idempotency keys downstream.** Pass the message's id to the payment provider, which refuses to charge the same key twice.
+
+<Activity id="ack-flaw" />
+
+## Retries and dead-letter queues
+
+Some failures are **temporary**: a timeout, a service restarting. Retrying later usually works. Retry with **exponential backoff** (wait 1 s, then 2 s, 4 s…) plus a little randomness, so a recovering service isn't flattened by every message retrying at once.
+
+Other failures are **permanent**: a malformed message, or a bug triggered by specific data. Retrying forever just wastes capacity.
+
+<Activity id="poison-message" />
+
+A <Term id="dead-letter-queue">dead-letter queue</Term> (DLQ) catches messages that fail too many times. It keeps the main queue moving and preserves the failed messages for a human (or a script) to inspect and replay after a fix. An empty DLQ is the normal state, so alert when it isn't.
+
+## Ordering
+
+Does message order matter? Sometimes ("account created" must be processed before "account updated"), often not (resizing two different photos).
+
+- A single queue with a **single consumer** processes in order, but can't scale beyond one worker.
+- With **many consumers**, messages are processed in parallel and can finish out of order.
+- The common compromise is **ordering per key**: all messages for the same key (say, the same user id) go to the same partition and are processed in order, while different keys proceed in parallel. The distributed message queue topic covers how this works inside systems like Kafka.
+
+<Callout type="warning">
+Don't promise global ordering casually. It forces everything through one sequence and caps throughput. Ask which entity really needs order, and guarantee it just for that key.
+</Callout>
+
+## Backpressure
+
+A queue absorbs bursts, but if producers are *always* faster than consumers, the backlog grows without limit: delays climb and eventually the queue runs out of space. <Term id="backpressure">Backpressure</Term> means pushing the problem back upstream rather than hiding it:
+
+- **Scale consumers** when queue length or message age grows (often automatically).
+- **Bound the queue.** When it's full, reject or slow new messages, so the producer gets an error it can handle (for example, an HTTP 429 or 503 to the client).
+- **Shed low-priority work**, such as analytics, before important work.
+
+<Deeper title="Picking a queue in an interview">
+You rarely need to name a product, but it helps to know the two broad families:
+
+- **Traditional message brokers** (RabbitMQ, Amazon SQS): messages are deleted once acknowledged; great for job queues with per-message retries and DLQs.
+- **Log-based streams** (Kafka, Amazon Kinesis): messages are kept in an append-only log for a set time, and consumers track their position; great for high throughput, replay, and many independent subscribers.
+
+Either way, the same questions apply: delivery guarantee, idempotency, ordering, retries and what happens when consumers fall behind.
+</Deeper>

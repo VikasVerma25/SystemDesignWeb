@@ -1,0 +1,64 @@
+<Callout type="scenario">
+In a cluster of 100,000 disks, several fail every day. That's normal. The question isn't whether disks die, but whether any customer's data dies with them, and how much you pay in extra disks to make sure it doesn't.
+</Callout>
+
+## Option 1: replication
+
+The simplest protection is <Term id="replication" />: keep full copies of each object on different nodes, ideally in different racks or data centres. With **3× replication**, every byte is stored three times.
+
+- **Survives**: the loss of any 2 copies.
+- **Storage overhead**: 3 bytes stored per byte of data, which is **200% extra**.
+- **Reads**: fast and simple, since any one copy has everything.
+- **Repair**: copy a surviving replica to a new node.
+
+## Option 2: erasure coding
+
+<Term id="erasure-coding">Erasure coding</Term> is cleverer with space. Split the object into **k data chunks**, then compute **m parity chunks** from them using maths that lets you rebuild the original from **any k of the k + m chunks**. Store each chunk on a different node.
+
+With an **8+4** scheme (8 data chunks, 4 parity chunks):
+
+- **Survives**: the loss of any 4 of the 12 chunks.
+- **Storage overhead**: 12 chunks stored for 8 chunks of data, so 12 ÷ 8 = 1.5×, which is **50% extra**.
+- **Reads**: may need several nodes; after a failure, the reader must fetch 8 chunks and compute the missing data.
+- **Repair**: read 8 chunks across the network and recompute one, which costs more bandwidth and CPU than copying a replica.
+
+<Callout type="analogy">
+Replication is photocopying a book three times. Erasure coding is like a puzzle where you print 12 pieces and any 8 of them are enough to see the whole picture.
+</Callout>
+
+<Activity id="overhead-estimate" />
+
+<Activity id="durability-choice" />
+
+## Which one when?
+
+Neither wins everywhere. Replication suits **small, hot** objects where read speed matters and the extra space is cheap. Erasure coding suits **large or cold** data, where halving the disk bill outweighs slower repairs. Many real systems use both: replicate new writes for speed, then convert data to erasure coding as it cools down.
+
+<Callout type="warning">
+Durability also depends on **where** chunks land. Twelve chunks in one rack are one power failure away from disaster. The placement service must spread copies or chunks across racks and, for the highest durability, across data centres.
+</Callout>
+
+## Large uploads: multipart upload
+
+Uploading a 5 GB video in one request is fragile: if the connection drops at 99%, everything starts again. <Term id="multipart-upload">Multipart upload</Term> fixes this:
+
+1. The client asks to start an upload and gets an **upload id**.
+2. It splits the file into parts (say, 100 MB each), uploads them in parallel, and gets a fingerprint (ETag) back for each part.
+3. A failed part is simply retried on its own.
+4. The client sends "complete" with the list of parts, and the store assembles them into one object.
+
+Parts from uploads that are never completed become garbage, so stores expire them after a while.
+
+## Versioning
+
+With versioning on, a `PUT` to an existing key doesn't overwrite it; it adds a new version with its own version id. The metadata table gets a version column, and a plain `GET` returns the newest. A delete adds a **delete marker** on top instead of removing anything, so accidental deletes can be undone. The cost is storage: every old version still takes space until a lifecycle rule removes it.
+
+## Garbage collection
+
+Several things leave unused bytes on disk: deleted objects, overwritten versions that have expired, abandoned multipart parts, and orphaned data from failed uploads.
+
+<Activity id="gc-short" />
+
+<Deeper title="Compaction in a little more detail">
+The garbage collector scans the closed, read-only files and picks ones with a high share of dead objects. It copies the live objects into a new file, updates the object id → location mapping for each (in one transaction, so readers never see a half-updated mapping), and only then deletes the old file. Running it in the background, with limits on disk and network use, keeps it from slowing customer traffic. Replicas and erasure-coded chunks must be compacted consistently too.
+</Deeper>

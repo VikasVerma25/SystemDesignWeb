@@ -1,0 +1,41 @@
+<Callout type="scenario">
+A payments app lets users keep money in an in-app wallet and send it to friends instantly. On a busy shopping day the business expects a million transfers per second. The interviewer asks: "How do you make sure no money is ever created or lost?"
+</Callout>
+
+## Requirements
+
+A wallet is a close cousin of the payment system you've just seen, but its focus is different. Instead of charging cards through a provider, it moves balances **between accounts it holds itself**.
+
+- **Functional:** move money between two wallets; show each user's balance and history.
+- **Non-functional:**
+  - **Throughput:** 1 million transfers per second at peak (an interview-sized, deliberately large number).
+  - **Correctness:** strict. Money is conserved: the total across all wallets changes only through deposits and withdrawals, never through transfers.
+  - **Reliability:** high availability, plus the ability to **reproduce** any historical balance for audits and disputes.
+
+## How much database do we need?
+
+<Activity id="wallet-nodes-estimate" />
+
+The per-node figure is an assumption (a well-tuned relational database can do more), but whatever number you pick, the conclusion stays the same: the balances can't live on one machine. They must be <Term id="sharding">sharded</Term>, for example by hashing the account id.
+
+## Why one transaction stops working
+
+On a single relational database, a transfer is textbook easy. One <Term id="transaction" /> debits Alice and credits Bob; the database guarantees both happen or neither does.
+
+After sharding, Alice's row might be on shard 3 and Bob's on shard 17. A local transaction only covers one database. So what happens if you just run the two updates separately?
+
+<Activity id="wallet-half-transfer" />
+
+This is the heart of the problem. We need the two updates to behave atomically across machines, which is the job of a **distributed transaction**. The next unit compares the main ways to do it.
+
+<Callout type="analogy">
+Imagine two bank branches in different towns with no shared computer. To move £10 between them, one branch can't just cross out £10 and hope the other remembers to add it. They need a protocol: a phone call to agree, or a paper trail that lets either side undo its half.
+</Callout>
+
+## A first attempt: in-memory balances
+
+A tempting shortcut is to keep balances in an in-memory store such as Redis, sharded across nodes, because it's fast. It does solve throughput, but it doesn't solve atomicity: a transfer still updates two nodes separately, and a crash in between still loses money. In-memory stores also need extra care for durability. Speed alone isn't the answer; coordination is.
+
+<Deeper title="Idempotency still applies">
+Every transfer request should carry a unique id (an <Term id="idempotency-key">idempotency key</Term>), exactly as in the payment system. Distributed transactions involve retries at every level, and a retried transfer must never move money twice. Whichever protocol you choose next, record the transfer id with each step so repeats are recognised.
+</Deeper>

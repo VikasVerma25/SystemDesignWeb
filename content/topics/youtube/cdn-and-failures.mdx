@@ -1,0 +1,62 @@
+<Callout type="scenario">
+Your finance team flags the bill: around $150,000 a day on CDN delivery, and growing. Meanwhile a creator complains their video has said "processing" for six hours. Both problems live in the parts of the design that are easy to wave away.
+</Callout>
+
+## The CDN is fast, and expensive
+
+A <Term id="cdn">CDN</Term> keeps copies of files on edge servers near viewers. Playback starts quickly and your own servers carry far less traffic. But you pay for every gigabyte delivered and stored at the edge, and video is mostly gigabytes.
+
+The key observation: **views follow a long tail**. A small share of videos gets most of the views, and a huge number of videos are watched a handful of times. Paying to keep those everywhere buys almost nothing.
+
+<Activity id="cdn-flaw" />
+
+## Ways to cut delivery cost
+
+- **Popular from the CDN, long tail from your own servers.** Serve the most-watched videos from the CDN and others from your own regional video servers, which cost less per gigabyte.
+- **Use regional popularity.** A video that's trending in one country doesn't need copies on another continent.
+- **Encode less for unpopular videos.** Short or rarely watched videos might get fewer resolutions at first, with more produced on demand if they take off.
+- **Build or partner.** Very large platforms build their own CDN or place servers inside internet providers' networks, which costs a lot upfront but cuts transfer bills.
+
+Each of these trades a little latency or complexity for a large saving. There's no single right mix: it depends on budget, audience and how quickly popularity changes.
+
+<Callout type="tip">
+Mention that you'd measure before optimising. Track views per video per region; the data tells you where the cut-off between "CDN" and "origin" should sit.
+</Callout>
+
+## Keeping content safe
+
+Different videos need different protection:
+
+- **Pre-signed URLs** make sure only authorised users can upload, and can also limit downloads of private videos.
+- **Encryption or DRM** (digital rights management) for paid content, so the files are useless without a licence key the player fetches separately.
+- **Visible watermarks** to discourage copying.
+
+Choose based on what the content owner needs. Free public videos rarely need DRM; a film studio's catalogue does.
+
+## When things go wrong
+
+A long pipeline has many places to fail. Sort failures into two groups:
+
+- **Recoverable** errors are temporary: retry them.
+- **Non-recoverable** errors will fail every time: stop, record why, and tell someone.
+
+<Activity id="errors-short" />
+
+A few component-level examples:
+
+| Failure | Response |
+| --- | --- |
+| Upload part fails | Client retries that part only |
+| Transcoding worker crashes | Task goes back on the queue for another worker |
+| API server dies | Load balancer sends requests to the others (API servers are stateless) |
+| Metadata cache node down | Read from a replica or the database; rebuild the cache |
+| Metadata primary database down | Promote a replica to primary |
+| Corrupt or unsupported file | Mark the video failed and show the creator an error |
+
+<Callout type="warning">
+Retries need limits and backoff (waiting longer between attempts). Retrying a doomed task forever wastes workers, and retrying everything instantly after an outage can knock the system over again.
+</Callout>
+
+<Deeper title="Making the 'processing for six hours' complaint rare">
+Track each video's status and how long it has spent in each stage. Alert when a task has been retried several times or a video has sat in "processing" far longer than its size suggests. Put tasks that keep failing on a **dead-letter queue** for an engineer to inspect, rather than letting them block other work. And tell the creator what's happening: a clear "failed: unsupported format" beats an endless spinner.
+</Deeper>

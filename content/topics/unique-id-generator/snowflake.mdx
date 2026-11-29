@@ -1,0 +1,71 @@
+<Callout type="scenario">
+The interviewer says: "None of those options meet all the requirements. Can you design a 64-bit id that any machine can generate on its own, that's unique, and that sorts by time?"
+</Callout>
+
+## The idea: divide and conquer the bits
+
+Instead of one shared counter, split the 64 bits into fields so that **each machine owns a private slice of the id space**. Two machines can never collide because their machine ids differ, and one machine never collides with itself because the timestamp and sequence keep changing. This is the layout behind Twitter's Snowflake, giving the name <Term id="snowflake-id">Snowflake id</Term>.
+
+| Field | Bits | What it holds |
+| --- | --- | --- |
+| Sign | 1 | Always 0, so the id is positive in a signed 64-bit integer |
+| Timestamp | 41 | Milliseconds since a chosen epoch |
+| Datacentre id | 5 | Which datacentre (2⁵ = 32 possible) |
+| Machine id | 5 | Which machine in that datacentre (32 per datacentre) |
+| Sequence | 12 | Counter within the current millisecond on this machine (2¹² = 4,096 values) |
+
+Check the total: 1 + 41 + 5 + 5 + 12 = **64 bits**.
+
+Because the timestamp sits in the highest bits, a later millisecond always produces a bigger number, so sorting ids roughly sorts by creation time.
+
+## The numbers behind each field
+
+**Timestamp lifetime.** 41 bits can count 2⁴¹ milliseconds. How long is that?
+
+<Activity id="lifetime-estimate" />
+
+The count starts from a **custom epoch**, such as the day your system launched, rather than 1 January 1970. Using 1970 would waste decades of the range on years before your first id existed: for a system launched in 2025, that's 55 of the 69 years gone.
+
+**Machines.** 5 + 5 bits give 32 datacentres × 32 machines = 1,024 generator machines. Ids for them are assigned at start-up, for example from configuration or a coordination service, and must never be shared by two running machines.
+
+**Throughput.** 12 sequence bits allow 4,096 ids per millisecond per machine. That's 4,096 × 1,000 = 4,096,000, about 4.1 million ids per second per machine, and 1,024 machines could in theory reach over 4 billion per second. Real limits come from the network and the services calling the generator long before that.
+
+## Generating an id
+
+For each request, the generator:
+
+1. Reads the current time in milliseconds.
+2. If it's the same millisecond as the last id, increments the sequence; otherwise resets the sequence to 0.
+3. Packs the fields together with bit shifts:
+   `id = (timestamp << 22) | (datacentre << 17) | (machine << 12) | sequence`
+
+The shifts follow from the layout: the sequence takes the lowest 12 bits, the machine id the next 5 (starting at bit 12), the datacentre the next 5 (starting at bit 17), and the timestamp sits above all 22 of those bits.
+
+<Activity id="sequence-overflow" />
+
+## When clocks misbehave
+
+The design trusts each machine's clock, and clocks aren't perfect. Machines' clocks drift apart, a difference called <Term id="clock-skew">clock skew</Term>, and NTP (Network Time Protocol) corrects them, occasionally by jumping backwards.
+
+Two consequences:
+
+- **Ordering is only rough.** Ids from two machines in the same few milliseconds may sort in a different order from when they were really created. Snowflake promises uniqueness; it does not promise strict global ordering.
+- **A backwards jump can create duplicates** unless the generator guards against it.
+
+<Activity id="clock-backwards" />
+
+<Callout type="warning">
+Don't claim Snowflake ids give a perfect global order of events. They're "k-sorted": roughly ordered, with small reorderings between machines. If you need a strict order (say, messages within a chat), add a per-conversation sequence number.
+</Callout>
+
+## Tuning and availability
+
+The field sizes are a starting point, not a law. A company with 2 datacentres but many machines per site could move bits from datacentre to machine; a low-traffic system could shrink the sequence and give the timestamp more years. Just keep the total at 64.
+
+Each generator runs independently, so losing one machine only removes its share of capacity. Run several per datacentre, and the id service has no single point of failure.
+
+## Trade-off summary
+
+| | Strength | Weakness |
+| --- | --- | --- |
+| Snowflake-style | 64-bit, roughly time-ordered, no coordination per id, very fast | Depends on clocks; machine ids must be managed; about 69-year lifetime |

@@ -25,6 +25,7 @@ browser's localStorage — export it from Settings to back it up.
 | `npm test` | Unit/component tests (Vitest) |
 | `npm run test:e2e` | Builds, then runs end-to-end + accessibility tests against the static export |
 | `npm run validate-content` | Validate course content (schema + cross-references) |
+| `npm run register-topics` | Regenerate topic/problem registries from `content/topics/` folders |
 | `npm run check` | lint + typecheck + unit tests + build |
 
 First-time e2e setup: `npx playwright install chromium`.
@@ -55,7 +56,7 @@ tests/e2e         Playwright
 - [x] Phase 4 — Revision center
 - [x] Phase 5 — Interview practice
 - [x] Phase 6 — Data, gamification, polish
-- [ ] Phase 7 — Curriculum expansion
+- [x] Phase 7 — Curriculum expansion (43 topics, 6 interview problems; new topics are drafts pending review)
 - [ ] Phase 8 — QA and Vercel deployment
 
 Deployment instructions will be added in Phase 8.

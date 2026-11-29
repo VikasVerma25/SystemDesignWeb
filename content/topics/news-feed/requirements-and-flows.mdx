@@ -1,0 +1,69 @@
+<Callout type="scenario">
+"Design the news feed for a social network." You open the app, and a list of posts from your friends appears, newest at the top. It looks simple. The interviewer wants to see how you'd serve millions of those lists, each one different, in a fraction of a second.
+</Callout>
+
+## Scope it first
+
+Clarifying questions and typical answers:
+
+| Question | Typical answer |
+| --- | --- |
+| Mobile, web or both? | Both |
+| What features? | Publish a post, and see friends' posts in your feed |
+| Order? | Newest first for now (ranking is a possible follow-up) |
+| How many friends can a user have? | Up to 5,000 |
+| Traffic? | 10 million daily active users |
+| Media? | Posts can include images and videos |
+
+Write the requirements down:
+
+- **Functional:** a user can publish a post; a user can read a feed of posts from people they're connected to, newest first, a page at a time.
+- **Non-functional:** feed reads should be fast (a few hundred milliseconds), the system should stay available, and a new post may take a few seconds to appear in friends' feeds. That last point, accepting a short delay, is what makes a scalable design possible.
+
+The number of <Term id="dau">daily active users</Term> lets you size everything else. Say each of the 10 million opens the feed 10 times a day: that's 100 million feed reads, about 1,160 per second on average. Reads dominate, so reads must be cheap.
+
+## Two flows, not one
+
+The key insight is to split the problem in two:
+
+1. **Feed publishing.** A user creates a post. The system stores it and makes sure it will appear in their friends' feeds.
+2. **Feed building (retrieval).** A user opens the app. The system assembles their feed and returns the first page.
+
+Each flow gets its own endpoint:
+
+| Endpoint | Purpose |
+| --- | --- |
+| `POST /v1/me/posts` with the content and an auth token | Publish a post |
+| `GET /v1/me/feed?cursor=...&limit=20` with an auth token | Fetch the next page of my feed |
+
+## Publishing, step by step
+
+1. The client sends the post through a load balancer to web servers, which authenticate the user and apply a rate limit (to stop spam).
+2. The **post service** saves the post in the post database and a post cache. Images and videos go to object storage and are served through a <Term id="cdn">CDN</Term>.
+3. The **fan-out service** finds the author's friends from the <Term id="social-graph">social graph</Term> and adds the new post's ID to each friend's feed.
+4. Optionally, a **notification service** tells friends something new is there.
+
+## Building, step by step
+
+1. The client requests its feed.
+2. The **feed service** reads the user's list of post IDs from the **feed cache**.
+3. It **hydrates** the IDs: fetches each post's content and its author's name and photo from their caches, falling back to the databases on a miss.
+4. It returns a page of fully formed posts.
+
+<Activity id="flow-match" />
+
+<Callout type="tip">
+Notice that the feed cache holds only **post IDs**. The post itself lives once, in the post store. Copying the full post into every friend's feed would multiply storage by the number of friends, and editing a post would mean updating thousands of copies.
+</Callout>
+
+## How much work is fan-out?
+
+If every post is copied (as an ID) into each friend's feed, one post becomes hundreds of writes. That's worth estimating before choosing a strategy.
+
+<Activity id="fanout-volume" />
+
+<Deeper title="Why fan-out runs on a queue">
+Making the author wait while their post is written into 200 (or 5,000) feeds would make posting slow, and a failure halfway through would leave some feeds updated and others not. Instead, the post service saves the post, puts a fan-out job on a message queue and returns immediately. Fan-out workers process the queue, retrying failures. The author sees their post at once; friends see it a few seconds later, which the requirements allow.
+</Deeper>
+
+The next unit tackles the big question hiding inside step 3 of publishing: should feeds be precomputed when someone posts, or assembled when someone reads?

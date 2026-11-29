@@ -1,0 +1,70 @@
+<Callout type="scenario">
+Feeds are being built. Now the interviewer asks: "A user opens the app. What exactly gets read, from where, and how big are these caches? And what happens when they scroll down?"
+</Callout>
+
+## Reading a feed
+
+When a user opens the app, the feed service:
+
+1. Reads the user's list of post IDs from the **feed cache** (plus recent celebrity posts, in the hybrid).
+2. Takes the first 20 IDs.
+3. **Hydrates** them: fetches each post's text and media links, and each author's name and profile picture.
+4. Filters out anything deleted or from authors the user has since unfollowed or blocked.
+5. Returns the page. Images and videos load separately from the CDN.
+
+Steps 1 and 3 are mostly cache reads, which is how the whole thing finishes in a few hundred milliseconds.
+
+## Caching in layers
+
+A news feed relies on several caches, each holding a different kind of data:
+
+| Layer | Holds | Why |
+| --- | --- | --- |
+| Feed cache | Each user's ordered list of post IDs | The precomputed feed itself |
+| Content cache | Posts by ID; very popular posts get their own hot cache | Every feed read hydrates posts |
+| User cache | Names and profile pictures | Every post shows its author |
+| Social graph cache | Follower and following lists | Fan-out and celebrity merges need them |
+| Counters | Like, comment and share counts | Shown on every post, updated constantly |
+
+Splitting them lets each layer use the right size, <Term id="eviction">eviction</Term> policy and update pattern. Storing posts separately from feeds is a deliberate choice against <Term id="denormalization">denormalising</Term> post content into every feed: it costs an extra lookup per read but saves enormous amounts of memory and makes edits simple.
+
+## How big is the feed cache?
+
+You don't need to cache everyone's entire history. Two limits keep memory bounded:
+
+- **Cap each feed**, for example to the newest 500 post IDs. Very few people scroll further; if they do, fall back to building older pages on read.
+- **Only cache active users.** Feeds for people who haven't logged in recently can be evicted and rebuilt when they return.
+
+<Activity id="feed-cache-size" />
+
+## Pagination
+
+A feed is never-ending, so it's returned a page at a time. That's <Term id="pagination">pagination</Term>, and the obvious approach has a catch on a list that keeps changing.
+
+<Activity id="offset-flaw" />
+
+With a **cursor**, the client sends back a marker for where it got to, typically the ID of the last post it saw: `GET /v1/me/feed?cursor=98765&limit=20`. The server returns the next 20 posts older than that. Because post IDs from a time-ordered ID generator increase over time, "older than this ID" is a stable position, no matter how many new posts arrive at the top.
+
+## Ranking, briefly
+
+Our requirements said newest first, but many real feeds are ranked by predicted interest. A common structure:
+
+1. **Candidates:** the feed cache supplies a few hundred recent post IDs.
+2. **Scoring:** a ranking service scores each candidate using signals such as how often the user interacts with the author, the post's age and its early engagement.
+3. **Ordering:** return the top-scored posts.
+
+Fan-out and caching stay the same; ranking sits on the read path. In an interview, mentioning this as an extension is usually enough unless the interviewer wants to go deeper.
+
+## When things fail
+
+<Activity id="cache-node-lost" />
+
+Other failures worth naming:
+
+- **Post database primary fails.** New posts can't be saved until failover to a replica completes; feed reads continue from caches and replicas.
+- **A post goes viral.** Millions of hydrations hit the same post. A dedicated hot cache, replicated across nodes, absorbs it.
+- **Counters under heavy write load.** Like counts for viral posts can be batched or approximated rather than written one increment at a time.
+
+## Try the full interview
+
+You've covered requirements, the two flows, fan-out strategies, caching, pagination and failure handling. Open the **News feed** problem in the Practice area and work through all eight interview steps on your own, then compare with the reference answer. Make sure you state your follower threshold for the hybrid and justify it.

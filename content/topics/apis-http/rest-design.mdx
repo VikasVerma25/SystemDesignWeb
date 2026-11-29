@@ -1,0 +1,71 @@
+<Callout type="scenario">
+The interviewer says: "Before we draw any boxes, sketch the API for posting and reading comments." You know a request has a method and a path. Now you need to choose good paths, the right status codes, and a way to return 50,000 comments without sending them all at once.
+</Callout>
+
+**Quick recap:** a client sends an HTTP request (method + path), and the server replies with a status code (2xx worked, 4xx client mistake, 5xx server failure). This lesson builds on that.
+
+## Resources, not actions
+
+<Term id="rest" /> is a style of API design, not a strict standard. Its central idea: your API exposes **resources** (nouns, like users, posts and comments), and the HTTP **method** says what to do with them.
+
+| Request | Meaning |
+| --- | --- |
+| `GET /posts/7/comments` | List the comments on post 7 |
+| `POST /posts/7/comments` | Add a comment to post 7 |
+| `GET /comments/91` | Read comment 91 |
+| `PATCH /comments/91` | Change part of comment 91 (e.g. its text) |
+| `DELETE /comments/91` | Remove comment 91 |
+
+Compare that with action-style paths like `/getComments` or `/deleteComment?id=91`. They work, but every endpoint becomes a special case. With resources, a reader can guess most of the API from a few examples. Bodies are usually <Term id="json" />.
+
+<Activity id="method-match" />
+
+## Status codes worth knowing
+
+Beyond 200, 404 and 500, a handful of codes come up constantly in API design:
+
+| Code | When to use it |
+| --- | --- |
+| 201 Created | A `POST` created something; often returns its new id or location |
+| 204 No Content | Success with nothing to return, e.g. after a `DELETE` |
+| 400 Bad Request | The request is malformed or fails validation |
+| 401 Unauthorized | Not logged in (no valid credentials) |
+| 403 Forbidden | Logged in, but not allowed to do this |
+| 409 Conflict | Clashes with current state, e.g. the username is already taken |
+| 429 Too Many Requests | Rate limited; slow down |
+| 503 Service Unavailable | Temporarily overloaded or down; retrying later may work |
+
+The split matters for clients: a 400 will fail again however many times you retry, while a 503 or 429 might succeed later. Good status codes tell callers whether retrying is sensible.
+
+<Activity id="create-status" />
+
+## Pagination: offset versus cursor
+
+A list endpoint should return results in pages (<Term id="pagination" />). There are two common styles.
+
+**Offset pagination:** `GET /posts/7/comments?limit=20&offset=40` means "skip 40, give me the next 20".
+
+- **Good:** simple, and you can jump straight to page 50.
+- **Watch out:** the database often still has to walk past every skipped row, so deep pages get slow. And if items are added or removed while someone is paging, the pages shift: they see duplicates or miss items.
+
+**Cursor pagination:** the response includes an opaque token such as `"next": "c_91"`, meaning "the last item you saw was comment 91". The next request asks for `?limit=20&after=c_91`, and the server fetches the 20 items after that point, typically using an index on the sort column.
+
+- **Good:** stable while data changes, and fast at any depth.
+- **Watch out:** no jumping to an arbitrary page, and the sort order must be on a unique, stable key (often a timestamp plus an id to break ties).
+
+Offset fits small or rarely changing lists, such as an admin table. Cursors fit large, fast-moving feeds, such as comments, timelines and chat history.
+
+<Activity id="offset-flaw" />
+
+## Versioning
+
+Clients you don't control (old mobile apps especially) may keep calling your API for years. So you avoid **breaking changes** (renaming or removing fields, changing meanings) and version the API when you must make one:
+
+- **In the path:** `/v1/comments`, `/v2/comments`. Visible and easy to route; the most common choice in interviews.
+- **In a header:** e.g. `Accept-Version: 2`. Keeps URLs clean, but is harder to see and test.
+
+Adding a new optional field is usually safe without a new version, as long as clients ignore fields they don't recognise.
+
+<Deeper title="PUT versus PATCH">
+`PUT /comments/91` conventionally **replaces** the whole resource with the body you send; anything you leave out may be cleared. `PATCH` changes only the fields you send. PUT is idempotent by design (sending the same full replacement twice leaves the same result). PATCH can be, but isn't guaranteed to be: "set text to X" is idempotent, while "increment likes by 1" is not.
+</Deeper>

@@ -1,0 +1,50 @@
+<Callout type="scenario">
+Your feature launches and doubles in popularity in a month. API servers scale easily: add more boxes. But the WebSocket servers and the pub/sub layer hold state, and the first time you resize them carelessly, millions of people's friend lists go blank at once.
+</Callout>
+
+## Which parts scale easily?
+
+- **API servers** are <Term id="stateless" />, so add more behind the load balancer.
+- **Location cache**: each user's entry is independent, so <Term id="sharding">shard</Term> it across Redis servers by user id. About 334,000 writes a second is too many for one server but easy for a handful.
+- **Location history database**: built for <Term id="horizontal-scaling">horizontal scaling</Term>; shard by user id.
+- **WebSocket servers** and **pub/sub servers** hold state and need more care.
+
+## Scaling WebSocket servers
+
+A WebSocket server isn't stateless: it holds open connections. Adding servers is easy (the load balancer sends new connections to them). Removing them is the tricky part.
+
+<Activity id="scale-down-flaw" />
+
+The usual approach is **connection draining**: mark the server as draining, stop sending it new connections, and remove it only once its existing connections have closed or moved over gradually. Clients must also reconnect automatically and resubscribe when a connection drops for any reason.
+
+## Scaling pub/sub
+
+Memory turns out to be modest: a channel and its list of subscribers is small, and inactive users' channels can be removed. **CPU** is the real limit, because every published update is pushed to every subscriber. At around 13 million pushes a second, if one server handles about 100,000 pushes a second (an assumption; measure it), you need on the order of 130 or more pub/sub servers.
+
+<Activity id="pubsub-multi" />
+
+To know which server holds a channel, keep the list of pub/sub servers in a **service discovery** store (such as etcd or ZooKeeper) and use consistent hashing to map each channel to a server. Publishers and subscribers both use the same hash, so they meet on the same server.
+
+<Callout type="tip">
+Because resizing moves channels and triggers a wave of resubscriptions, over-provision the pub/sub cluster a little and resize at the quietest time of day.
+</Callout>
+
+## Friends lists change too
+
+- **Adding a friend**: the handler subscribes to the new friend's channel.
+- **Removing a friend**: unsubscribe.
+- **Users with very many friends**: cap the friend count (many apps limit it to a few thousand), so one person's update can't fan out to millions. Subscriptions are spread across many pub/sub servers anyway, so one popular user doesn't overload a single server.
+
+## Privacy
+
+Location is among the most sensitive data a product can hold.
+
+<Activity id="privacy-short" />
+
+<Callout type="warning">
+Don't treat privacy as an afterthought to mention in the last minute. Opt-in, hiding from specific friends and limited history retention all change the design (subscriptions, what is stored, for how long), so raise them while designing.
+</Callout>
+
+<Deeper title="Alternatives to Redis pub/sub">
+Redis pub/sub is simple and fast but doesn't store messages, so offline subscribers miss them (acceptable here). Alternatives include a message broker such as Kafka (stores messages, more operational weight), or building the routing into the WebSocket servers themselves using a language runtime designed for millions of lightweight processes, such as Erlang. Each moves complexity around rather than removing it, so choose based on your team's experience.
+</Deeper>

@@ -1,0 +1,50 @@
+<Callout type="scenario">
+A creator uploads a 4K video recorded on a high-end camera. A viewer on an old phone with a weak signal taps play a minute later. The original file is far too big and in the wrong format for that phone. Something has to bridge the gap.
+</Callout>
+
+## Why transcode?
+
+Raw uploads are large and come in many formats. <Term id="transcoding">Transcoding</Term> converts each upload into a set of versions that every device can play well:
+
+- **Several resolutions and bitrates** (bitrate is how many bits per second of video), so a phone on 3G and a TV on fibre each get something suitable.
+- **Widely supported codecs.** A codec is the compression method, such as H.264 or VP9. Newer codecs make smaller files but take more computing power to encode, and older devices may not support them.
+- **A container format**, such as MP4, which wraps the video, audio and metadata together.
+
+Transcoding is slow and CPU-hungry. A long 4K video can take far longer to process than to upload, so the pipeline must run many pieces in parallel.
+
+## Transcoding as a DAG
+
+Different creators want different processing: watermarks, thumbnails, particular resolutions. Rather than hard-coding one sequence, describe the work as a **directed acyclic graph (DAG)**: tasks are nodes, and an arrow from A to B means "B needs A's output". No loops are allowed, so the work always finishes.
+
+A typical DAG: split the upload into video, audio and metadata, then encode the video at several resolutions, create thumbnails and encode audio, then merge the results.
+
+<Activity id="dag-parallel" />
+
+The DAG makes parallelism visible: anything without an arrow between it can run at the same time on different machines. The video can also be cut into short chunks (groups of pictures, a few seconds each) so even a single encode is spread across many workers.
+
+## The architecture
+
+<Activity id="pipeline-match" />
+
+Queues connect the parts. The scheduler puts ready tasks on a task queue; workers pull from it. If a worker dies, the task stays on the queue (or is put back after a timeout) and another worker picks it up. Queues also absorb spikes: if uploads double after a big event, tasks wait a little longer rather than overwhelming the workers.
+
+<Callout type="warning">
+Don't make the uploader wait for transcoding. Return as soon as the upload is stored, show "processing", and notify the creator when it's ready. Long work should always be asynchronous.
+</Callout>
+
+## Adaptive bitrate streaming
+
+Even with several versions, a viewer's network changes from moment to moment. <Term id="adaptive-bitrate-streaming">Adaptive bitrate streaming</Term> handles this:
+
+1. Each version is cut into short **segments**, a few seconds long.
+2. A **manifest** file lists every quality level and where its segments are.
+3. The player downloads the manifest, starts at a modest quality, and measures how fast segments arrive.
+4. For each next segment, it picks the highest quality it can download in time, keeping a buffer of a few seconds ahead.
+
+<Activity id="abr-predict" />
+
+Popular protocols for this are HLS (HTTP Live Streaming, from Apple) and MPEG-DASH. Both use ordinary HTTP requests for each segment, which is exactly what CDNs are good at caching.
+
+<Deeper title="Choosing segment length">
+Short segments (around 2 seconds) let the player react quickly to bandwidth changes and start playing sooner, but mean more requests and a slightly larger manifest. Longer segments (around 6 to 10 seconds) compress a little better and mean fewer requests, but quality adjusts more slowly. Live streaming tends to use shorter segments to keep delay low.
+</Deeper>

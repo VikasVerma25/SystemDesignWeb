@@ -1,0 +1,59 @@
+<Callout type="scenario">
+A user changes their display name. They refresh the page and still see the old one. They refresh again: old name. Five minutes later it finally updates. Nothing crashed; the cache was just doing its job a little too well.
+</Callout>
+
+## Stale data and invalidation
+
+A cache holds a **copy**, and copies go out of date. <Term id="cache-invalidation" /> means removing or updating cached entries when the source data changes. The common options:
+
+- **Wait for the TTL.** Simplest. Data is stale for at most the TTL. Fine for headlines, view counts and recommendations.
+- **Delete on write.** When the app updates the database, it also deletes the cache key, so the next read misses and fetches fresh data. Deleting is usually safer than overwriting the cache, because two concurrent writers could otherwise leave the older value behind.
+- **Update on write**, using one of the write policies below.
+
+Even with delete-on-write, there are small windows where a reader can put an old value back into the cache (for example, a slow read that started before the write finishes after it). That's why teams usually **keep a TTL as a safety net** even when they invalidate actively. Caches typically give you "fresh most of the time", not a hard guarantee.
+
+## Write policies
+
+How writes interact with the cache is a trade-off between speed, freshness and safety:
+
+| Policy | How a write works | Strength | Weakness |
+| --- | --- | --- | --- |
+| <Term id="write-through" /> | Update cache **and** database before confirming | Cache always fresh for written keys | Slower writes; caches data that may never be read |
+| <Term id="write-back" /> | Update cache, confirm, save to database later | Very fast writes; absorbs bursts | Data lost if the cache dies before saving |
+| <Term id="write-around" /> | Write only to the database; cache fills on next read | Cache isn't flooded with data nobody reads | First read after a write is a miss |
+
+Write-around (often combined with delete-on-write) is the usual pairing with cache-aside. Write-back fits cases where losing a few seconds of updates is acceptable, such as view counters, and is a poor fit for orders or payments.
+
+<Activity id="write-policy" />
+
+## Eviction: when the cache is full
+
+Memory is limited, so the cache must choose what to drop. That's <Term id="eviction" />:
+
+- <Term id="lru">LRU</Term> (least recently used) drops the item untouched for longest. A good default, since recently used data tends to be used again.
+- **LFU** (least frequently used) drops the item used least often. Better when some items are steadily popular, but slower to adapt when popularity shifts.
+- **TTL expiry** removes entries as they age, whatever the memory pressure.
+
+<Activity id="lru-predict" />
+
+## Stampedes
+
+A <Term id="cache-stampede" /> (or thundering herd) happens when a very popular key expires. Thousands of requests miss in the same instant, and all of them query the database for the same value. The database slows down, the cache stays empty longer, and more requests pile up.
+
+Common defences:
+
+- **Request coalescing / locking:** only the first request on a miss rebuilds the value; the others wait briefly or get the old value.
+- **Jittered TTLs:** add randomness so keys cached together don't all expire together.
+- **Refresh early:** rebuild popular keys in the background shortly before they expire.
+
+The same thing happens on a larger scale when a whole cache cluster restarts empty, so warm it up gradually or limit database traffic while it refills.
+
+<Activity id="stampede-flaw" />
+
+## Hot keys
+
+A <Term id="hot-key" /> is a single key with huge traffic, such as a celebrity's profile during breaking news. A distributed cache stores each key on one server, so that one server can be overwhelmed even though the cluster as a whole has plenty of room. Fixes include a small in-process cache in front for the hottest keys, or storing several copies of the key (for example with a suffix like `-1` to `-4`) and reading a random copy.
+
+<Deeper title="What happens when the cache itself goes down?">
+With cache-aside, reads fall through to the database. If the database was sized assuming a 95% hit ratio, it suddenly gets twenty times its usual reads and may fall over too. Run the cache replicated, protect the database with limits on concurrent queries, and know how much traffic the database could survive alone. A cache is a performance layer, but at high traffic it quietly becomes something your availability depends on.
+</Deeper>

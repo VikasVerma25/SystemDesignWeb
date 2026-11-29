@@ -1,0 +1,60 @@
+<Callout type="scenario">
+Your app stores tweets, orders or chat messages across dozens of database shards. Every new record needs an id, and no two may ever clash. With one database you'd just use auto-increment. With many machines, who hands out the next number?
+</Callout>
+
+## Why this is harder than it looks
+
+On a single database, an auto-incrementing <Term id="primary-key">primary key</Term> is perfect: 1, 2, 3… guaranteed unique. But once data is spread over many machines, each machine counting on its own would hand out the same numbers, and sending every insert to one central counter makes that counter a bottleneck and a <Term id="single-point-of-failure">single point of failure</Term>.
+
+## Step 1: pin down the requirements
+
+"Generate unique ids" is too vague to design for. Typical answers when you ask:
+
+- **Unique**: never repeated, ever.
+- **Numeric**, and **fits in 64 bits** (a standard database `BIGINT`, compact in indexes).
+- **Roughly ordered by time**: an id made later is usually bigger, so sorting by id roughly sorts by creation time.
+- **High throughput**: say over 10,000 ids per second across the system, with low latency.
+- **Highly available**: id generation must not stop when one machine fails.
+
+Each requirement rules out some designs, so keep them visible as you compare.
+
+## Option 1: multi-master auto-increment
+
+Give each of k database servers its own sequence that steps by k. With k = 3: server 1 issues 1, 4, 7…; server 2 issues 2, 5, 8…; server 3 issues 3, 6, 9…
+
+- **Good:** numeric, 64-bit, no central counter.
+- **Weak:** ids aren't time-ordered across servers (a busy server races ahead of a quiet one), and adding or removing a server changes k, so the scheme is awkward to resize.
+
+## Option 2: UUIDs
+
+A <Term id="uuid" /> is a 128-bit value any machine can generate on its own. Random (version 4) UUIDs use 122 random bits, so the chance of a collision is negligible for any realistic volume.
+
+- **Good:** no coordination at all; scales perfectly; nothing to fail.
+- **Weak:** 128 bits, not 64; not numeric in the usual sense; random UUIDs carry no time order, which also makes database index inserts scattered rather than sequential.
+
+<Activity id="uuid-fit" />
+
+<Callout type="tip">
+UUIDs are a perfectly good answer when the requirements allow 128-bit ids and don't need ordering. Newer time-ordered variants (such as UUID version 7) put a timestamp first, fixing the ordering problem but still taking 128 bits.
+</Callout>
+
+## Option 3: a ticket server
+
+Run one dedicated database whose only job is auto-increment. Every service asks it for the next id. (Flickr popularised this approach.)
+
+- **Good:** simple, numeric, ordered, easy to build.
+- **Weak:** every id needs a network call to one place, which is a bottleneck and a single point of failure. Running two ticket servers (one issuing odd numbers, one even) helps availability but brings back the ordering and resizing problems of option 1.
+
+A common improvement is to fetch ids in **batches**: a service asks for 1,000 at a time and hands them out locally. Far fewer calls, though ids are no longer ordered across services and unused ids in a batch are lost if the service restarts.
+
+<Activity id="options-match" />
+
+## Where this leaves us
+
+| Approach | 64-bit numeric | Time-ordered | No central bottleneck |
+| --- | --- | --- | --- |
+| Multi-master auto-increment | Yes | No | Yes |
+| UUID (random) | No | No | Yes |
+| Ticket server | Yes | Yes | No |
+
+None ticks every box. The next unit builds an id that does, by packing a timestamp and a machine id into 64 bits.

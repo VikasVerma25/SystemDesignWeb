@@ -1,0 +1,62 @@
+<Callout type="scenario">
+Your team proudly reports "average response time: 80 ms". Yet support tickets keep saying the app sometimes hangs for seconds. Both are true. This lesson explains how, and gives you the vocabulary interviewers use for speed.
+</Callout>
+
+## Latency and throughput are different things
+
+- <Term id="latency" /> is **how long one request takes**, from sending it to getting the answer. Measured in milliseconds.
+- <Term id="throughput" /> is **how much work gets done per unit of time**, usually requests per second.
+
+<Callout type="analogy">
+A motorway. Latency is how long your journey takes. Throughput is how many cars pass a point each hour. Adding lanes raises throughput without making any single journey faster. A traffic jam makes both worse.
+</Callout>
+
+They are linked but not the same. Adding servers usually raises throughput while latency stays about the same. Batching work (say, writing 100 rows at once) can raise throughput but makes each item wait longer. And as a system nears its capacity, requests start queueing, so latency climbs sharply even though throughput has stopped rising.
+
+<Activity id="latency-or-throughput" />
+
+## Why averages mislead: percentiles
+
+Latency varies from request to request. Most are quick; a few are slow because of a cold cache, a garbage-collection pause, a retry or a busy disk. An average blends them into one number that hides the slow ones.
+
+<Term id="percentile">Percentiles</Term> describe the spread instead. Sort all request times from fastest to slowest:
+
+- **p50** (the median): half of requests are faster than this.
+- **p95**: 95% are faster; 1 in 20 is slower.
+- **p99**: 99% are faster; 1 in 100 is slower.
+
+A service might have p50 = 40 ms, p99 = 900 ms and an average of 80 ms. The average looks great, but 1% of requests take most of a second. Those slow requests are the <Term id="tail-latency">tail latency</Term>.
+
+The tail matters more than it looks:
+
+- A busy user makes hundreds of requests a day, so they'll hit the p99 regularly.
+- One page often calls many backend services at once and must wait for the **slowest** one. The more calls, the more likely one of them lands in the tail.
+
+<Activity id="fanout-estimate" />
+
+That's why teams set targets on p95 or p99, not on averages.
+
+## Rough orders of magnitude
+
+You don't need exact numbers in an interview, but you do need to know which operations are **thousands of times** slower than others. These are **approximate, rounded figures** for typical modern hardware; real values vary widely.
+
+| Operation | Rough time |
+| --- | --- |
+| Read from main memory (RAM) | ~100 nanoseconds |
+| Random read from an SSD | ~100 microseconds |
+| Round trip within one data centre | ~0.5 milliseconds |
+| Read 1 MB sequentially from an SSD | ~1 millisecond |
+| Disk seek on a spinning hard drive | ~10 milliseconds |
+| Round trip between continents (e.g. Europe to the US) | ~100 milliseconds |
+
+Takeaways from the table, which matter more than the digits:
+
+- **Memory is roughly a thousand times faster than an SSD read.** That's why caches work.
+- **A network call inside a data centre is cheap but not free.** Fifty sequential calls add up.
+- **Crossing continents costs about 100 ms per round trip**, limited ultimately by the speed of light. That's why CDNs and regional servers exist.
+
+<Activity id="latency-order" />
+
+<Deeper title="Little's law: linking latency and throughput">
+For a stable system, the average number of requests in progress equals throughput × average latency. If a service handles 1,000 requests per second and each takes 0.2 seconds, about 200 requests are in flight at any moment. If latency doubles to 0.4 seconds at the same throughput, 400 are in flight, so you need twice the threads or connections. It's a handy back-of-the-envelope check when sizing servers.
+</Deeper>

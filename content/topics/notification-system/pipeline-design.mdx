@@ -1,0 +1,61 @@
+<Callout type="scenario">
+You sketch a first design: services call a notification server, which calls APNs, FCM, the SMS provider and the email provider. The interviewer asks: "What happens when the SMS provider takes five seconds to respond, during a 10-million-message campaign?" Time to improve it.
+</Callout>
+
+## The first attempt and its problems
+
+The simplest design puts everything in one place: one server receives requests, looks up contact details, builds each message and calls the provider, waiting for the reply.
+
+<Activity id="single-server-flaw" />
+
+Three problems stand out:
+
+1. **Single point of failure.** One server going down stops every notification.
+2. **Hard to scale.** Database lookups, template rendering and provider calls all compete for the same machine.
+3. **Tightly coupled to providers.** A slow provider ties up the server, and every caller waits too.
+
+## The improved design
+
+Split the work into stages, joined by queues:
+
+1. **Notification servers** (several, behind a load balancer) expose an internal API to other services. They validate requests, check the user's settings, look up contact details and templates, and build the final message.
+2. **Message queues, one per channel**: push (iOS), push (Android), SMS and email. The server puts the message on the right queue and returns straight away.
+3. **Workers** for each channel pull messages from their queue and call the provider.
+4. A **database** holds users, devices, settings and templates, with a **cache** in front because the same lookups happen constantly.
+5. A **notification log** records every message and its outcome.
+
+Because the servers keep no state between requests, you can add more of them as load grows. This is <Term id="horizontal-scaling">horizontal scaling</Term>, and it applies to the workers too.
+
+## Why queues help
+
+A queue is a buffer between "someone wants this sent" and "it's being sent".
+
+- **Bursts are absorbed.** A campaign can enqueue 10 million messages in minutes; workers drain them as fast as providers allow.
+- **Failures are isolated.** If the SMS provider is slow, the SMS queue grows, but push and email queues keep moving.
+- **Each side scales on its own.** Add SMS workers without touching the notification servers.
+
+<Callout type="analogy">
+Think of a post office. You hand your letter over the counter and leave; you don't wait while it's driven to the destination. Sorting into separate bags for each region means a road closure in one region doesn't delay the rest.
+</Callout>
+
+## Templates
+
+Most notifications follow a pattern: `Your order {order_number} has shipped.` Storing **templates** keeps wording consistent, lets non-engineers edit messages, and supports translations. The calling service sends a template ID plus the values to fill in, and the notification server renders the final text.
+
+## The flow, end to end
+
+<Activity id="send-order" />
+
+The calling service's request returns as soon as the message is on the queue. That's a deliberate choice: callers don't need to know when the phone actually buzzed, and they shouldn't be slowed down by provider delays.
+
+<Deeper title="Where do scheduled and bulk sends fit?">
+Marketing campaigns usually aren't triggered by one API call per user. A scheduler (or a campaign service) reads the target audience in batches and calls the notification servers, or enqueues messages directly. Batching the audience read and sending at a controlled pace stops a single campaign from flooding the system and the providers. Giving transactional messages (passcodes, payment receipts) their own higher-priority queue means they never wait behind a campaign.
+</Deeper>
+
+## Trade-offs of this design
+
+- **More moving parts.** Queues and workers must be deployed, monitored and scaled. For a small app sending a few thousand emails a day, a single service calling an email API may be perfectly fine.
+- **Asynchronous by nature.** Callers can't get "delivered" as a synchronous answer. If they need delivery status, they look it up later from the notification log.
+- **Queues can grow.** If workers fall behind for long, messages arrive late. Monitor queue depth and scale workers before users notice.
+
+In the next unit you'll make this pipeline reliable: what happens when sends fail, how duplicates arise, and how users stay in control.

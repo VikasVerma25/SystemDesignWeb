@@ -1,0 +1,71 @@
+<Callout type="scenario">
+"Design a key-value store." That's the whole question. It sounds small, but it's really asking whether you can put replication, partitioning, consistency and failure handling together into one working system. Start where every good interview answer starts: what exactly are we building?
+</Callout>
+
+## What a key-value store is
+
+A <Term id="key-value-store">key-value store</Term> is the simplest kind of database. Every value is stored under a unique key, and the interface is tiny:
+
+```
+put(key, value)   → store or overwrite the value
+get(key)          → return the value for key, or "not found"
+delete(key)
+```
+
+The store doesn't look inside values. They might be a user session, a shopping cart or a cached web page; to the store they're just bytes. That simplicity is exactly why key-value stores scale so well. Well-known examples include Amazon DynamoDB, Redis, and Cassandra (which is a wide-column store built on the same ideas).
+
+## Step 1: clarify requirements
+
+Before drawing anything, ask questions whose answers change the design.
+
+<Activity id="kv-questions" />
+
+A typical set of answers in the interview might be:
+
+- **Small values**, under about 10 KB each.
+- **Big data**: billions of keys, terabytes in total.
+- **High availability**: the store should keep answering even when machines fail.
+- **Low latency**: reads and writes in a few milliseconds.
+- **Scalable**: add machines to add capacity, with no downtime.
+- **Tunable consistency**: some uses can tolerate stale reads; others can't.
+
+Write these down. They'll justify every later decision.
+
+## Step 2: estimate the size
+
+<Activity id="kv-storage" />
+
+## Step 3: start with one server
+
+The simplest possible version is a **hash table in memory** on one machine. Lookups and updates take constant time on average, so it's extremely fast. You can stretch it a bit further:
+
+- **Compress** values to fit more into memory.
+- Keep only **frequently used** data in memory and the rest on disk.
+
+But it hits two walls that no amount of tuning removes:
+
+1. **Capacity.** Memory and disk on one machine are limited. Terabytes of data won't fit.
+2. **Availability.** One machine is a single point of failure. When it reboots or dies, the whole store is gone.
+
+<Callout type="tip">
+Saying the single-server version out loud, then explaining why it fails *your stated requirements*, shows the interviewer that you're choosing a distributed design for a reason, not out of habit.
+</Callout>
+
+## Step 4: the shape of the distributed design
+
+To meet the requirements, the data must be spread over many machines, and each piece must be copied. That gives us a list of sub-problems, each of which you've already met:
+
+| Sub-problem | Building block |
+| --- | --- |
+| Which node holds which key? | Consistent hashing |
+| How do we survive node failures? | Replication |
+| What do reads promise? | Quorums and the CAP choice |
+| What if replicas disagree? | Conflict resolution |
+| How do we notice and recover from failures? | Gossip, hinted handoff, Merkle trees |
+| How does each node store data efficiently? | Commit log, memtable, SSTables |
+
+The next unit puts the first five together; the last unit looks inside a single node.
+
+<Deeper title="CAP choice for this store">
+Because the requirements stress high availability, most interview answers choose an **AP** design (in the style of Amazon's Dynamo): during a network partition, keep accepting reads and writes and reconcile later. That's a choice, not the only answer. If the interviewer says the store will hold account balances, a **CP** design that refuses requests it can't confirm would be more appropriate. Say which you're choosing and why.
+</Deeper>

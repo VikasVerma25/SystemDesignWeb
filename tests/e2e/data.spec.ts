@@ -49,6 +49,7 @@ test("import rejects a file that isn't a backup, without touching progress", asy
 
 test("corrupted storage: non-blocking notice, fresh start, copy kept and downloadable", async ({ page }) => {
   await page.goto("/");
+  await expect(page.getByText("Start here")).toBeVisible(); // hydrated: the store has done its first read
   await page.evaluate(() => localStorage.setItem("sdp:state", "{definitely not json"));
   await page.reload();
   await expect(page.getByRole("status").filter({ hasText: "couldn't be read" })).toBeVisible();

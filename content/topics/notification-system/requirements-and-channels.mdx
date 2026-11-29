@@ -1,0 +1,68 @@
+<Callout type="scenario">
+"Design a notification system." Your phone buzzes with a delivery update, an email confirms a payment, a text gives you a login code. The interviewer wants one system behind all of these. Before drawing anything, you need to know which channels, how many messages, and how quickly they must arrive.
+</Callout>
+
+## Scope it first
+
+Good clarifying questions and typical answers:
+
+| Question | Typical answer |
+| --- | --- |
+| Which channels? | Push notifications, SMS and email |
+| Real-time? | Soft real-time: as fast as possible, but a few seconds' delay under load is fine |
+| Which devices? | iOS, Android, and desktop browsers or laptops |
+| Who triggers them? | Other services (payments, shipping) and scheduled jobs (marketing) |
+| Can users opt out? | Yes, per channel and per category |
+| How many per day? | About 10 million push, 1 million SMS and 5 million email |
+
+"Soft real-time" is worth saying out loud. It means you can put messages on a queue and send them a moment later, which makes the whole design far easier than a hard guarantee would.
+
+## You don't deliver the message yourself
+
+This surprises many beginners. Your servers can't open a connection to someone's phone and show a banner. Each channel goes through a **third-party provider**:
+
+- A <Term id="push-notification">push notification</Term> to an iPhone goes through Apple Push Notification service (**APNs**). Android goes through Firebase Cloud Messaging (**FCM**). Phones keep one connection open to their platform's push service, which is how messages arrive even when your app is closed.
+- **SMS** goes through an SMS gateway company (for example Twilio), which has agreements with mobile networks.
+- **Email** goes through an email delivery service (for example SendGrid or Amazon SES), which handles sending reputation and spam filters.
+
+Your system decides *what* to send, *to whom* and *when*, then hands the message to the right provider using its <Term id="api">API</Term>.
+
+<Activity id="channel-match" />
+
+<Callout type="warning">
+**Treating providers as always available.** Providers have outages, rate limits and slow periods of their own. Assume any of them can fail, and design so one failing provider doesn't stop the other channels.
+</Callout>
+
+## Collecting contact details
+
+To send anything, you need an address for each channel:
+
+- **Push:** when the app is installed and the user allows notifications, the platform gives the app a <Term id="device-token">device token</Term>. The app sends it to your servers.
+- **SMS and email:** the phone number and email address are collected at sign-up.
+
+A simple data model:
+
+| Table | Columns |
+| --- | --- |
+| users | user_id, email, phone_number, country, created_at |
+| devices | device_id, user_id, device_token, platform (ios / android), last_seen_at |
+
+The separate devices table matters because one user can have several devices, and tokens change when an app is reinstalled.
+
+<Activity id="device-token-mcq" />
+
+## How much traffic?
+
+Add up the daily volumes: 10 million + 1 million + 5 million = 16 million notifications a day. Spread evenly over 86,400 seconds that's only about 185 per second, which one machine could almost handle.
+
+But traffic isn't even. A marketing campaign or a breaking-news alert sends millions of messages at once, and a big sale might send several campaigns in an hour. The interesting number is the **peak**, not the average.
+
+<Activity id="campaign-peak" />
+
+<Deeper title="Provider limits shape the design too">
+Providers enforce their own sending limits and charge per message, especially for SMS, where each text can cost a few pence. That gives you two more reasons to control the rate you send at: staying under provider limits, and not spending money on messages users have opted out of. Both point towards queues that absorb bursts and workers that send at a controlled pace.
+</Deeper>
+
+## What you have so far
+
+You've pinned down three channels, the providers behind them, the contact details you must store, and a traffic shape with a modest average and very large peaks. The next unit turns this into an architecture that can absorb those peaks without losing messages.

@@ -1,0 +1,55 @@
+<Callout type="scenario">
+The crawler is polite and prioritised, but it's crawling at 80 pages per second instead of 400, its storage is filling with identical copies of the same pages, and one night it got stuck downloading a calendar website's pages for the year 2391.
+</Callout>
+
+## A fast downloader
+
+Downloading a page is mostly **waiting**: for DNS, for the connection, for the remote server. The CPU sits idle. So speed comes from avoiding or overlapping that waiting.
+
+<Activity id="downloader-speed" />
+
+A closer look at each idea:
+
+- **Many workers on many servers.** The URL space is split across crawl servers, each running many download threads. Splitting by host (for example with consistent hashing) keeps each host's URLs on one server, which makes politeness easy, and lets you add or remove servers without reshuffling everything.
+- **Cache DNS.** Looking up a host name can take anywhere from tens to hundreds of milliseconds, and some DNS libraries handle one lookup at a time. Since many URLs share a host, keep a local cache of host → IP address, refreshed periodically.
+- **Locality.** A crawl server in Europe downloads European sites faster than one in the US. Spread crawl servers geographically and assign hosts to nearby servers.
+- **Short timeouts.** Some servers respond very slowly or not at all. Give up after a few seconds and move on (perhaps retrying later), rather than letting a worker wait for a minute.
+
+## Duplicate content
+
+A large share of the web is duplicated: the same article on several sites, printer-friendly versions, pages that differ only by tracking parameters in the URL. Storing them all wastes space and pollutes the search index.
+
+Comparing every new page character by character against billions of stored pages is impossible. Instead, compute a **hash** (a short fingerprint, such as a 64-bit or 128-bit checksum) of each page's content. Store the hashes in a fast lookup set. If a new page's hash is already there, it's a duplicate; drop it.
+
+<Deeper title="What about near-duplicates?">
+An exact hash changes completely if one character changes, so two copies of an article with different adverts in the sidebar look different. Near-duplicate detection uses techniques like SimHash or MinHash, which produce fingerprints that are similar when pages are similar. That's often beyond the scope of an interview, but mentioning it shows you know exact hashing has limits.
+</Deeper>
+
+## URLs already seen
+
+Separately, the crawler must not add a URL to the frontier if it was already visited or is already waiting. With billions of URLs, a plain set of every URL takes a lot of memory (a billion URLs at around 100 bytes each is about 100 GB).
+
+A <Term id="bloom-filter">Bloom filter</Term> is a compact alternative. It answers "have I seen this?" using a bit array and a few hash functions, in a fraction of the space. The catch: it can occasionally say "yes, seen" for a URL it hasn't seen (a false positive), though it never says "not seen" for one it has.
+
+<Activity id="bloom-mcq" />
+
+A hash set gives exact answers at a higher memory cost; a Bloom filter gives approximate answers cheaply. For a crawler, skipping a tiny fraction of pages is usually acceptable, so Bloom filters are a common choice. Either can be sharded across servers by URL hash.
+
+## Traps and junk
+
+Some parts of the web are actively hostile to crawlers, or just badly built. A <Term id="spider-trap">spider trap</Term> generates infinite URLs, and every one is new, so the "seen" checks don't help.
+
+<Activity id="trap-short" />
+
+Other junk to filter: spam pages stuffed with keywords, advertising link farms, and auto-generated pages with little real content. Filters based on content quality and blocklists help, and so does priority: low-value pages simply sink to the bottom of the frontier.
+
+## Staying robust
+
+At this scale, something is always failing. Plan for it:
+
+- **Save crawl state.** Periodically persist the frontier, the seen sets and progress, so a crashed server restarts where it left off instead of from scratch.
+- **Handle exceptions everywhere.** Malformed HTML, invalid encodings and huge pages are normal. Catch errors per page so one bad page never crashes a worker.
+- **Validate data.** Check page sizes, content types and URLs before processing; cap the size of any single download.
+- **Spread load with consistent hashing.** When a crawl server dies, its hosts move to the remaining servers without reassigning everything.
+
+When you've worked through these ideas, try the **Web crawler** interview problem in the Practice area to design it end to end.

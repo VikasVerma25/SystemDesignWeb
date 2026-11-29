@@ -1,0 +1,55 @@
+<Callout type="scenario">
+The interviewer is happy with the cluster design and zooms in: "A write arrives at one replica. What does that machine actually do with it? And how does it find a key quickly when there are terabytes on disk?"
+</Callout>
+
+## The idea: make writes sequential
+
+Disks (even SSDs) are much faster at appending to the end of a file than at updating data scattered all over it. Many key-value stores, including Cassandra-style designs, therefore **never update data in place**. They append, sort in memory, and write big sorted files. This family of designs is called a log-structured merge tree (LSM tree).
+
+## The write path
+
+1. **Commit log.** The write is first appended to the <Term id="write-ahead-log">commit log</Term> on disk. This is purely for crash recovery.
+2. **Memtable.** The key and value are then inserted into the <Term id="memtable">memtable</Term>, a sorted structure in memory. The write can now be acknowledged.
+3. **Flush.** When the memtable reaches a size threshold, it's written to disk in one sequential pass as an <Term id="sstable">SSTable</Term>, a sorted file that's never modified afterwards. A fresh memtable takes over, and the commit log entries it covered can be discarded.
+
+<Activity id="write-path-steps" />
+
+Because SSTables are never changed, an update to key `k` simply appears in a newer SSTable (or the memtable), and newer always wins. A **delete** is written as a special marker, a *tombstone*, that hides older values.
+
+## What if the node crashes?
+
+<Activity id="crash-recovery" />
+
+## The read path
+
+To find key `k`, the node checks places from newest to oldest:
+
+1. **Memtable.** If `k` is there, that's the latest value. Done.
+2. **SSTables, newest first.** The first one that holds `k` has the answer.
+
+Checking every SSTable on disk would be slow, so each SSTable comes with a <Term id="bloom-filter">Bloom filter</Term> kept in memory. It answers "could `k` be in this file?" with **definitely not** or **maybe**. The node skips every "definitely not" file and only reads the "maybe" ones. Each SSTable also has a small index so a "maybe" file needs only one or two disk reads.
+
+<Activity id="bloom-predict" />
+
+<Deeper title="How a Bloom filter works">
+A Bloom filter is a row of bits, all starting at 0, plus a few hash functions. To add a key, hash it with each function and set those bit positions to 1. To check a key, hash it the same way: if any of those bits is 0, the key was never added (**definitely not**). If all are 1, the key was probably added, but those bits might have been set by other keys (**maybe**). More bits per key means fewer false positives; about 10 bits per key gives roughly a 1% false-positive rate with a well-chosen number of hash functions.
+</Deeper>
+
+## Compaction
+
+Flushing creates more and more SSTables, and reads must consider more files. <Term id="compaction">Compaction</Term> runs in the background, merging several SSTables into one: since each is sorted, merging is a fast sequential pass. It keeps only the newest value of each key and drops values hidden by tombstones, reclaiming space.
+
+Compaction is a trade-off. It uses disk bandwidth and CPU that live traffic would like, so stores throttle it and offer different strategies depending on whether the workload is write-heavy or read-heavy.
+
+## Trade-offs of this design
+
+| | Benefit | Cost |
+| --- | --- | --- |
+| Commit log + memtable | Very fast, sequential writes | Memory for the memtable; log replay on restart |
+| Immutable SSTables | No in-place updates, simple concurrency | A key may need checking in several files |
+| Bloom filters | Skip most files on reads | Memory, and occasional false positives |
+| Compaction | Fewer files, reclaimed space | Background I/O that competes with traffic |
+
+<Callout type="tip">
+An alternative engine, the B-tree (used by most relational databases), updates data in place and is usually better for read-heavy workloads. LSM trees shine when writes dominate. Mentioning both shows you know there's a choice.
+</Callout>

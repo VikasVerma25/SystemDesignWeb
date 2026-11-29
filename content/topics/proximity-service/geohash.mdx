@@ -1,0 +1,57 @@
+<Callout type="scenario">
+Your table holds 200 million businesses, each with a latitude and longitude. A user asks for everything within 1 km. Checking the distance to every single business would take far too long, so you need an index. But which one?
+</Callout>
+
+## Why ordinary indexes struggle
+
+An <Term id="index">index</Term> on a column makes "find rows where this value is in a range" fast. The trouble is that a location has **two** values. An index on latitude finds everything in a thin band around the planet; an index on longitude finds everything in a thin band from pole to pole.
+
+<Activity id="naive-flaw" />
+
+What we want is a <Term id="geospatial-index">geospatial index</Term>: a way to turn a 2D location into something a normal index can search, so one lookup returns a small area. Most methods work by **dividing the map into cells** and recording which cell each business is in.
+
+## Option 1: an evenly divided grid
+
+Cover the world with equal squares and store each business's square. It's simple, but the world isn't evenly populated. A square in central London might hold thousands of businesses while a square in the ocean holds none. Busy cells are slow to search; empty cells waste space. Finding a cell's neighbours is also fiddly.
+
+## Option 2: geohash
+
+<Term id="geohash">Geohash</Term> divides the world more cleverly:
+
+1. Split the world in half by longitude. West is 0, east is 1.
+2. Split the chosen half by latitude. South is 0, north is 1.
+3. Keep alternating, adding one bit each time.
+4. Every 5 bits become one character from a 32-character alphabet (digits and letters).
+
+The result is a short string like `gcpvj`. Each extra character divides a cell into 32 smaller cells, so **longer means more precise**:
+
+| Length | Approximate cell size |
+| --- | --- |
+| 4 | 39 km × 19.5 km |
+| 5 | 4.9 km × 4.9 km |
+| 6 | 1.2 km × 0.6 km |
+| 7 | 153 m × 153 m |
+
+The big win: a location becomes **one string column**. Businesses in the same cell share the same prefix, so "everything in cell `gcpvj`" is a fast prefix search on an ordinary database index.
+
+<Activity id="precision-mcq" />
+
+## The boundary problem
+
+Geohash has one catch you must mention in an interview. A long shared prefix means two points are close, but two close points don't always share a prefix.
+
+<Activity id="boundary-predict" />
+
+The fix is cheap: compute the **8 neighbouring cells** of the user's cell (a simple calculation on the geohash itself) and query all 9. Then compute the exact distance for each result and drop anything outside the radius, since the 9 cells form a square bigger than the search circle.
+
+<Callout type="warning">
+A related issue: if there aren't enough results in the 9 cells, don't just return a short list. Widen the search by removing the last character of the geohash (moving to a bigger cell) and search again.
+</Callout>
+
+<Callout type="tip">
+Store businesses with a geohash of a fixed length per supported radius, or store the longest one and query by prefix. Both work; say which you choose and why.
+</Callout>
+
+<Deeper title="Why alternate longitude and latitude?">
+Interleaving the bits means each character narrows both directions at once, so cells stay roughly square-ish rather than becoming long strips. It also means that, on the whole, points close together in the 1D string are close together on the map, which is what makes prefix search work. The equator and the prime meridian are where this breaks down most dramatically: points a few metres apart can have entirely different first characters.
+</Deeper>

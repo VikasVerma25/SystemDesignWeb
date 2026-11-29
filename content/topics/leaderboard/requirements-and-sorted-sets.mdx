@@ -1,0 +1,60 @@
+<Callout type="scenario">
+A mobile game has 5 million daily players. Every time someone wins a match, they want to see their new rank straight away, and the home screen shows the top 10 for this month. Your interviewer asks: how do you rank millions of players in real time?
+</Callout>
+
+## Pin down the requirements
+
+Start, as always, by agreeing what the system must do. A typical scope:
+
+- **Functional:** add points when a player wins; show the top 10 this month; show a player's own rank, ideally with a few players above and below them.
+- **Non-functional:** updates appear within a second or so; reads are fast (tens of milliseconds); scores must not be lost.
+- **Out of scope for now:** anti-cheat, friends-only leaderboards, prizes.
+
+Now some rough numbers, with the assumptions stated. Say 5 million <Term id="dau">daily active users</Term> each play 10 matches a day. That's 50 million score updates a day. Dividing by 86,400 seconds gives about 580 updates per second on average; allowing 5× for evening peaks, roughly 2,900 per second. Reads (viewing the leaderboard) are probably higher, but similar in order of magnitude.
+
+Those rates aren't scary. What makes leaderboards interesting is the **rank query**.
+
+## Why ORDER BY struggles
+
+The obvious design is a table of `(player_id, month, score)` and a query that sorts by score. "Top 10" is fine if there's an <Term id="index" /> on score: the database reads the first 10 entries of the index.
+
+But "what is **my** rank?" means "how many players have a higher score than me?" For a player near the bottom of 25 million, that's a count over most of the table. Do that thousands of times per second, while scores are changing underneath, and the database spends its life recounting.
+
+<Activity id="lb-why-not-sql" />
+
+Caching the ranks doesn't really help either: every win changes the rank of everyone the player overtakes, so the cache would be stale almost instantly.
+
+## Sorted sets: ranks kept up to date
+
+<Term id="redis" /> offers a data type built for exactly this: the <Term id="sorted-set">sorted set</Term>. Each member (a player id) has a score, and Redis keeps members ordered by score at all times. Internally it combines a hash table (find a member's score instantly) with a skip list (an ordered structure that can find a position or a rank in O(log n) steps).
+
+The point: the ordering is maintained **as scores change**, so asking for a rank doesn't require re-sorting anything.
+
+<Activity id="lb-commands-match" />
+
+The everyday operations:
+
+| Need | Command | Cost |
+| --- | --- | --- |
+| Add points after a win | `ZINCRBY lb:2026-11 1 player42` | O(log n) |
+| Top 10 | `ZREVRANGE lb:2026-11 0 9 WITHSCORES` | O(log n + 10) |
+| My rank | `ZREVRANK lb:2026-11 player42` | O(log n) |
+| Me and my neighbours | `ZREVRANGE lb:2026-11 r-4 r+4` | O(log n + 9) |
+
+For "my neighbours", first fetch your rank `r` (0-based), then read the range around it. With 25 million players, log₂ of 25 million is about 25, so each operation takes a few dozen steps rather than millions.
+
+**Monthly leaderboards** are simply separate keys: `lb:2026-11`, `lb:2026-12` and so on. A new month starts with an empty set; the old one can be archived to a database and expired.
+
+## Will it fit?
+
+Redis keeps everything in memory, so check the size.
+
+<Activity id="lb-memory-estimate" />
+
+A few gigabytes fits on one node. For most games, one primary plus a replica is a perfectly good answer; resist sharding before the numbers demand it.
+
+<Deeper title="Ties and the high-level flow">
+**Ties.** When two players have the same score, Redis orders them by member name, which is arbitrary from the player's point of view. If "whoever got there first ranks higher" matters, fold time into the score, for example score × 10¹⁰ + (a large constant − timestamp), so equal points are broken by earlier achievement. State this as a choice, not a must.
+
+**Flow.** The client never writes scores directly (it could cheat). The game server reports the result to a leaderboard service, which records the event in a database and applies ZINCRBY to Redis. The client reads top-10 and rank through the same service's API.
+</Deeper>

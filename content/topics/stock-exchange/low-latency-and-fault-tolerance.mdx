@@ -1,0 +1,56 @@
+<Callout type="scenario">
+Most of this course has pushed you towards spreading work across many machines. A stock exchange's core does almost the opposite: it squeezes the critical path onto as few machines as possible. Why, and how does it survive one of those machines failing?
+</Callout>
+
+## Where latency comes from
+
+At exchange speeds, the expensive things aren't the matching logic itself (adding to a linked list takes nanoseconds) but everything around it:
+
+| Source | Rough cost (order of magnitude) |
+| --- | --- |
+| Reading from main memory | about 100 nanoseconds |
+| A network round trip inside one data centre | about 500 microseconds |
+| A write to a database on another machine | milliseconds |
+
+These are rough, commonly quoted figures, not guarantees, but the ratios are what matter: one network hop costs thousands of memory reads. A design with five networked services on the critical path spends most of its time on the wire.
+
+## How exchanges cut latency
+
+The usual answer is to remove work from the critical path:
+
+- **One server for the critical path.** Gateway hand-off, sequencer, risk checks and matching engine run on the same machine and pass messages through **shared memory**, often a memory-mapped event store that both writes the log and acts as the message bus.
+- **A single thread per symbol.** The matching engine for a symbol (or a group of symbols) runs on one thread, pinned to one CPU core. No locks, no context switches, no waiting for other threads.
+- **Everything else off the critical path.** Market data, reporting and analytics read the outbound log on other cores or machines.
+- **Scale by symbol.** Different symbols are independent, so they're spread across servers. Throughput grows by adding servers; latency for each symbol stays low.
+
+<Activity id="se-multithread-flaw" />
+
+Single-threaded doesn't mean slow. A tight loop processing messages from memory can handle millions of messages per second on one core, comfortably above the 43,000 orders per second averaged across all symbols in our estimate.
+
+<Activity id="se-latency-techniques" />
+
+## Fault tolerance: the hot standby
+
+Putting the critical path on one machine creates an obvious <Term id="single-point-of-failure">single point of failure</Term>. The answer builds directly on the sequencer.
+
+Because the matching engine is **deterministic**, any copy that applies the same sequenced events in the same order reaches the same order book. So each primary has a **hot standby** (sometimes several, including one in another data centre) that:
+
+1. Receives the same sequenced event log, through <Term id="replication" />.
+2. Runs the same matching code on it, keeping an identical book in memory.
+3. Doesn't publish anything while the primary is healthy.
+
+When the primary fails, the standby already has the state. It's promoted and continues from the next sequence number. No reload from disk, no lost book.
+
+<Activity id="se-failover-answer" />
+
+<Callout type="warning">
+The hard part of failover isn't copying state, it's deciding that the primary is really dead. If a slow primary and a newly promoted standby both match orders, the market sees two different versions of reality. Use a reliable leader election (for example a consensus protocol such as Raft) and fence the old primary.
+</Callout>
+
+## What we simplified
+
+Be explicit with your interviewer about what's out of scope: opening and closing auctions, circuit breakers that halt trading, multiple order types, clearing and settlement, co-location (trading firms renting space next to the exchange's servers) and the regulation that governs fair access. Each could be its own discussion. A clear, honest scope is part of a strong answer.
+
+<Deeper title="Why not just use a big database?">
+A relational database could store the order book and run matching in transactions. It would be correct, and for a small venue it might be fine. But each order would need several network round trips and disk syncs, putting latency in the milliseconds and making throughput depend on the database's locking. The in-memory, single-threaded, event-log design trades that simplicity for microsecond latency and deterministic replay, which is what an exchange is judged on.
+</Deeper>

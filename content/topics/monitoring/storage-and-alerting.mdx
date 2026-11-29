@@ -1,0 +1,63 @@
+<Callout type="scenario">
+Your pipeline now delivers 500,000 points a second. The interviewer asks: "Where do you store them, how do you keep a year of history affordably, and how do you avoid paging the on-call engineer 300 times for one outage?"
+</Callout>
+
+## Why a time-series database
+
+You could put metrics in a general relational database, but the workload fights it: half a million small inserts a second, indexes on every insert, and queries that scan time ranges. A <Term id="time-series-database">time-series database</Term> (Prometheus's storage, InfluxDB, TimescaleDB, M3 and others) is built for this:
+
+- **Append-optimised writes.** New points are buffered in memory and flushed to disk in blocks, rather than updating indexes row by row.
+- **Heavy compression.** Consecutive timestamps are evenly spaced and values change slowly, so storing differences instead of full numbers shrinks data a lot; around 1 to 2 bytes per point is commonly reported, versus 16 raw.
+- **Time-range access.** Data is laid out by series and time, so "the last hour of `cpu_load` for eu-west" reads one compact chunk.
+- **Label index.** An inverted index maps each label value to the series that have it, so queries can filter by labels quickly.
+
+## Retention and downsampling
+
+Nobody needs 10-second resolution from last March. <Term id="downsampling">Downsampling</Term> replaces old fine-grained points with coarser summaries:
+
+| Age | Resolution | Points per series per day |
+| --- | --- | --- |
+| 0 to 7 days | 10 seconds | 8,640 |
+| 7 to 30 days | 1 minute | 1,440 |
+| 30 days to 1 year | 1 hour | 24 |
+
+Keep the average plus the min and max for each rollup, or spikes vanish in the averages. Older tiers can move to cheaper storage such as object storage.
+
+## The breaking point: cardinality
+
+Request volume rarely kills a metrics system. **Series count** does. Each active series costs memory for its index entry and its in-memory buffer, and <Term id="metric-cardinality">cardinality</Term> grows as the *product* of label values.
+
+<Activity id="cardinality-flaw" />
+
+Defences: review labels, reject or drop series beyond a per-metric limit, and keep high-cardinality detail (user ids, request ids) in logs and traces where it belongs.
+
+## Query service and dashboards
+
+A **query service** sits in front of storage. It parses queries ("95th percentile latency per region over 6 hours"), fans them out to storage nodes, merges results, and returns them. Because dashboards refresh the same queries every few seconds, a <Term id="cache" /> for recent query results takes a lot of load off. Dashboards (Grafana is the usual example) are a client of this service; you rarely need to design the charts themselves.
+
+## Alerting
+
+An **alert rule** is a query plus a condition plus a duration, for example "error rate above 5% for 5 minutes". The duration (often called a "for" clause) stops a single noisy sample from paging anyone.
+
+<Activity id="alert-steps" />
+
+The alert manager is what makes alerts bearable:
+
+- **Deduplication:** the same alert firing every evaluation becomes one notification.
+- **Grouping:** 200 hosts failing for one cause become one page listing them.
+- **Inhibition and silencing:** if the whole data centre is down, suppress the per-service alerts; silence alerts during planned maintenance.
+- **Routing:** send database alerts to the database team, low-priority ones to chat and urgent ones to a pager.
+
+<Callout type="warning">
+Alert fatigue is a real failure mode. If engineers get dozens of meaningless pages, they start ignoring them, and the one real alert is missed. Fewer, actionable alerts beat thorough but noisy ones.
+</Callout>
+
+## When monitoring itself fails
+
+The monitoring system must be more reliable than what it watches, and it fails in sneaky ways: if it dies, the dashboards go quiet, which looks like health.
+
+<Activity id="monitor-the-monitor" />
+
+<Deeper title="Availability versus accuracy">
+For metrics ingestion, availability usually wins: accept writes even if a storage replica is lagging, and tolerate a few lost or late points. Alerting is different. You want the evaluator highly available (run two copies) and the alert manager to deduplicate between them, so a failure of one doesn't silence alerts but you don't get every page twice.
+</Deeper>

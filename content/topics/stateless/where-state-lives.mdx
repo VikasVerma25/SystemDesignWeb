@@ -1,0 +1,60 @@
+<Callout type="scenario">
+You've added three more web servers behind the load balancer. The next morning, support is flooded: users are being logged out at random, and shopping carts empty themselves between pages. Nothing crashed. The code didn't change. What happened?
+</Callout>
+
+## What "state" means
+
+**State** is any information a server remembers between requests. Some examples:
+
+- Who a user is after they log in: their <Term id="session">session</Term>.
+- What's in their shopping cart.
+- How far through a multi-step form they've got.
+- A file they uploaded, waiting to be processed.
+
+State itself isn't bad; every useful app has it. The question is **where it lives**.
+
+## The problem with keeping it in memory
+
+The simplest way to store a session is in the web server's own memory: log in, and the server keeps a note saying "session abc123 belongs to Priya". It works perfectly on one server.
+
+Now add a <Term id="load-balancer">load balancer</Term> and four servers. Priya logs in on server 1, which writes the note in its memory. Her next request goes to server 3, which has never heard of session abc123, so it treats her as logged out.
+
+<Activity id="logged-out" />
+
+That's the mystery from the opening scenario. The same problem appears whenever a server goes away:
+
+- **A server crashes**: every session in its memory is gone.
+- **A deploy restarts servers**: all their users are logged out.
+- **The pool shrinks at night**: users on the removed servers lose their carts.
+
+## Stateful versus stateless
+
+A **stateful** server keeps per-user data that later requests depend on. A <Term id="stateless">stateless</Term> server keeps none: each request carries, or can fetch, everything needed to handle it. Any server can handle any request, so servers become interchangeable.
+
+<Callout type="analogy">
+A stateful server is like a shop where only the assistant who served you remembers your order, so you must queue for that one person. A stateless server is like a shop where every order is written on a ticket you carry; any assistant can pick it up.
+</Callout>
+
+"Stateless" doesn't mean the *system* has no state. It means the state has moved out of the web servers into somewhere shared: a database, a cache, or the request itself.
+
+## Sticky sessions: a patch, not a fix
+
+One quick fix is a <Term id="sticky-session">sticky session</Term>: the load balancer pins each user to one server. Logins now survive, but the underlying fragility remains. If that server dies or is removed, its users still lose everything, and load can become uneven because new servers only receive new users.
+
+<Activity id="state-or-not" />
+
+## Not all local data is a problem
+
+Servers can still keep things locally that are safe to lose and rebuild:
+
+- **Read-only caches** of shared data (a product list, configuration), which can be reloaded from the source.
+- **Temporary files** used and deleted within a single request.
+- **Logs and metrics** on their way out to a central system.
+
+The test is simple: *if this server vanished right now, would any user lose something or see a different result on the next request?* If yes, that data is state and it should live somewhere shared.
+
+<Activity id="scale-in-flaw" />
+
+<Deeper title="State hides in unexpected places">
+Watch for state that sneaks in: an in-memory counter used for rate limiting, uploaded files saved to the local disk before processing, a WebSocket connection that only one server holds, or a scheduled job that runs on "whichever server" and keeps progress in memory. Each one works on a single server and breaks quietly once there are several. Uploads usually go to shared object storage; counters to a shared store; long-lived connections need routing so messages reach the right server.
+</Deeper>

@@ -1,0 +1,50 @@
+<Callout type="scenario">
+Your three-replica store is running smoothly. Then replica B stops answering. Is it dead, or just slow? Should writes meant for B fail? And when B returns an hour later, how does it catch up on what it missed?
+</Callout>
+
+## When replicas disagree
+
+In multi-leader and leaderless systems, two clients can update the same key on different replicas at the same moment. Now the replicas hold different values, and something must decide which wins.
+
+- **Last-write-wins (LWW).** Attach a timestamp to each write and keep the latest. It's simple and very common. The catch: one of two concurrent writes is **silently thrown away**, and clocks on different machines are never perfectly in sync, so "latest" can be wrong.
+- **Version vectors.** Each value carries a small set of counters, one per replica that has updated it. Comparing two <Term id="version-vector">version vectors</Term> tells you whether one version is a newer edit of the other (keep the newer) or whether they were written concurrently (a real conflict). Conflicts are handed to the application or the next reader to merge, for example by combining two versions of a shopping cart.
+
+Neither is "correct". LWW is fine when losing an occasional concurrent update is acceptable; version vectors suit data where every write matters, at the cost of more complexity.
+
+## Detecting failure
+
+There's no way to tell a dead node from a very slow one over a network. Systems use **heartbeats**: each node regularly says "I'm alive", and if nothing is heard for a timeout, it's marked as suspected down.
+
+In a large cluster, every node pinging every other node creates huge traffic. A <Term id="gossip-protocol">gossip protocol</Term> spreads the news instead: each node keeps a list of members with heartbeat counters, increments its own, and periodically shares the list with a few random peers. If a node's counter hasn't risen for a while, others mark it down.
+
+<Activity id="why-gossip" />
+
+## Temporary failures: keep accepting writes
+
+If B is down for a minute and the rules say a write needs W = 2 of A, B and C, the write can still succeed with A and C. But what about B's missing copy?
+
+A **sloppy quorum** counts the first W *healthy* nodes, even ones that don't normally hold the key. A stand-in node stores B's copy along with a note saying who it belongs to. When B comes back, the stand-in hands it over. This is <Term id="hinted-handoff">hinted handoff</Term>. It keeps writes available during short outages, at the cost that a read might briefly miss the data.
+
+<Activity id="hinted-handoff-steps" />
+
+## Permanent failures: repair the drift
+
+Hints can be lost (the stand-in might fail too), and replicas can drift apart in other ways. Systems run **anti-entropy** in the background: replicas compare their data and copy over whatever's missing.
+
+Comparing terabytes item by item would be far too slow. A <Term id="merkle-tree">Merkle tree</Term> makes it cheap. Each replica hashes small ranges of keys, then hashes pairs of those hashes, and so on up to a single root hash. Two replicas compare roots: if they match, the data matches. If not, they compare children and walk down only the branches that differ, so they transfer only the out-of-sync ranges.
+
+<Callout type="analogy">
+Two people checking whether their copies of a 1,000-page book match. Instead of reading every page aloud, they compare a checksum for each chapter, then each page within any chapter that differs.
+</Callout>
+
+## Retries, timeouts and idempotency
+
+Every call between machines can hang, so every call needs a **timeout**. When a timeout fires, the caller usually retries, ideally with growing gaps between attempts (backoff) and a little randomness so many clients don't retry in sync.
+
+But a timeout is ambiguous: the request may have succeeded and only the reply was lost. Retries are only safe when the operation is <Term id="idempotent" />.
+
+<Activity id="retry-flaw" />
+
+<Deeper title="Whole data-centre failures">
+Replicating within one data centre doesn't help if the whole site loses power or network. Production stores place replicas of each key in several data centres or availability zones, so a site outage costs capacity but not data. Cross-site replication is usually asynchronous to keep writes fast, which brings back replication lag and the CAP choice from the previous unit.
+</Deeper>

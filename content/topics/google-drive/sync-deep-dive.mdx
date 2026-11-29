@@ -1,0 +1,63 @@
+<Callout type="scenario">
+A designer edits a 100 MB file twenty times a day on a train with patchy mobile data. If each save re-uploaded the whole file, that's 2 GB a day of uploads and a lot of failed attempts. Block-level sync turns each save into a small upload.
+</Callout>
+
+## Block-level sync
+
+The client splits each file into blocks and computes a **hash** (a short fingerprint of the contents) for each block. When the file changes, it recomputes the hashes and compares them with the previous version. Only blocks whose hashes changed are uploaded. This is <Term id="block-level-sync">block-level sync</Term>.
+
+<Activity id="block-estimate" />
+
+Three more savings stack on top:
+
+- <Term id="deduplication">Deduplication</Term>: if a block with the same hash already exists (in an older version, or even in another file), it isn't stored again. The new version just points to it.
+- **Compression**: blocks are compressed before upload, using an algorithm that suits the file type (text compresses well; already-compressed video barely shrinks).
+- **Encryption**: blocks are encrypted before storage, so a leaked disk reveals nothing useful.
+
+## The metadata database needs strong consistency
+
+The metadata says "version 7 of report.docx is made of blocks A, B, X and D". If two devices read different answers, one could download a mix of old and new blocks, or overwrite a newer version without noticing.
+
+So the metadata store must be **strongly consistent**: once a write succeeds, every reader sees it. A relational database fits naturally, because <Term id="transaction">transactions</Term> let you update a file's version and its block list together, all or nothing. A NoSQL store can work too, but you'd need to build these guarantees yourself.
+
+The metadata cache must stay correct as well: write to the database, then **invalidate** the cached entry so the next read fetches the new version.
+
+A simplified schema: `user`, `device` (each with a push id for notifications), `file` (latest version, path), `file_version` (read-only history rows) and `block` (hash, order, storage location).
+
+## The upload flow
+
+Two things happen in parallel when a device saves a file:
+
+1. **Metadata**: the client tells the API server about the new version. The server records it as "pending" and keeps track of which version it was based on.
+2. **Blocks**: the client sends changed blocks to the block servers, which compress, encrypt and store them in cloud storage.
+
+When all blocks are stored, the version is marked "uploaded" and the notification service tells the user's other devices.
+
+## Telling other devices
+
+Devices need to hear "something changed" quickly. Options:
+
+- **Polling**: ask every few seconds. Simple, but wasteful, and changes are seen late.
+- **Long polling**: the client sends a request that the server holds open until there's a change or a timeout (say, a minute). On a response, the client fetches what changed and immediately opens a new request.
+- **WebSockets**: a permanent two-way connection.
+
+<Activity id="notify-choice" />
+
+On a notification, the device asks the API server for the new metadata, then downloads only the blocks it doesn't already have and rebuilds the file locally. Offline devices miss notifications, so changes are kept in the offline backup queue, and on reconnect the device asks for everything since its last known version.
+
+## Saving storage
+
+Block sync saves bandwidth, but revision history keeps growing.
+
+<Activity id="storage-savings" />
+
+## Failures
+
+- **Block server dies mid-upload**: the client retries the remaining blocks on another server; blocks already stored are found by hash and skipped.
+- **Cloud storage region unavailable**: blocks are replicated across regions, so reads go to another region.
+- **Metadata database primary fails**: promote a replica. This is the most critical component, so it needs careful replication and backups.
+- **Notification server dies**: clients' long-poll connections drop, they reconnect to another server, and they ask for changes since their last version, so nothing is lost.
+
+<Deeper title="Fixed-size versus content-defined blocks">
+Fixed 4 MB blocks have a weakness: insert one byte at the start of a file and every block boundary shifts, so every block looks changed. **Content-defined chunking** places block boundaries where the data itself has a certain pattern (found with a rolling hash), so an insertion only changes the blocks around it. It costs more computation on the client but saves a lot of bandwidth for files where people insert content, like documents.
+</Deeper>

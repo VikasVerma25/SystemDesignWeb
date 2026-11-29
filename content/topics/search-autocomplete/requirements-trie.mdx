@@ -1,0 +1,54 @@
+<Callout type="scenario">
+You type "how to b" into a search bar and, before you've finished, a list appears: "how to boil an egg", "how to buy bitcoin", "how to block a number". The interviewer asks you to design that list. It looks small, but it has to answer on almost every keystroke, for millions of people, faster than they can type.
+</Callout>
+
+## Pin down the requirements
+
+Ask first. Typical answers for this question:
+
+- **Prefix matching only**: suggestions start with what the user has typed (not matches in the middle of a query).
+- **Top 5 suggestions**, ranked by how popular each query has been (its search frequency).
+- **Lowercase English letters** to keep it simple; other languages and spell correction are out of scope.
+- **Scale**: 10 million <Term id="dau">daily active users</Term>.
+- **Fast**: results must appear while the user types, so the whole round trip should take well under 100 milliseconds.
+
+It's also worth saying what the system doesn't need: suggestions don't have to be perfectly up to date, and showing a slightly stale list is fine. That relaxed freshness will make the design much simpler.
+
+## How much traffic?
+
+Here's the twist that catches people out: the app sends a request on (almost) **every keystroke**, not once per search.
+
+<Activity id="autocomplete-qps" />
+
+That's the average; peaks might be twice as high. Storage for new data is modest by comparison: if 20% of daily queries are new, at about 20 bytes each, that's 10 million × 10 × 20% × 20 bytes = 400 MB per day of new query text.
+
+## The trie
+
+A <Term id="trie">trie</Term> (often said "try", from re*trie*val) is a tree where each step down is one character. The root is empty; its child "b" holds everything starting with "b"; that node's child "e" holds everything starting with "be"; and so on. A node that completes a real query also stores how often it was searched.
+
+So queries like "bee", "beer", "best" and "bet" all live under the "be" node. To find suggestions for "be", you:
+
+1. **Walk down** the trie, one character at a time, to the "be" node.
+2. **Collect** every query in the subtree below it.
+3. **Sort** them by frequency and return the <Term id="top-k">top k</Term> (here, 5).
+
+Step 1 is quick: one hop per character typed. Steps 2 and 3 are the problem.
+
+<Activity id="naive-trie-predict" />
+
+## Making it fast: precompute the answers
+
+Two optimisations turn this into a single lookup:
+
+- **Limit prefix length.** People rarely type more than about 50 characters into a search box, so you can cap how deep lookups go. Walking to the node becomes a small, bounded amount of work.
+- **Cache the top-k on every node.** When building the trie, store each node's top 5 queries directly on it. Now a request is: walk to the node, read its list, done. No subtree walk, no sort.
+
+<Activity id="cached-topk-mcq" />
+
+<Callout type="tip">
+This is a classic interview trade-off: spend memory and build time so that reads become trivial. It's the right call here because reads (tens of thousands per second) vastly outnumber updates (a rebuild once in a while).
+</Callout>
+
+<Deeper title="Why not just use a database query?">
+A relational database could run something like "find queries starting with 'be', ordered by frequency, limit 5" using an index on the query text. For small data that works. But at tens of thousands of requests per second, each needing a range scan and sort, it gets slow and expensive. A trie (or its key-value equivalent, covered later) is built for exactly this access pattern and can be held entirely in memory.
+</Deeper>

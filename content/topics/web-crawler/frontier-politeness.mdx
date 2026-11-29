@@ -1,0 +1,68 @@
+<Callout type="scenario">
+Your crawler goes live with a simple queue. Within an hour, an angry email arrives from a small university: your bot sent 300 requests a second to their web server and knocked it over. Then a second complaint: your crawler spent the night on obscure forum pages while missing the front page of a major newspaper.
+</Callout>
+
+## The frontier is more than a queue
+
+The <Term id="url-frontier">URL frontier</Term> decides which URL is downloaded next. A simple first-in, first-out queue looks like it should work, but it has a serious flaw.
+
+<Activity id="fifo-flaw" />
+
+The frontier has two jobs that pull in different directions:
+
+1. **Politeness**: never overload any single website.
+2. **Priority**: download important pages first.
+
+A good frontier handles both, in two layers.
+
+## Politeness: one host at a time
+
+The idea: make sure each website (host) only ever sees one request at a time from the crawler, with a pause in between.
+
+- **Back queues**: one queue per host. All URLs for example.com go in example.com's queue.
+- **Mapping table**: records which back queue each host is assigned to.
+- **Queue router**: puts each URL into the right back queue using the mapping table.
+- **Worker threads**: each worker takes URLs from just one back queue and waits a short delay (say a second, or what the site requests) between downloads.
+
+This turns "500 workers on one site" into "one worker per site, many sites at once".
+
+<Activity id="one-host-predict" />
+
+### robots.txt
+
+Websites state their wishes in a file called <Term id="robots-txt" />, at the root of the site. It lists paths crawlers shouldn't fetch (for example, a shopping basket or a login page) and sometimes a preferred delay between requests. A polite crawler downloads it before crawling a site and obeys it. Since it rarely changes, cache it per host and refresh it periodically, rather than fetching it before every page.
+
+## Priority: important pages first
+
+Not all pages are equal. The homepage of a big news site is more useful to a search engine than a three-year-old forum thread. A **prioritiser** gives each URL a score using signals such as:
+
+- how important the page seems (for example, how many other pages link to it, the idea behind PageRank),
+- how much traffic the site gets,
+- how often the page has changed in the past.
+
+URLs then go into **front queues**, one per priority level. A **queue selector** picks from the higher-priority queues more often, but not exclusively, so low-priority pages still get crawled eventually. URLs flow from the front queues into the per-host back queues.
+
+<Activity id="frontier-match" />
+
+<Callout type="tip">
+Remember the order: **front queues decide importance; back queues enforce politeness.** A URL passes through both. Saying this clearly in an interview shows you understand why there are two layers.
+</Callout>
+
+## Freshness
+
+The requirements included **updated** pages, so crawling isn't a one-off. Pages are re-crawled over time, but re-crawling all billion pages constantly would waste bandwidth. Instead:
+
+- Re-crawl pages based on how often they've changed before (compare the content hash with the last visit).
+- Re-crawl important pages more often.
+
+A news homepage might be re-crawled every few minutes; a rarely updated personal page, every few months.
+
+## Where the frontier lives
+
+With hundreds of millions of URLs waiting, the frontier doesn't fit in memory. Keeping it all on disk would be slow, though, because every enqueue and dequeue would touch the disk.
+
+The common compromise: keep most of the frontier on disk, with **in-memory buffers** at each end. New URLs collect in a buffer and are written to disk in batches; the next URLs to download are read from disk in batches into another buffer. Workers only touch memory.
+
+<Callout type="warning">
+**Losing the frontier.** If a crawler server crashes and its frontier was only in memory, all those discovered URLs are gone. Persist the frontier (and other crawl state) regularly so a restarted server can resume where it left off.
+</Callout>

@@ -1,0 +1,60 @@
+<Callout type="scenario">
+"Design Google Maps." Street View, reviews, transit, satellite imagery, offline maps, business listings... You could talk for a week. The strongest answers pick a small, sensible core in the first five minutes and design that well.
+</Callout>
+
+## Scope it down
+
+A good interview scope has three features:
+
+1. **Show the map**: pan and zoom smoothly on any device.
+2. **Collect user locations**: phones send their position, which powers traffic data and navigation.
+3. **Navigate**: given a start and destination, return a route with an estimated time of arrival (ETA), and update it as conditions change.
+
+Non-functional needs: accuracy (a wrong route is worse than a slow one), smooth rendering, low data and battery use on phones, and high availability. Assume around 1 billion daily active users (<Term id="dau">DAU</Term>).
+
+## A little map background
+
+A few ideas are worth knowing before you design:
+
+- **Projection**: the Earth is round but screens are flat, so a projection stretches the globe onto a rectangle. Web maps commonly use a variant of the Mercator projection, which is why Greenland looks enormous.
+- <Term id="geocoding">Geocoding</Term>: turning "10 Downing Street" into latitude and longitude, using a database of addresses and places. Navigation starts with this step.
+- **Geohash**: the same <Term id="geohash">geohash</Term> idea from the proximity service lesson, useful for naming areas of the map.
+
+## Three services
+
+- **Map rendering** gets map images to the screen.
+- **Location service** receives and stores users' positions.
+- **Navigation service** finds routes and ETAs, using road data and live traffic.
+
+This lesson covers rendering; the next covers location and navigation.
+
+## Map tiles and zoom levels
+
+Drawing the whole world as one giant image is impossible to send to a phone. Instead, the map is cut into <Term id="map-tile">map tiles</Term>: small squares, typically 256 × 256 pixels. The app works out which tiles cover the screen, fetches them, and stitches them together. Panning fetches a few more tiles at the edge.
+
+Each **zoom level** has its own set of tiles. At level 0, one tile shows the whole world. Each level up, every tile splits into four more detailed tiles.
+
+<Activity id="tile-count" />
+
+At the most detailed levels there are trillions of tiles. If each were about 100 KB, the deepest level alone would need hundreds of petabytes. In practice, most of the world is ocean, desert or farmland, and those tiles compress to almost nothing, so real totals are far lower but still in the tens of petabytes.
+
+## Pre-render and use a CDN
+
+Here's the key design decision:
+
+<Activity id="tiles-cdn" />
+
+So the pipeline is: process road and map data offline, render all the tiles for each zoom level, store them in object storage, and serve them through a <Term id="cdn">CDN</Term>. A request for a tile is just a fetch of a static file, ideally from an edge server nearby.
+
+How does the app know which tile URL to fetch? Two options:
+
+- The **client computes it** from the location and zoom level (for example as a geohash or x/y/zoom numbers) and builds the CDN URL itself. No server call needed.
+- A small **tile URL service** returns the URLs. That's one extra round trip, but you can change the tile layout or naming without releasing a new app.
+
+<Callout type="tip">
+Many modern map apps send **vector tiles** instead of images: compact drawing instructions (roads, labels, shapes) that the phone renders itself. They're much smaller, scale smoothly between zoom levels and can be restyled (for example, dark mode) without re-rendering everything on the server.
+</Callout>
+
+<Deeper title="Keeping tiles up to date">
+Roads change: new junctions, closed streets. Tiles for affected areas are re-rendered by the offline pipeline and uploaded with new versions. Using versioned URLs (or cache expiry times) means CDN caches pick up new tiles without serving a mix of old and new for long. Map data changing a day late is usually fine; traffic, which changes every minute, isn't baked into base tiles but drawn as a separate layer on top.
+</Deeper>

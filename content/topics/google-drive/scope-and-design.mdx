@@ -1,0 +1,67 @@
+<Callout type="scenario">
+You save a spreadsheet on your laptop. A minute later you open your phone on the bus and the new version is already there. Behind that small convenience sits a careful design: how files are stored, how changes travel, and what happens when two devices disagree.
+</Callout>
+
+## Agree the scope
+
+Good questions to ask the interviewer:
+
+- **Features?** Upload and download files, sync them across a user's devices, keep revision history, share files with others, and notify users when files change.
+- **Devices?** Web, desktop and mobile.
+- **File types and size?** Any type, up to a limit such as 10 GB.
+- **Scale?** Assume 50 million sign-ups, 10 million daily active users (<Term id="dau">DAU</Term>), and 10 GB of free space each.
+
+And the non-functional needs, which shape everything:
+
+- **Reliability**: losing a user's file is unacceptable.
+- **Consistency**: every device should see the same version of a file.
+- **Bandwidth efficiency**: mobile users pay for data, so don't send more than needed.
+- **Fast sync** and **high availability**.
+
+## Rough numbers
+
+<Activity id="upload-qps" />
+
+Storage is the big figure: 50 million users × 10 GB = 500 PB if every account filled up. In practice most users use a fraction of their quota, which is one reason storage savings (next lesson) matter so much.
+
+## A simple API
+
+- **Upload**: a simple upload for small files, and a **resumable upload** for large ones (start a session, send pieces, resume after a dropped connection).
+- **Download**: fetch a file by path or id.
+- **List revisions**: show a file's history so users can restore an older version.
+
+All requests go over HTTPS, with authentication on every call.
+
+## The high-level design
+
+Start from one server and you hit limits quickly: one disk fills up, one machine is a single point of failure. The distributed design separates concerns:
+
+- **Clients** watch local folders and talk to the service.
+- **Block servers** split uploaded files into **blocks** (for example up to 4 MB each), compress and encrypt them, and store them in <Term id="object-storage">object storage</Term>.
+- **Cloud storage** holds the blocks, replicated across regions for durability.
+- **Cold storage** holds blocks that haven't been accessed for a long time, more cheaply.
+- **API servers** handle everything except blocks: sign-in, file metadata, sharing.
+- **Metadata database** records users, devices, files, file versions and which blocks make up each version.
+- **Metadata cache** keeps hot metadata in memory.
+- **Notification service** tells a user's other devices that something changed.
+- **Offline backup queue** holds change notices for devices that are offline, so they can catch up later.
+
+<Callout type="tip">
+Notice the same pattern as object storage and YouTube: big bytes on one path (block servers, cloud storage), small information about them on another (API servers, metadata database). Naming this pattern out loud is a good interview habit.
+</Callout>
+
+## Sync conflicts
+
+Two devices can change the same file before either has heard about the other's change. One simple, safe rule: **the first change the server processes wins**. A later change built on an older version is detected as a conflict.
+
+<Activity id="conflict-mcq" />
+
+The service detects the conflict by comparing version numbers: each upload says which version it was based on, and if that isn't the current version, someone else got there first.
+
+<Callout type="warning">
+Don't propose "last write wins" for files. It's simple, but it silently throws away one person's work, which breaks the reliability requirement.
+</Callout>
+
+<Deeper title="Why not store whole files?">
+Storing each file as one object would work, but every small edit would re-upload and re-store the whole thing. A 1 GB video project with one changed setting would cost 1 GB of bandwidth and 1 GB of new storage per save. Splitting into blocks lets the system send and store only what changed, which the next lesson covers.
+</Deeper>

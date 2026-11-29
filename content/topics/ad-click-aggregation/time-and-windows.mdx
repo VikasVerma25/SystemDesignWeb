@@ -1,0 +1,62 @@
+<Callout type="scenario">
+A user clicks an ad on the Underground at 10:00:50, just before their train enters a tunnel. Their phone sends the click when signal returns at 10:03:10. Which minute should it count in?
+</Callout>
+
+## Two clocks
+
+Every click has two times:
+
+- **Event time:** when the click happened (10:00:50), stamped by the device or ad server.
+- **Processing time:** when the aggregation service handles it (10:03:10 or later).
+
+<Term id="event-time">Event time and processing time</Term> differ all the time: mobile devices go offline, networks are slow, and a crashed service works through a backlog after restarting.
+
+<Activity id="time-flaw" />
+
+So aggregate by **event time**. The catch is that you can never be completely sure all the clicks for a minute have arrived. That's what watermarks deal with.
+
+<Callout type="warning">
+Event time comes from the client, and client clocks can be wrong or deliberately falsified. Use the ad server's timestamp where you can, and reject or clamp timestamps that are wildly in the future or past.
+</Callout>
+
+## Windows
+
+A **window** groups events by time so you can count them.
+
+- A <Term id="tumbling-window">tumbling window</Term> has a fixed size and doesn't overlap: 10:00 to 10:01, 10:01 to 10:02, and so on. Every click belongs to exactly one window. This is exactly "clicks per ad per minute".
+- A **sliding window** has a fixed size but moves forward in smaller steps: "the last 5 minutes, recalculated every minute". Windows overlap, so a click counts in several of them. This fits "top ads in the last M minutes".
+
+You don't need to recount raw events for a sliding window. Sum the per-minute tumbling counts that fall inside it: the last 5 one-minute counts give the 5-minute total.
+
+<Activity id="window-match" />
+
+## Watermarks: when is a minute finished?
+
+A streaming job has to decide when to emit "ad 42 had 1,180 clicks between 10:00 and 10:01". Wait too little and late clicks miss the window. Wait forever and nothing is ever emitted.
+
+A <Term id="watermark" /> is the processor's running estimate of "event time up to here is probably complete". A simple version: the watermark is the largest event time seen so far, minus an allowed lateness, say 15 seconds. When the watermark passes the end of a window, the window is closed and its count emitted.
+
+<Activity id="watermark-predict" />
+
+Choosing the allowed lateness is a trade-off you should state out loud:
+
+| Allowed lateness | Freshness | Completeness |
+| --- | --- | --- |
+| Short (seconds) | Results almost immediately | More events arrive late |
+| Long (minutes) | Every result is delayed | Fewer late events |
+
+Measure how late events really are (for example, 99.9% arrive within 30 seconds) and set the lateness from that, rather than guessing.
+
+## What to do with late events
+
+Even with a generous watermark, some events will be very late: a phone offline for hours. Options:
+
+- **Drop and count them.** Simple; acceptable if the volume is tiny and you track it.
+- **Side output.** Send late events to a separate stream, and have a correction job add them to the stored aggregates.
+- **Leave it to reconciliation.** The batch recount over raw events includes them anyway, so the next day's corrected figures are right.
+
+For billing, combining a side output with batch reconciliation is common: fresh numbers are almost right, and the billed numbers are fully right.
+
+<Deeper title="Who stamps event time, and in which time zone?">
+Store all timestamps in UTC and convert only for display. If both the device and the ad server stamp the click, keep both: the server time is harder to fake, while the device time is closer to the real moment. Many systems use server receipt time for billing and device time for analytics.
+</Deeper>

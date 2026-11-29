@@ -1,0 +1,52 @@
+<Callout type="scenario">
+The interviewer nods at your pipeline and query service, then asks: "The trie no longer fits on one machine. Where does it live, how do you split it, and what do you do when an offensive suggestion shows up on the front page of the news?"
+</Callout>
+
+## Storing the trie
+
+The in-memory trie cache needs a durable copy behind it, so a restart doesn't mean rebuilding from logs. Two common options:
+
+1. **Snapshots in a document or object store.** Serialise the whole trie after each build and save it. Loading is simple, and each weekly snapshot doubles as a backup you can roll back to.
+2. **A key-value store.** Flatten the trie: every prefix becomes a key, and its value is the top-k list. "b" maps to its 5 queries, "be" to its 5, "bee" to its 5. A lookup is one get by key, and the store can be spread across many machines.
+
+The key-value version is worth understanding because it shows that the "trie" is really an idea, not a specific in-memory structure. What matters is that every prefix has a precomputed answer you can fetch in one step.
+
+## Sharding
+
+Suppose the data no longer fits on one server. The obvious split is by first character.
+
+<Activity id="shard-flaw" />
+
+A better approach is to look at historical data and choose split points so each shard gets a similar share of queries. Busy letters are split further ("sa" to "sm" on one shard, "sn" to "sz" on another), and rare ones are grouped together ("u" to "z" on a single shard). A small **shard map** records which range lives where, and the API servers consult it (and cache it) to route each request.
+
+<Callout type="tip">
+Sharding spreads data, but popular prefixes are also read far more often than rare ones. <Term id="replication">Replication</Term> handles that: keep several copies of each shard and spread reads across them. Replicas also mean one failed machine doesn't make a slice of the alphabet disappear.
+</Callout>
+
+## Filtering harmful suggestions
+
+Suggestions are generated from what people search, and people search for awful things. A system that blindly shows popular queries will eventually suggest something hateful, violent, sexually explicit or defamatory about a real person. This is a real product and legal risk, so interviewers like to see it handled.
+
+<Activity id="filter-short" />
+
+A **filter layer** sits between the trie and the user, removing anything on a blocklist (and, in real products, results flagged by classifiers or human reviewers). Two properties matter:
+
+- **It acts immediately.** Updating a blocklist is instant; waiting for next week's trie build is not acceptable for a harmful suggestion.
+- **It's also applied at build time.** The same rules remove blocked queries from the next trie, so the filter isn't doing the same work forever.
+
+Remember that responses may be cached in browsers and CDNs. Keep their cache lifetimes short (minutes to an hour, not days), so a removed suggestion disappears everywhere soon.
+
+## Beyond the basics
+
+Interviewers often finish with extensions. You don't need full designs, just the direction:
+
+- **Other languages**: store Unicode characters in the trie instead of just a to z.
+- **Different countries**: build a separate trie per country or region, since popular searches differ, and serve each from nearby data centres.
+- **Personalisation**: blend the global top-k with a user's own recent searches on the API server. This makes responses harder to share through a CDN.
+- **Spelling mistakes**: a separate, harder problem (fuzzy matching), usually out of scope.
+
+<Deeper title="Choosing k and the ranking signal">
+This lesson ranks by raw frequency, but real systems mix signals: recency (recent searches count more), location, the user's history, and whether a suggestion led to a click. Each extra signal makes the precomputed top-k lists less shareable, so a common compromise is to precompute a longer list (say the top 20) per node and re-rank it cheaply on the API server for each user.
+</Deeper>
+
+When you've worked through these ideas, try the **Search autocomplete** interview problem in the Practice area to design it end to end.

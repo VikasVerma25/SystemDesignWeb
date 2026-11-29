@@ -1,0 +1,69 @@
+<Callout type="scenario">
+A user clicks "Sign up". Your server saves the account, sends a welcome email, resizes their profile photo and updates analytics, and only then shows the welcome page. The email provider is having a slow day, so every sign-up takes 8 seconds, and some time out completely. The account was saved fine; the user just gave up waiting.
+</Callout>
+
+## Synchronous versus asynchronous
+
+- **Synchronous** work happens while the user waits. The server finishes it before it replies.
+- **Asynchronous** work happens later, in the background. The server records that it needs doing, replies straight away, and something else does it.
+
+The rule of thumb: do work synchronously only if the user **needs the result to continue**. Everything else is a candidate for the background.
+
+<Activity id="what-to-queue" />
+
+## The message queue
+
+The usual tool for background work is a <Term id="message-queue">message queue</Term>:
+
+1. A **producer** (here, the web server) puts a message on the queue, such as `send welcome email to user 42`.
+2. The queue stores it safely.
+3. A **consumer** (a background worker) takes the message, does the work, and **acknowledges** it, telling the queue it can be deleted.
+
+<Callout type="analogy">
+A busy café. The cashier (producer) takes your order and writes it on a ticket rail (queue), and you step aside. Baristas (consumers) take tickets in turn. The cashier never waits for coffee to be made, and adding a barista speeds things up without changing how orders are taken.
+</Callout>
+
+Workers are usually <Term id="stateless">stateless</Term>: any worker can take any message, so you scale by simply running more of them.
+
+## Benefit 1: decoupling
+
+Without a queue, the web server calls the email service directly. If the email service is slow, sign-ups are slow; if it's down, sign-ups fail. With a queue in between:
+
+- The producer only needs the queue to be up, not the consumer.
+- If the email service is down for ten minutes, messages wait and are processed when it returns. Nothing is lost.
+- Each side can be deployed, scaled and changed independently.
+
+## Benefit 2: load levelling
+
+Traffic is spiky; capacity is expensive. A queue absorbs a burst as a **backlog** that workers drain at their own steady pace, rather than forcing you to provision for the peak.
+
+<Activity id="backlog-estimate" />
+
+The catch: a backlog means **delay**. A welcome email arriving five minutes late is fine; a password-reset code arriving five minutes late is not. Measure how long messages wait (queue age), not just how many there are, and add workers when it grows.
+
+## Work queue or pub/sub?
+
+There are two common shapes:
+
+| | Work queue | <Term id="pub-sub">Pub/sub</Term> |
+| --- | --- | --- |
+| Who gets each message | **One** of the consumers | **Every** subscriber gets a copy |
+| Typical use | Spreading jobs across workers (resize this image) | Broadcasting an event (order placed) to several services |
+| Adding a new consumer | Shares the existing work | Gets its own copy of every future event |
+
+Many systems combine them: an event is published to a topic, and each subscribing service reads its copy through its own work queue with a pool of workers.
+
+<Activity id="queue-or-pubsub" />
+
+## What a queue costs you
+
+Queues aren't free:
+
+- **Another system to run**, monitor and keep available. If the queue itself goes down, producers can't hand off work.
+- **Eventual results.** The user sees "processing…" instead of a finished result, and your UI must handle that.
+- **Harder debugging.** A request's work is now spread over several services and moments in time.
+- **New failure modes**: duplicates, ordering and poison messages, which the next unit covers.
+
+<Callout type="tip">
+In interviews, say *what* you're putting on the queue and *why*: "Transcoding takes minutes, so the upload API puts a job on a queue and returns immediately; workers autoscale on queue length." That's far stronger than "add Kafka".
+</Callout>

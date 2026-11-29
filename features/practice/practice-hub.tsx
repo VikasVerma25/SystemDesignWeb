@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, PenLine } from "lucide-react";
+import { ArrowRight, PenLine, Target } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { catalog } from "@/content";
+import { weakTopics } from "@/lib/domain/history";
 import { getAttempts } from "@/lib/domain/interview";
 import { topicStatus } from "@/lib/domain/progress";
 import { useAppStore } from "@/lib/storage/store";
@@ -14,8 +15,48 @@ export function PracticeHub() {
   const snap = useAppStore();
   const state = snap?.state;
 
+  const weak = state ? weakTopics(state, catalog) : [];
+
   return (
     <div className="grid gap-10">
+      <section aria-labelledby="weak">
+        <h2 id="weak" className="flex items-center gap-2 text-lg font-semibold">
+          <Target className="size-5 text-primary" aria-hidden /> Weak-area practice
+        </h2>
+        <p className="mt-1 mb-4 max-w-2xl text-sm text-muted-foreground">
+          Topics where activities needed more than one try, or where you asked for another review. Revisit them to firm things up.
+        </p>
+        {weak.length ? (
+          <ul className="grid gap-2">
+            {weak.map((w) => {
+              const t = catalog.topicsById.get(w.topicId)!;
+              return (
+                <li key={w.topicId}>
+                  <Link
+                    href={`/learn/${t.id}`}
+                    className="flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3 hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  >
+                    <span className="flex-1 font-medium">{t.title}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {[
+                        w.shaky > 0 && `${w.shaky} of ${w.answered} activities took more than one try`,
+                        w.again > 0 && `marked "need another review" ${w.again}×`,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
+            Nothing flagged yet. As you answer activities and do reviews, topics that need more work appear here.
+          </p>
+        )}
+      </section>
+
       <section aria-labelledby="problems">
         <h2 id="problems" className="text-lg font-semibold">
           Interview design problems

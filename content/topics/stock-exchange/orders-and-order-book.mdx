@@ -1,0 +1,62 @@
+<Callout type="scenario">
+"Design a stock exchange." It sounds enormous: regulation, clearing, thousands of stocks, trading firms measuring microseconds. The trick is to scope it to the core that interviewers actually care about: taking orders and matching buyers with sellers, fast and fairly.
+</Callout>
+
+## Scope it down
+
+Real exchanges are vast, so say clearly what you'll cover. A typical interview scope:
+
+- **Functional:** accept new orders and cancellations; match buyers and sellers; send execution reports to brokers; publish market data (the order book and trades) in real time; run basic risk checks, for example a limit on how much a client can trade per day.
+- **Out of scope (named, then parked):** clearing and settlement, multiple asset classes, auctions at the open and close, regulatory reporting.
+- **Non-functional:** very low latency (think milliseconds end to end, and microseconds inside the core), high availability during trading hours, determinism and fairness, and strong security.
+
+Assume around 100 symbols (stocks) and that brokers, not the public, connect to us.
+
+<Activity id="se-orders-estimate" />
+
+The average isn't huge, but the demands on **latency** and **fairness** are. A few milliseconds of delay can decide who gets a trade, and two identical orders must always be treated in the same, predictable way.
+
+## Two order types
+
+- A <Term id="limit-order">limit order</Term> says "buy 100 shares at £50.00 **or better**". If no one is selling at £50.00 or below right now, it waits.
+- A <Term id="market-order">market order</Term> says "buy 100 shares **now**, at whatever the best available price is". It never waits, but you don't know the exact price in advance.
+
+Real exchanges offer many more (stop orders, iceberg orders, immediate-or-cancel), but limit and market orders are enough to explain the design. Say that you're simplifying.
+
+## The order book
+
+Orders that can't be filled immediately rest in the <Term id="order-book">order book</Term>, one per symbol. It has two sides:
+
+- **Bids** (buy orders), sorted from the highest price down.
+- **Asks** (sell orders), sorted from the lowest price up.
+
+| Bids (buy) | Price | Asks (sell) |
+| --- | --- | --- |
+| | £100.20 | 500 |
+| | £100.10 | 200 |
+| 300 | £100.00 | |
+| 100 | £99.90 | |
+
+The **best bid** is £100.00 and the **best ask** is £100.10. Nobody trades until a buyer and seller agree; the £0.10 gap between them is the **spread**.
+
+<Activity id="se-vocab-match" />
+
+At each price there's a **price level**: a queue of individual orders in the order they arrived. That queue matters for fairness, which the next unit covers.
+
+## What happens when an order crosses the book
+
+If a buy order's price reaches the best ask (or it's a market order), it **matches** against resting sell orders, starting with the best price.
+
+<Activity id="se-market-order" />
+
+A limit buy at £100.05, by contrast, can't match (no one is selling that low), so it joins the bid side and becomes the new best bid, narrowing the spread to £0.05.
+
+<Deeper title="Data structures for the book">
+The book needs three fast operations: add an order, cancel an order, and match at the best price. A common layout:
+
+- Each side is a map from price to a price level, with quick access to the best price (a sorted tree, or an array indexed by price ticks when the price range is bounded).
+- Each price level is a doubly linked list of orders in arrival order, so the oldest is at the head and matching takes from the front.
+- A hash map from order id to its list node makes cancellation O(1): unlink it without searching.
+
+Adding at an existing level, cancelling and matching the head order are then all constant time in practice.
+</Deeper>

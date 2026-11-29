@@ -1,0 +1,66 @@
+<Callout type="scenario">
+The interviewer asks: "What availability are you targeting?" You say "high". They ask: "How high, and how will your design achieve it?" You need numbers, and a way to calculate what your boxes and arrows actually deliver.
+</Callout>
+
+## Availability in nines
+
+<Term id="availability" /> is the fraction of time a system is working, usually written as a percentage with a number of "nines". Each extra nine cuts allowed downtime by ten. Assuming a year of 365.25 days (8,766 hours):
+
+| Availability | Name | Downtime per year (approx.) | Per 30-day month (approx.) |
+| --- | --- | --- | --- |
+| 99% | two nines | 3.65 days | 7.2 hours |
+| 99.9% | three nines | 8.77 hours | 43 minutes |
+| 99.99% | four nines | 52.6 minutes | 4.3 minutes |
+| 99.999% | five nines | 5.26 minutes | 26 seconds |
+
+Five nines leaves about five minutes a year, less time than a typical deploy or a person noticing an alert. Each extra nine costs a lot more in redundancy, automation and engineering effort, so pick the target the product really needs.
+
+## SLI, SLO and SLA
+
+Three related terms, easy to mix up:
+
+- An <Term id="sli" /> is what you **measure**: for example "the percentage of requests that return a non-5xx response within 500 ms".
+- An **SLO** (Service Level Objective) is your internal **target** for that measurement: "99.9% over 30 days".
+- An <Term id="sla">SLA</Term> (Service Level Agreement) is a **promise to customers**, usually with penalties such as refunds if it's broken. SLAs are typically looser than SLOs, so you notice trouble before you owe anyone money.
+
+Availability is a target, not a guarantee. A 99.9% SLO doesn't stop a 9-hour outage happening in one go; it just says that, if it does, you've spent the whole year's budget.
+
+## Components in series
+
+Most requests pass through a chain: load balancer → app server → database. If **any** link fails, the request fails. When components are in series, multiply their availabilities.
+
+Assuming failures are **independent** (one failing doesn't make another more likely):
+
+- Three components, each 99.9%: 0.999 × 0.999 × 0.999 ≈ 0.997, so about **99.7%**.
+
+Every component you add in series makes the whole system **less** available than its weakest part.
+
+<Activity id="series-estimate" />
+
+## Components in parallel
+
+Redundancy flips the maths. If you run two copies and the system works as long as **at least one** is up, it fails only when **both** fail at once:
+
+- Two servers, each 99% available: chance both are down = 0.01 × 0.01 = 0.0001, so availability ≈ 1 − 0.0001 = **99.99%**.
+
+Two mediocre servers in parallel beat one excellent server. That's the core idea behind replicas, multiple app servers and multiple data centres.
+
+<Activity id="parallel-predict" />
+
+<Callout type="warning">
+**Independent failures are an assumption, not a fact.** Two servers in the same rack share power and a network switch; a bad deploy hits every copy at once; a full disk on one replica often means the others are close behind. Real redundancy spreads copies across racks, zones or regions and rolls out changes gradually.
+</Callout>
+
+## Single points of failure
+
+A <Term id="single-point-of-failure" /> is any component whose failure takes the whole system down: in series, with no backup. Finding them is a standard interview move: walk the request path and, at each box, ask "what if this dies?"
+
+Typical ones in beginner designs: a single load balancer, a single database with no replica, one cache everything depends on, or one region.
+
+Removing every single point of failure isn't always worth it. A small internal tool can live with one database and a restore-from-backup plan. Say what the risk is and why you're accepting it.
+
+<Activity id="spof-flaw" />
+
+<Deeper title="Mixing series and parallel">
+Real systems combine both. Suppose two app servers (each 99%) in parallel, behind one load balancer (99.9%), in front of one database (99.9%). The app tier gives 1 − 0.01² = 99.99%. The whole chain is roughly 0.999 × 0.9999 × 0.999 ≈ 0.9979, about 99.8%. The single load balancer and single database now dominate, so they're the next things to make redundant.
+</Deeper>

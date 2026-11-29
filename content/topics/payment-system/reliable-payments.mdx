@@ -1,0 +1,59 @@
+<Callout type="scenario">
+A customer on a train taps "Pay". The signal drops. Their phone shows a spinner, then an error. They tap "Pay" again. Did they just buy their shopping twice?
+</Callout>
+
+## The core problem: you can't tell "lost" from "slow"
+
+When a request times out, there are three possibilities: the request never arrived, it arrived and failed, or it **succeeded and only the response was lost**. From the caller's side these look identical.
+
+So callers retry. Retrying is necessary, because without it transient failures would lose payments. But retrying something that already succeeded charges twice.
+
+<Activity id="pay-double-charge" />
+
+## Idempotency keys
+
+An operation is <Term id="idempotent" /> if doing it twice has the same effect as doing it once. Charging a card isn't naturally idempotent, so we make it so with an <Term id="idempotency-key">idempotency key</Term>:
+
+1. The client generates a unique key (a UUID) when the checkout starts and sends it, usually in a header, on **every** attempt of that payment.
+2. The server tries to insert the key into a table with a unique constraint.
+   - If the insert succeeds, this is a new payment: process it and store the result next to the key.
+   - If the key already exists, this is a retry: return the stored result (or "still in progress") without charging again.
+3. The payment executor passes the same unique id to the PSP. Major PSPs support idempotency keys too, so even a retry that reaches the PSP twice is charged once.
+
+The database's unique constraint does the heavy lifting: if two retries arrive at the same moment, only one insert wins.
+
+## Exactly-once, honestly
+
+True exactly-once delivery over a network isn't achievable. What systems actually do is:
+
+**at-least-once delivery** (retry until acknowledged) **+ idempotent processing** (duplicates are harmless) **= effectively exactly-once**.
+
+That phrasing is precise and interviewers like hearing it.
+
+## Retrying well
+
+Not all failures deserve a retry. A declined card (insufficient funds) won't succeed on attempt two; a network error or a PSP "503 Service Unavailable" might.
+
+For retryable failures:
+
+- **Exponential backoff:** wait 1 s, 2 s, 4 s, 8 s… so a struggling PSP gets room to recover.
+- **Jitter:** add randomness to each wait so thousands of clients don't retry in lockstep.
+- **A limit, then a dead-letter queue:** after N attempts, move the payment to a separate queue for investigation rather than retrying forever.
+
+<Activity id="pay-retry-practices" />
+
+## Timeouts and inconsistent states
+
+The trickiest case is a timeout to the PSP. Marking the payment "failed" is tempting and wrong: the card may have been charged. Marking it "succeeded" is just as wrong.
+
+<Activity id="pay-timeout-answer" />
+
+Other inconsistencies to plan for:
+
+- **The PSP succeeded but your process crashed before recording it.** The payment order you saved first is still "pending"; a recovery job queries the PSP and completes it.
+- **Ledger written but wallet not updated (or vice versa).** Write both in one database transaction where they share a database. If they're separate services, pass the update through a durable queue with idempotent consumers, and let reconciliation catch the rest.
+- **The webhook arrives twice.** Webhook handlers must be idempotent too: look up the payment by id and ignore a status it already has.
+
+<Callout type="tip">
+A good interview summary: "Record intent before acting, use one unique id end to end, treat timeouts as unknown, make every handler idempotent, and reconcile daily as the backstop."
+</Callout>

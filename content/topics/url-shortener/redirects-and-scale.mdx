@@ -1,0 +1,68 @@
+<Callout type="scenario">
+Your code generation is settled. The interviewer moves on: "A celebrity tweets one of your links and it gets a million clicks in an hour. Walk me through a redirect, and tell me what breaks." The read path is where most of the traffic lives, so it deserves most of the care.
+</Callout>
+
+## The high-level design
+
+Start with the shape you already know, then add what this problem needs:
+
+- **Clients** send requests to a **load balancer**, which spreads them across **stateless web servers**.
+- Web servers store mappings (code to long URL) in a **database**.
+- A **cache** (such as Redis) sits in front of the database and holds popular codes.
+- A **unique ID generator** supplies IDs for new links if you chose base62 encoding.
+- Optionally, a **rate limiter** on the create endpoint stops one client from filling your database with junk.
+
+The API is small: `POST /api/v1/urls` with a long URL returns the short URL, and `GET /{code}` returns a redirect with the long URL in the `Location` header, or 404 if the code is unknown.
+
+## 301 or 302?
+
+A redirect is an HTTP response with a special <Term id="status-code">status code</Term> that tells the browser "go here instead". Two codes are common:
+
+| Status | Meaning | Effect |
+| --- | --- | --- |
+| 301 Moved Permanently | "This will never change" | Browsers may cache it and skip your server on repeat visits. Less load, but you don't see those clicks. |
+| 302 Found | "Go here for now" | Browsers ask you every time. More load, but every click is visible. |
+
+<Activity id="redirect-status" />
+
+<Callout type="warning">
+**Writing click analytics on the redirect path.** If every redirect waits for an analytics database write, a slow analytics store slows every link. Instead, push a small click event onto a queue and let a background worker record it. The user gets the redirect immediately.
+</Callout>
+
+## The redirect flow
+
+1. The browser requests `GET /aZ3kP9q`.
+2. A web server checks the cache for `aZ3kP9q`.
+3. **Hit:** return the redirect straight away.
+4. **Miss:** read the database, store the result in the cache, then return the redirect.
+5. **Not found anywhere:** return 404.
+
+This is the <Term id="cache-aside">cache-aside</Term> pattern: the application checks the cache, falls back to the database and fills the cache itself. Because links never change in our requirements, cached entries never go stale, which makes caching unusually easy here. (If you later add edits or deletes, you'd need to invalidate cached entries.)
+
+Popular links follow a steep curve: a small fraction of codes gets most clicks. That means a cache much smaller than the database can still serve most requests.
+
+<Activity id="cache-sim" />
+
+## Scaling the data
+
+Recall the estimate: about 36.5 TB of records over 10 years. Two techniques handle that:
+
+- <Term id="replication">Replication</Term> keeps copies of the data on several machines. If one fails, another takes over, and replicas can serve reads.
+- <Term id="sharding">Sharding</Term> splits the data across machines. Sharding **by code** works well because every lookup is by code, so each request touches exactly one shard.
+
+Since every lookup is "give me the URL for this code", a key-value store that shards automatically is also a good fit. A relational database works too; the choice matters less than explaining why.
+
+## What breaks?
+
+| Problem | What happens | Mitigation |
+| --- | --- | --- |
+| One link goes viral | One cache key gets hammered | Cache handles it well; for extreme cases, cache redirects at a CDN edge |
+| Cache restarts empty | Every request hits the database | Read replicas sized for a cold cache, replicated cache, warming |
+| Database primary fails | Creates fail; reads may continue from replicas | Automatic failover to a replica |
+| Abuse of the create endpoint | Database fills with spam links | Rate limiting per user or IP; scan for malicious URLs |
+
+<Activity id="cache-down" />
+
+## Try the full interview
+
+You now have every piece: requirements, estimates, code generation, redirects, caching and scaling. Open the **URL shortener** problem in the Practice area and work through all eight interview steps yourself before comparing with the reference answer. Pay special attention to explaining *why* for each decision; that's what interviewers score.

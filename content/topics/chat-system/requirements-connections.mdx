@@ -1,0 +1,57 @@
+<Callout type="scenario">
+The interviewer says: "Design a chat app." Nothing else. It could mean WhatsApp (mostly one-to-one, on phones), Slack (team channels, on laptops) or Discord (huge communities with voice). Each of those is a different design, so your first job is to find out which one they have in mind.
+</Callout>
+
+## Pin down the requirements
+
+Ask before you draw. A typical set of answers for this question looks like this:
+
+- **One-to-one and small group chat**, with groups of up to about 100 people.
+- **Text messages only** for now (images and video can come later).
+- **Online presence**: show whether a friend is online.
+- **Multiple devices**: the same account can be logged in on a phone and a laptop at once.
+- **Push notifications** when a user isn't connected.
+- **Keep chat history** forever.
+- **Scale**: 50 million <Term id="dau">daily active users</Term>.
+
+Non-functional requirements matter just as much. Messages should arrive with low delay (well under a second when both people are online), and messages must not be lost once the sender sees them as sent.
+
+<Activity id="chat-qps" />
+
+That's the average. Real traffic has peaks (evenings, big events), so a design for 2 to 3 times the average is a sensible starting point.
+
+## The real problem: who speaks first?
+
+In ordinary web traffic, the <Term id="client">client</Term> always starts the conversation: it sends a <Term id="request">request</Term> and the <Term id="server">server</Term> replies. For the **sender**, that's fine. Alice's app simply sends her message to the server.
+
+The **receiver** is the hard part. Bob's app has no idea a message is waiting. Somehow the server must get it to him.
+
+<Activity id="why-websocket" />
+
+## Three ways to get messages to the receiver
+
+**Short polling.** Bob's app asks "anything new?" every few seconds. It's simple and works everywhere, but most answers are empty. With millions of users, that's a lot of wasted requests, and messages wait up to one polling interval before they show up.
+
+**<Term id="long-polling">Long polling</Term>.** Bob's app asks, and the server holds the request open until a message arrives or a timeout passes (say 30 seconds). Then the app asks again straight away. Delivery is quicker and there are fewer empty answers. But it's awkward at scale: the request might land on a server that doesn't have Bob's message, the server can't easily tell if Bob has disconnected, and each delivered message still needs a fresh request.
+
+**<Term id="websocket">WebSockets</Term>.** The app opens one connection that starts as normal HTTP and is then upgraded to a persistent, two-way channel. Either side can send at any moment. It usually works through firewalls because it begins on the standard HTTPS port.
+
+<Activity id="connection-match" />
+
+<Callout type="tip">
+Since a WebSocket goes both ways, many designs use it for **sending** messages too, not just receiving. Ordinary actions like signing up, editing a profile or creating a group still use normal HTTP requests.
+</Callout>
+
+## The cost of keeping connections open
+
+A WebSocket isn't free. Each open connection uses memory on the server, and a server holding Bob's connection now has **state**: it's the one place that can reach Bob right now.
+
+A rough sense of size: if 20% of 50 million users are online at peak, that's 10 million open connections. If one server can hold, say, 100,000 connections (an assumption; the real figure depends on memory and tuning), you need about 100 chat servers just for connections, plus spare capacity for failures.
+
+<Callout type="warning">
+**"WebSockets are always the answer."** They're the usual choice for chat, but not the only one. Server-sent events work when updates only flow one way (like live scores), and long polling is a reasonable fallback for old networks that block WebSockets. Say why you chose, rather than naming the technology alone.
+</Callout>
+
+<Deeper title="What happens when a WebSocket drops?">
+Mobile networks drop connections constantly: lifts, tunnels, switching from Wi-Fi to 4G. The app should detect the drop (a missed reply to a ping, or an error), reconnect with a short random delay, and then ask the server for any messages it missed. Designing for reconnection from the start is what makes the later parts of the design (presence, multi-device sync) work.
+</Deeper>

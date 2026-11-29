@@ -33,7 +33,11 @@ async function folderTerms(): Promise<GlossaryTerm[]> {
     const terms = await load()
       .then((m) => Object.values(m as Record<string, unknown>).find(Array.isArray) as GlossaryTerm[])
       .catch(() => []);
-    for (const t of terms ?? []) if (!glossary.includes(t) && !seen.has(t.id)) (seen.add(t.id), out.push(t));
+    for (const t of terms ?? []) {
+      if (glossary.includes(t) || seen.has(t.id)) continue;
+      seen.add(t.id);
+      out.push(t);
+    }
   }
   return out;
 }
@@ -65,7 +69,7 @@ describe("topic folders", () => {
       // Registered course + this topic + stand-ins for planned topics it references.
       const others = topicInputs.filter((t) => t.id !== id);
       const present = new Set([id, ...others.map((t) => t.id)]);
-      const referenced = [...(topic!.prerequisites ?? []), ...(problem?.relatedTopics ?? [])];
+      const referenced = [...new Set([...(topic!.prerequisites ?? []), ...(problem?.relatedTopics ?? [])])];
       const stubs = referenced.filter((r) => !present.has(r) && MANIFEST[r]).map((r) => makeTopic(r, { stage: MANIFEST[r].stage }));
       buildCatalog({
         stages,
@@ -95,7 +99,7 @@ describe("topic folders", () => {
   it("every topic folder is registered in content/topics/index.ts", () => {
     const registered = new Set(topicInputs.map((t) => t.id));
     const unregistered = Object.keys(topicMods).map(folderOf).filter((id) => !registered.has(id));
-    // During Phase 7 writing, folders exist before integration; flip to a hard failure once merged.
-    if (process.env.STRICT_REGISTRATION) expect(unregistered).toEqual([]);
+    // Run: node scripts/register-topics.mjs
+    expect(unregistered).toEqual([]);
   });
 });

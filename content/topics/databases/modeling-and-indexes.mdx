@@ -1,0 +1,62 @@
+<Callout type="scenario">
+You're designing a food delivery app. The orders table works perfectly in testing with 200 rows. Six months after launch it has 50 million rows, and the "My orders" screen takes eight seconds to load. Nothing is broken; the data model and indexes just weren't designed for how the app reads data.
+</Callout>
+
+## Start from access patterns
+
+Before choosing tables or keys, list the app's <Term id="access-pattern">access patterns</Term>: the concrete reads and writes it performs, and roughly how often.
+
+For the delivery app:
+
+1. Show a customer their 20 most recent orders (very frequent).
+2. Show a restaurant its open orders (frequent).
+3. Create an order (frequent).
+4. Monthly revenue report per restaurant (rare, can be slow).
+
+This list drives every later decision: which keys, which indexes, and whether to copy data. A model that looks elegant on a whiteboard but makes pattern 1 slow is a bad model.
+
+## Primary keys
+
+Every row or item needs a <Term id="primary-key" />: a value that uniquely identifies it, like `order_id`. Lookups by primary key are the fastest thing a database does.
+
+Common choices are an auto-increment number (simple, but hard to generate across many machines) or a generated unique id such as a UUID (works anywhere, but larger and random, which can slow inserts in some databases). In key-value and wide-column databases, the key also decides **which machine** stores the data, so it shapes both speed and scaling.
+
+## Normalisation versus denormalisation
+
+<Term id="normalization">Normalisation</Term> means storing each fact **once**. The restaurant's name lives in the `restaurants` table; orders store only `restaurant_id` and join to get the name.
+
+- **Good:** updates are easy and safe: rename a restaurant in one place.
+- **Cost:** reads need joins, which get expensive at scale or across machines.
+
+<Term id="denormalization">Denormalisation</Term> means deliberately **copying** data to where it's read. Each order stores the restaurant's name too, so "My orders" needs no join.
+
+- **Good:** faster, simpler reads.
+- **Cost:** more storage, and copies can drift out of date. If the restaurant renames itself, old orders still show the old name (which may actually be what you want on a receipt) or you must update every copy.
+
+A common approach: normalise by default, then denormalise specific hot read paths once you know they need it.
+
+<Activity id="denormalise-tradeoff" />
+
+## Indexes
+
+Without help, finding "orders for customer 42" means checking every row: a **full table scan**. With 50 million rows, that's slow however fast the machine.
+
+An <Term id="index" /> is a separate, sorted structure (usually a B-tree) that maps a column's values to the rows that contain them, like the index at the back of a book. With an index on `customer_id`, the database jumps straight to customer 42's rows.
+
+A **composite index** covers several columns in order. An index on `(customer_id, created_at)` finds one customer's orders already sorted by date, which is exactly access pattern 1.
+
+Indexes aren't free:
+
+- **Slower writes.** Every insert or update must also update each index on that table.
+- **Extra storage**, sometimes as large as the table itself.
+- **Only helps matching queries.** An index on `(customer_id, created_at)` doesn't help a query filtered only by `created_at`.
+
+So you index for your real access patterns, not every column "just in case".
+
+<Activity id="missing-index" />
+
+<Activity id="index-tradeoffs" />
+
+<Deeper title="How much faster is an index, roughly?">
+A B-tree index over 50 million rows is only a few levels deep (often 3 to 5), so finding one value takes a handful of page reads instead of reading the whole table. As a rough illustration only: if a scan reads around a million rows per second, a full scan of 50 million rows takes around 50 seconds, while an indexed lookup takes milliseconds. Real numbers depend heavily on hardware, row size and caching, but the gap is typically several orders of magnitude.
+</Deeper>

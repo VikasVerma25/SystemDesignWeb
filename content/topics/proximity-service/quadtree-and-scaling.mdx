@@ -1,0 +1,55 @@
+<Callout type="scenario">
+Your interviewer nods at geohash and asks: "Central Tokyo has thousands of restaurants in one cell, and the Sahara has none. Is there something that adapts to density? And how would you scale all of this?"
+</Callout>
+
+## Option 3: the quadtree
+
+A <Term id="quadtree">quadtree</Term> starts with the whole world as one cell. Any cell holding more than a set number of businesses (say 100) is split into four equal quarters, and the rule repeats until every leaf cell holds 100 or fewer.
+
+The result adapts to the map: tiny cells in busy city centres, huge ones over oceans and deserts. To search, walk down from the root to the leaf containing the user, then look at neighbouring leaves until you have enough results. That makes "the 20 nearest" queries natural.
+
+A quadtree is an **in-memory** structure built on each search server, not a database table. Is that affordable? With 200 million businesses and up to 100 per leaf, there are about 2 million leaves. Even at around 1 KB per leaf (100 business ids at 8 bytes each, plus overhead) that's about 2 GB, which fits easily in one server's memory.
+
+The trade-offs:
+
+- **Start-up time**: building the tree for 200 million businesses can take minutes, so a new server can't take traffic straight away. Roll out new servers gradually.
+- **Updates**: adding or removing a business means changing the tree on every server. Since next-day updates are acceptable, a nightly rebuild is a simple approach.
+
+## Option 4: Google S2
+
+S2 is a library that projects the sphere onto a cube and fills each face with a **space-filling curve** (a Hilbert curve), which visits every cell so that points close on the curve are close on the map. Each cell gets a 64-bit id, and S2 can cover any shape, such as a circle or a city boundary, with a set of cells. It's used in real products and is great for geofencing, but it's harder to explain in an interview. It's fine to mention it and say you'd choose geohash or a quadtree for clarity.
+
+<Activity id="index-match" />
+
+## Choosing
+
+| | Geohash | Quadtree |
+| --- | --- | --- |
+| Storage | A column in a normal database | In memory on each server |
+| Adapts to density | No, fixed cell sizes | Yes |
+| Updates | Easy: update one row | Harder: change the tree or rebuild |
+| Good for | Radius searches, simple ops | "Nearest k" searches, uneven data |
+
+Neither is "the" answer. Geohash is simpler to build and operate; a quadtree handles uneven density better.
+
+## Scaling the data
+
+- **Business table**: large and looked up by id, so it shards cleanly by business id if one database isn't enough.
+- **Geospatial index table**: just geohash plus business id per row. For 200 million businesses that's a few gigabytes, which fits on one server. Rather than sharding it (which would make every search harder), add **read replicas**.
+
+## Caching
+
+The same areas are searched again and again: city centres, stations, popular neighbourhoods. Two caches help:
+
+- **Geohash → list of business ids**, for each supported precision. Many users in the same area hit the same keys.
+- **Business id → business details**, for rendering results.
+
+<Activity id="scaling-multi" />
+
+<Callout type="warning">
+Don't cache by the user's exact latitude and longitude. Every user's coordinates are slightly different, so the cache would almost never hit. Caching by geohash groups nearby searches onto the same key.
+</Callout>
+
+<Deeper title="Regions and failures">
+Deploy the search service in several regions, so users are served by nearby servers and a region outage only affects part of the traffic. This also helps with privacy laws that require location data to stay in a country. If a cache node fails, searches fall back to replicas while the cache refills; if a replica fails, the load balancer stops sending it traffic. Because the search side is read-only, these failures slow things down rather than lose data.
+</Deeper>

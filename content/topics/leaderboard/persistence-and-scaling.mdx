@@ -1,0 +1,60 @@
+<Callout type="scenario">
+At 2 a.m. the Redis node holding the leaderboard reboots after a kernel update. When players log in the next morning, will their month of progress still be there?
+</Callout>
+
+## Redis is fast, but memory forgets
+
+Redis stores data in memory. That's why it's fast, and it's also why you need a plan for when the process or machine restarts.
+
+<Activity id="lb-redis-crash" />
+
+There are three layers of protection, and they solve different problems:
+
+1. **A replica.** A second Redis node copies every write (<Term id="replication" />). If the primary dies, the replica is promoted within seconds. This protects **availability**. Replication is usually asynchronous, so the last few updates before a crash can be lost.
+2. **Redis persistence.** Snapshots (a periodic copy of memory to disk) or an append-only file (every write logged to disk) let a restarted node reload its data. Snapshots can lose the minutes since the last one; an append-only file synced every second loses at most about a second.
+3. **A durable source of truth.** The leaderboard service also writes each score event (player, match, points, time) to a database. If Redis is lost entirely, a job replays the month's events with ZINCRBY to rebuild the set. This is slower but complete, and it doubles as an audit trail for disputes and cheating investigations.
+
+Most designs use all three: the replica for quick failover, persistence for fast restarts, and the database for correctness.
+
+<Callout type="warning">
+Writing to the database and to Redis are two separate steps, so one can succeed while the other fails. A common approach is to treat the database as the source of truth and update Redis from it (directly, or via a queue), with a periodic job that repairs any drift.
+</Callout>
+
+## Scaling past one node
+
+Suppose the game becomes a hit: 500 million players, and the set no longer fits comfortably on one machine, or writes saturate one node. You need <Term id="sharding" />. There are two main ways to split a sorted set.
+
+### Fixed partitioning by score range
+
+Each shard owns a band of scores: shard A holds 0 to 99 points, shard B 100 to 199, and so on.
+
+- **Top 10** comes from the highest-score shard alone.
+- **My rank** = my rank inside my shard + the number of players in all higher shards. Each shard's size is one cheap command (ZCARD), and those counts can be cached.
+- **The catch:** when a player's score crosses a boundary, they must be moved to the next shard (remove from one, add to the other). Bands must be chosen carefully, because players cluster around certain scores and one shard can end up far busier than the rest.
+
+### Hash partitioning
+
+Each player goes to a shard based on a hash of their id, which is how Redis Cluster distributes keys (here, you'd hash players into several smaller sorted sets).
+
+- **Load is spread evenly**, and players never move.
+- **Top 10** needs a <Term id="scatter-gather" />: ask every shard for its top 10 and merge them.
+- **Global rank** is the expensive one:
+
+<Activity id="lb-partition-rank" />
+
+### Choosing
+
+| | Score-range | Hash |
+| --- | --- | --- |
+| Top N | One shard | Every shard, then merge |
+| Exact rank | Cheap | Every shard, every request |
+| Load balance | Can be uneven | Even |
+| Moving players | Yes, on boundary crossings | Never |
+
+Neither is "right". If exact ranks for everyone are a core feature, score-range partitioning fits. If the product can show exact ranks only near the top and a percentile ("you're in the top 5%") for everyone else, hash partitioning with approximate ranks is simpler to operate. Saying this out loud, and asking the interviewer which the product needs, is a strong move.
+
+<Deeper title="Alternatives worth naming">
+- **Relational database with smarter queries** can work for small games (thousands of players) or offline daily rankings computed by a batch job.
+- **NoSQL tables partitioned by score bucket** (for example, a key-value store with a sort key on score) mirror the score-range idea, at the cost of more application logic.
+- **Approximate structures** such as score histograms can estimate percentiles cheaply for billions of players when exact ranks aren't required.
+</Deeper>

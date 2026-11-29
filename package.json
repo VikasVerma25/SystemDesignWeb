@@ -12,7 +12,8 @@
     "test:e2e": "next build && playwright test",
     "format": "prettier --write .",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
-    "validate-content": "vitest run tests/unit/catalog.test.ts"
+    "validate-content": "vitest run tests/unit/catalog.test.ts",
+    "register-topics": "node scripts/register-topics.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

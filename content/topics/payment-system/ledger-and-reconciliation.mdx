@@ -1,0 +1,53 @@
+<Callout type="scenario">
+A seller emails support: "My dashboard says I earned £1,240 this week, but you paid me £1,190." Your team needs to answer two questions quickly: which number is right, and how did they diverge?
+</Callout>
+
+## Why not just a balance column?
+
+The simplest wallet is one row per seller with a `balance` column, increased on every sale. It works until something goes wrong. If a bug adds £50 twice, the balance is now wrong, and nothing records **why** or **when**. You can't answer the seller.
+
+Money systems avoid this with a <Term id="ledger" />: an append-only list of every movement. Entries are never edited or deleted. If a mistake is found, you add a new correcting entry, so the history of the mistake **and** its fix are both visible. A balance is then just the sum of an account's entries (usually cached for speed, but always recomputable).
+
+## Double-entry bookkeeping
+
+Accountants solved error detection centuries ago with <Term id="double-entry-bookkeeping">double-entry bookkeeping</Term>. Every transaction is written as two entries of equal size: a **debit** from one account and a **credit** to another.
+
+<Activity id="pay-double-entry" />
+
+The rule that follows is simple and powerful: **the sum of all entries in the ledger is always zero**. Money never appears or vanishes; it only moves. If a nightly check finds the total isn't zero, something has gone wrong, and the entries tell you exactly which transaction is unbalanced.
+
+A realistic sale has more than two entries (the platform's fee, the PSP's fee), but each part still balances:
+
+| Account | Debit | Credit |
+| --- | --- | --- |
+| Buyer | £50.00 | |
+| Seller | | £47.50 |
+| Platform fee | | £2.50 |
+
+Debits £50.00, credits £47.50 + £2.50 = £50.00. Balanced.
+
+Write a sale's entries in one database <Term id="transaction" />, so you never record half of it.
+
+<Callout type="warning">
+Never store money as a floating-point number: 0.1 + 0.2 isn't exactly 0.3 in binary floating point. Use integers in the smallest unit (pence, cents) or a decimal type, plus a currency code.
+</Callout>
+
+## Reconciliation: checking against the outside world
+
+The ledger proves your books are internally consistent. It can't prove they match reality. Webhooks get lost, a PSP call times out after succeeding, a deploy introduces a bug. Your records and the PSP's can quietly drift apart.
+
+<Term id="reconciliation">Reconciliation</Term> is how you catch this. Every day, the PSP sends a **settlement file** listing every payment it processed, with amounts and fees. A reconciliation job compares it, line by line, with your payment records and ledger.
+
+Mismatches fall into a few buckets:
+
+1. **Known and fixable by code** (for example, a documented rounding rule): apply a correcting entry automatically.
+2. **Timing** (a payment you recorded late in the day appears in tomorrow's file): wait, then flag it if it's still missing.
+3. **Unknown** (amounts differ, or a payment exists on one side only for no clear reason): put it in a queue for the finance team to investigate.
+
+<Activity id="pay-recon-match" />
+
+Reconciliation is the safety net under everything else in this topic. Idempotency and retries prevent most problems; reconciliation finds the rest. Back to the seller's email: the ledger shows each sale, fee and correction, and the reconciliation report shows whether the PSP agrees, so support can explain the £50 difference line by line.
+
+<Deeper title="Where the ledger lives">
+At the volumes in this design (tens of payments per second), a relational database with strong transactions is a natural fit for the ledger. Very large platforms sometimes build dedicated ledger services with append-only storage and immutable logs, but the principles (append-only, double entry, balanced transactions) don't change with scale.
+</Deeper>

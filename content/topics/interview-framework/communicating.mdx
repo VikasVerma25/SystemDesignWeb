@@ -1,0 +1,60 @@
+<Callout type="scenario">
+You propose a cache for the news feed. The interviewer frowns: "Why not just compute the feed on every request?" Your heart rate jumps. Is this a hint that you're wrong, a test of whether you'll defend your choice, or a genuine question? How you answer matters as much as what you answer.
+</Callout>
+
+## Think aloud, in headlines
+
+The interviewer can only credit reasoning they hear. But a stream of every passing thought is hard to follow. Aim for **headlines**: say what you're deciding, the options, and which you pick and why.
+
+- Weak: silence for two minutes, then "OK, here's the design."
+- Weak: "Hmm, maybe a queue, or not, actually, wait..."
+- Strong: "Next I need to deliver notifications. Options are pushing them synchronously or via a queue. I'll use a queue, because sending can be slow and shouldn't block the request."
+
+When you need quiet time to think, say so: "Give me thirty seconds to sketch this." That's normal and fine.
+
+## Check in at the transitions
+
+After requirements, after the high-level design, and before the deep dive, ask a short question: "Does that scope look right?" or "Is there an area you'd like me to go deeper on?" Check-ins catch misunderstandings early and let the interviewer steer you towards what they want to assess. Don't ask after every sentence; three or four check-ins in 45 minutes is plenty.
+
+## Hints and pushback
+
+Interviewers often hint when you're heading somewhere unproductive or missing something. A hint usually sounds like a question: "What happens if this server goes down?" or "How many writes per second is that?" Treat it as a gift:
+
+1. **Take it seriously.** Pause and actually reconsider. Don't brush past it.
+2. **Think it through aloud.** "If that server dies, sessions in its memory are lost. You're right, I should move them to a shared store."
+3. **Update the design** visibly, and carry on.
+
+Pushback is different: the interviewer challenges a sound choice to see how you reason. If you still think you're right, explain why calmly and acknowledge the other side: "Computing on read keeps the feed fresh, but at 50,000 reads a second it would hammer the database. I'd precompute, and accept a few seconds of staleness." If you can't tell whether it's a hint or a test, ask: "Is there a concern you'd like me to address?"
+
+<Activity id="pushback-flaw" />
+
+## Phrasing trade-offs
+
+A <Term id="trade-off">trade-off</Term> statement has a simple shape: **option, benefit, cost, and when you'd choose it**.
+
+> "A relational database gives us transactions for bookings, at the cost of harder horizontal scaling. Bookings are low volume and need correctness, so I'd choose it here. For the high-volume location updates, I'd use a store built for heavy writes instead."
+
+That shape shows you know there's no universal right answer, and that your choice follows from the requirements you gathered earlier.
+
+<Activity id="tradeoff-phrase" />
+
+## Getting unstuck
+
+Everyone gets stuck sometimes. Useful moves, roughly in order:
+
+- **Go back to the requirements.** Which requirement is this part serving? That often reveals the answer.
+- **Start with the simplest thing that works**, say it's naive, then improve it: "A single database table would work at small scale; at our numbers the problem is X, so..."
+- **Use a concrete example.** Trace one user, one request, one row.
+- **Say what you're unsure about** and offer a direction: "I'm not sure of the best indexing here; I'd consider a geospatial index or a grid of cells."
+
+What not to do: go silent, or bluff with a technology name you can't explain.
+
+<Activity id="stuck-move" />
+
+## Wrapping up
+
+In the last couple of minutes, summarise: the core design in a few sentences, the two or three key trade-offs, the main risk, and what you'd do next with more time (monitoring, a deeper look at a bottleneck, handling 10× growth). Ending with a clear summary leaves a strong final impression, even if parts of the middle were bumpy.
+
+<Callout type="tip">
+If the interviewer asks "anything you'd change?", don't say "no". Name a real weakness and how you'd fix it. That's a sign of judgement, not failure.
+</Callout>

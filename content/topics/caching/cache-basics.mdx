@@ -1,0 +1,69 @@
+<Callout type="scenario">
+A news site's homepage runs the same database query for every visitor: "latest 30 headlines". At 10,000 visitors a second, the database is melting, yet the answer only changes a few times a minute. Why ask the database 10,000 times for the same thing?
+</Callout>
+
+## The idea
+
+A <Term id="cache">cache</Term> keeps a copy of data somewhere **faster** or **closer** than its original source, so repeated reads don't pay the full cost each time. It trades memory and a bit of freshness for speed and reduced load.
+
+The original source (usually a database) stays the **source of truth**. A cache is a convenience copy that can be thrown away and rebuilt.
+
+## Where caches live
+
+Caches appear at every layer between the user and the database:
+
+| Layer | Example | Good for |
+| --- | --- | --- |
+| Browser | HTTP caching of images, scripts, API responses | Zero network cost for repeat visits |
+| <Term id="cdn" /> | Servers near users holding static files and public pages | Cutting the cross-continent round trip |
+| In-process | A small map in your app server's memory | Fastest possible; tiny, hot data such as config |
+| Distributed | A shared cache cluster such as <Term id="redis" /> | Data shared by all app servers |
+
+In-process caches are fastest but each server has its own copy, so copies can disagree and are lost on restart. A distributed cache is one shared copy that every server sees, at the cost of a network hop (still typically well under a millisecond within a data centre).
+
+<Activity id="layer-match" />
+
+## Cache-aside: the default pattern
+
+In <Term id="cache-aside" />, the application manages the cache itself:
+
+1. Look up the key in the cache.
+2. **Hit:** return it.
+3. **Miss:** read from the database, store the result in the cache, return it.
+
+It's simple, and if the cache fails, the app can still fall back to the database (more slowly). The downsides: the first read of anything is a miss, and the cache can hold **stale** data after the database changes.
+
+## TTL: how long a copy lives
+
+Each entry can have a <Term id="ttl">time to live</Term>, after which it expires and the next read fetches a fresh copy. The TTL is your staleness budget:
+
+- **Short TTL** (seconds): fresher data, more misses, more database load.
+- **Long TTL** (hours): fewer misses, but changes take longer to show up.
+
+For the headlines, a 10-second TTL in a shared cache means the database runs the query about once every 10 seconds instead of 10,000 times a second, and readers see news at most 10 seconds late.
+
+## Hit ratio maths
+
+The <Term id="hit-ratio" /> is the share of reads the cache answers. With cache-aside, every read checks the cache, and misses also go to the database, so:
+
+**average read time = cache time + (1 − hit ratio) × database time**
+
+**database reads per second = (1 − hit ratio) × total reads per second**
+
+Assume 1 ms for a cache read, 20 ms for a database read and 10,000 reads per second:
+
+| Hit ratio | Average read time | Database reads/s |
+| --- | --- | --- |
+| 0% (cache never helps) | 1 + 20 = 21 ms | 10,000 |
+| 80% | 1 + 0.2 × 20 = 5 ms | 2,000 |
+| 95% | 1 + 0.05 × 20 = 2 ms | 500 |
+
+Going from 80% to 95% sounds small, but it cuts database load by four times. The **miss** ratio (20% versus 5%) is what matters.
+
+<Activity id="hit-ratio-sim" />
+
+<Activity id="latency-estimate" />
+
+<Callout type="warning">
+**Caching everything.** Data read once, or that changes on every read, gives a hit ratio near zero: you pay the extra cache lookup and gain nothing. Cache data that is read often and changes rarely.
+</Callout>

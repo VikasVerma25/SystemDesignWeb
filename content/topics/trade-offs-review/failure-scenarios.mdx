@@ -1,0 +1,68 @@
+<Callout type="scenario">
+Your design is on the board and the interviewer leans back: "What happens when things break?" You have about five minutes. Having a ready list of failures, each with a one-line mitigation, makes this the easiest part of the interview.
+</Callout>
+
+## Three questions per component
+
+For each box on your diagram, ask:
+
+1. **What if it dies?** Is there a spare, and how does traffic find it?
+2. **What if it's slow?** Slow is often worse than dead, because callers wait and pile up.
+3. **What if it's overloaded?** Where does the extra load go, and what gets dropped?
+
+You won't have time for every box. Pick the ones on the critical path, the components a user request can't succeed without. Below are the scenarios worth rehearsing.
+
+## The usual suspects
+
+**A server dies.** If your app servers are stateless, the load balancer's health checks notice within seconds and stop routing to it; the others absorb the traffic. In-flight requests on that server fail, so clients should retry safe requests. Make sure you have enough spare capacity: losing one of three servers puts 50% more load on the remaining two.
+
+**The cache dies.** The cache was hiding most reads from the database. Lose it and you get a <Term id="cache-stampede">cache stampede</Term>.
+
+<Activity id="cache-dies" />
+
+**The database primary fails.** Writes stop until a replica is promoted, which is called <Term id="failover">failover</Term>. With asynchronous <Term id="replication">replication</Term>, the replicas may be slightly behind (replication lag), so the newest writes can be lost. Synchronous replication avoids that loss at the cost of slower writes.
+
+**A network partition.** Some machines can't talk to others, though each is still running. This is where you restate your consistency choice: do the cut-off replicas keep answering (available, possibly stale) or refuse (consistent)? Also guard against two nodes both believing they are the primary, known as split brain.
+
+**A queue backs up.** Producers add messages faster than consumers process them, so the queue grows and work is delayed. Alert on the age of the oldest message, not just the count; add consumers automatically; and move messages that keep failing to a dead-letter queue so one bad message doesn't block the rest.
+
+**A downstream dependency is slow.** This is the one candidates most often miss.
+
+<Activity id="retry-flaw" />
+
+The standard toolkit:
+
+- **Timeouts** close to normal latency, so threads aren't held hostage.
+- **Retries with <Term id="exponential-backoff">exponential backoff</Term> and jitter**, and only for operations that are safe to repeat (idempotent).
+- **A <Term id="circuit-breaker">circuit breaker</Term>** that stops calling after repeated failures and returns a fallback (a cached value, a "try again shortly" message) until the dependency recovers.
+
+**A hot key.** One key gets a huge share of traffic, such as a celebrity's profile or a viral link, and the single cache node or shard that owns it overloads while the others sit idle. Mitigations: cache that key in each app server's memory for a few seconds, or copy it to several shards under suffixed keys and spread reads across them.
+
+**A data centre outage.** Everything in one region is gone. Running in a second region costs money and complexity. Active-passive (a standby region that takes over) is simpler but takes minutes to switch; active-active (both regions serving) switches faster but forces you to handle conflicting writes. Choose based on how much downtime and data loss the business can tolerate.
+
+<Callout type="warning">
+**Saying "we'll add redundancy" and stopping.** Redundancy is a start, not a mitigation. Say how the failure is detected, what takes over, how long that takes, and what the user sees in the meantime.
+</Callout>
+
+## A checklist for the last five minutes
+
+Run down this list against your own design:
+
+| Check | Question to answer |
+| --- | --- |
+| Single points of failure | Is there any box with no spare? |
+| Cache loss | Can the database survive the cache disappearing? |
+| Primary loss | How long is failover, and what data could be lost? |
+| Partitions | Do we choose consistency or availability, and where? |
+| Backlogs | What happens when a queue grows faster than it drains? |
+| Slow dependencies | Timeouts, backoff, circuit breaker, fallback? |
+| Hot keys | Could one user or item overload one node? |
+| Region loss | Is a second region required, and active-active or active-passive? |
+
+Then pick one scenario and practise saying it fully.
+
+<Activity id="primary-fails" />
+
+<Deeper title="How to phrase a failure answer">
+A compact structure works well: **detect, contain, recover, inform.** "Health checks detect the failed node within about 10 seconds. The load balancer contains the damage by removing it. Recovery is automatic because servers are stateless. We alert on-call if more than one node fails within a few minutes." Four sentences, and every rubric point is covered.
+</Deeper>

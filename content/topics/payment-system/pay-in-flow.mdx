@@ -1,0 +1,61 @@
+<Callout type="scenario">
+You're designing payments for an online marketplace: buyers pay, sellers get paid. The interviewer adds one sentence that changes everything: "A bug here means real people lose real money."
+</Callout>
+
+## Requirements first
+
+Scope it before drawing boxes. A sensible starting point:
+
+- **Pay-in:** take money from a buyer when they place an order.
+- **Pay-out:** later, send sellers what they've earned (often mentioned and then parked).
+- **Out of scope:** building our own card processing, currency exchange, fraud models.
+
+Non-functional requirements matter more than usual:
+
+- **Correctness:** never charge twice, never lose a payment, books always balance.
+- **Reliability:** failures will happen (networks, providers, our own bugs) and must be detectable and recoverable.
+- **Security:** card data must be protected.
+
+How busy is it?
+
+<Activity id="pay-tps-estimate" />
+
+That number is a relief and a warning. A single relational database copes easily, so the design doesn't need exotic scaling. All the difficulty is in getting every payment right, every time, across systems you don't control.
+
+## Who actually moves the money?
+
+Very few companies connect directly to banks and card networks. Instead they use a <Term id="psp">payment service provider</Term> such as Stripe, Adyen or PayPal. The PSP talks to card schemes and banks; you talk to the PSP's <Term id="api" />.
+
+Inside your system, a typical design has four parts:
+
+| Component | Job |
+| --- | --- |
+| **Payment service** | Accepts a payment request (one checkout may contain several payment orders, one per seller), validates it, stores it, coordinates the rest. |
+| **Payment executor** | Sends each payment order to the PSP and records the result. |
+| **Wallet** | Tracks how much each seller has earned. |
+| **Ledger** | Records every money movement, for accounting and audit. |
+
+The payment service writes the payment to its database **before** calling anyone. If the process crashes halfway, that record is how you find out later what was attempted.
+
+## The hosted payment page
+
+Who types the card number, and where does it go? If it passes through your servers, you are "in scope" for <Term id="pci-dss">PCI DSS</Term>, a demanding security standard with audits, network segmentation and strict controls.
+
+Most companies avoid this with a **hosted payment page**: a form served by the PSP (often embedded in your checkout as an iframe or a redirect). The customer types card details into the PSP's page, so the card number goes straight to the PSP and never reaches your servers.
+
+<Activity id="pay-flow-order" />
+
+Two details from that flow are worth stressing in an interview:
+
+1. **The unique id travels with the payment.** You send it to the PSP when registering; it becomes the idempotency key that stops duplicates (unit 3).
+2. **The webhook is the real confirmation.** The browser redirect can be lost (the user closes the tab), so your system trusts the PSP's server-to-server webhook, not the redirect.
+
+<Activity id="pay-card-storage" />
+
+<Callout type="tip">
+"Saved cards" are done with tokens: the PSP stores the card and gives you a reference. You charge the reference later. You get one-click checkout without holding card numbers.
+</Callout>
+
+<Deeper title="Pay-out in one paragraph">
+Pay-out is the mirror image: periodically, the system reads seller balances from the wallet and asks a pay-out provider to transfer money to each seller's bank account. The same rules apply: record the intent first, use a unique id per pay-out so retries can't pay twice, update the ledger, and reconcile against the provider's reports.
+</Deeper>

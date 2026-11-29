@@ -1,0 +1,57 @@
+<Callout type="scenario">
+An ad network charges advertisers per click. The interviewer says: "Design the system that counts clicks for each ad. Advertisers watch the numbers live, and we bill on them." The word "bill" should change how carefully you count.
+</Callout>
+
+## What are we actually building?
+
+Every time someone clicks an ad, a **click event** is logged: roughly an ad id, a click id, a timestamp, a user or device id and a country. The system turns this stream of events into numbers people can query.
+
+Typical requirements, which you'd confirm with the interviewer:
+
+- **Functional:** return the number of clicks for an ad in the last M minutes; return the top N most-clicked ads in the last M minutes; filter by attributes like country.
+- **Non-functional:** results within a few minutes of the clicks happening; correct enough to bill on; tolerate late and duplicate events; handle large, spiky traffic.
+
+The accuracy point is what makes this different from, say, a page-view counter. A 1% error on a billing system is real money in the wrong place, and advertisers will dispute it.
+
+## How big is it?
+
+<Activity id="clicks-estimate" />
+
+If each event is around 0.1 KB, 1 billion a day is about 100 GB of raw events per day, or roughly 3 TB a month. The aggregated output is far smaller: one row per ad per minute.
+
+## Streaming or batch?
+
+There are two broad ways to count:
+
+- **Batch:** store the raw events, then run a job every hour or night that counts them all. Simple, accurate and easy to rerun, but the results are always stale by the batch interval.
+- **Streaming:** process each event as it arrives and keep running counts, so results are ready seconds after a window ends. Fresher, but harder to get exactly right when events arrive late, duplicated or out of order.
+
+<Activity id="stream-or-batch" />
+
+Many real systems use both: streaming for fresh numbers and a batch job to check and correct them. (This combination is sometimes called a **lambda architecture**; doing everything in one streaming engine that can also replay history is sometimes called **kappa**.) Neither is the one right answer; the requirement for live dashboards plus billing accuracy is what argues for both here.
+
+## The pipeline
+
+1. **Click collection:** ad servers log click events.
+2. **Message queue:** events are written to a topic, keyed by ad id. The queue absorbs spikes and lets you replay.
+3. **Aggregation service:** a stream processor (for example Flink or Kafka Streams) reads events, counts clicks per ad per minute, and maintains the top N.
+4. **Second queue (optional):** aggregated results go to another topic, decoupling the aggregator from the database.
+5. **Aggregation database:** stores per-ad per-minute counts and top-N results; a query service serves dashboards and billing.
+6. **Raw event storage:** every raw event is also written to cheap storage (object storage or a column store).
+
+<Activity id="keep-raw" />
+
+## Data model
+
+Two tables cover most queries:
+
+| Table | Key | Columns |
+| --- | --- | --- |
+| Clicks per minute | ad id + minute | click count (and filtered breakdowns) |
+| Top ads per window | window start | ranked list of ad ids and counts |
+
+Pre-computing filtered counts (by country, say) costs storage but makes queries cheap. The alternative, querying raw events, is flexible but far too slow at this volume.
+
+<Callout type="tip">
+In the interview, draw the pipeline first, then say "the tricky parts are time, duplicates and hot ads". That gives the interviewer a map of your deep dive.
+</Callout>

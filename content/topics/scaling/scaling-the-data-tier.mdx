@@ -1,0 +1,64 @@
+<Callout type="scenario">
+You scaled the web tier from one server to ten. Pages are still slow. Looking closer, all ten servers are waiting on the same single database, which is at 100% CPU. Adding an eleventh web server would make things worse, not better.
+</Callout>
+
+## The database is usually next
+
+Web servers are easy to copy because (ideally) they keep nothing important locally. A <Term id="database">database</Term> is different: it **is** the important data. You can't just run ten independent copies and send writes to whichever one is free, because they'd disagree about what's true.
+
+So scaling the data tier uses different tools, roughly in this order of effort:
+
+1. **Scale it vertically** for as long as that's affordable.
+2. **Add read replicas** to share out reads.
+3. **Add a cache** so many reads never reach the database.
+4. **Shard** when writes or total data outgrow one machine.
+
+## Read replicas
+
+Most applications read far more than they write: think of how many times a product page is viewed versus edited. <Term id="replication">Replication</Term> exploits this. One **primary** database accepts all writes and copies each change to several <Term id="read-replica">read replicas</Term>, which serve reads.
+
+- **Benefit:** read capacity grows with the number of replicas, and a replica can be promoted if the primary dies.
+- **Limit:** every write still goes to one primary, so replicas don't help a write-heavy workload.
+
+The catch is <Term id="replication-lag">replication lag</Term>. Copying usually takes milliseconds, but it isn't instant and can grow to seconds when the primary is busy or a replica falls behind. During that window, a replica returns old data.
+
+<Activity id="stale-profile" />
+
+The classic symptom: a user edits their profile, the page reloads from a replica, and their change seems to have vanished. What they need is <Term id="read-your-writes">read-your-writes consistency</Term>. Common fixes:
+
+- Read a user's **own** data from the primary (or for a short time after they write).
+- Remember the time of the user's last write and only use a replica that has caught up past it.
+- Update the page from what the client just sent, instead of re-reading it.
+
+Other users seeing the old profile for a second is usually fine. The user who made the change seeing it disappear is not.
+
+## Caching
+
+A <Term id="cache">cache</Term> keeps hot data in memory in front of the database. If 90% of reads are served from the cache, the database sees only one read in ten. Caches have their own staleness trade-offs, covered in the *Caching* topic.
+
+## Sharding (a preview)
+
+When writes or total data are too much for one primary, you split the data across several databases: <Term id="sharding">sharding</Term>. For example, users with ids in one range live on shard 1, the next range on shard 2. Each shard handles a fraction of the writes. The cost is complexity: queries across shards, uneven "hot" shards, and moving data when you add shards. A later topic covers it properly.
+
+<Activity id="write-bottleneck" />
+
+## The typical journey
+
+Real systems rarely start big. A common path from one server to many looks like this, with each step taken only when a measured bottleneck demands it:
+
+1. Everything on one server.
+2. Move the database to its own server.
+3. Add a load balancer and several web servers.
+4. Add database replication (primary plus replicas).
+5. Add a cache for hot reads.
+6. Serve static files (images, scripts) from a <Term id="cdn">CDN</Term> close to users.
+7. Make the web tier stateless, so servers can be added and removed freely.
+8. Run in multiple data centres for resilience and lower latency.
+9. Use message queues to move slow work out of the request path.
+10. Shard the database.
+
+<Activity id="journey-order" />
+
+<Deeper title="Is this order fixed?">
+No. It's a common pattern, not a rule. A video site might add a CDN on day one; a write-heavy logging system might need sharding long before a cache helps. In an interview, explain the bottleneck that each step removes. That reasoning matters more than reciting the list.
+</Deeper>

@@ -1,0 +1,51 @@
+<Callout type="scenario">
+An aggregation node crashes and restarts. Its dashboard numbers for the last two minutes jump by 4%. An advertiser emails asking why their bill is higher than their own records. Now the deep dive is about correctness.
+</Callout>
+
+## Where duplicates come from
+
+The message queue gives at-least-once delivery, so duplicates are the normal case, not an edge case:
+
+<Activity id="dup-sources" />
+
+## Getting to exactly-once counts
+
+<Term id="exactly-once">Exactly-once</Term> counting needs care at both ends of the aggregator.
+
+**On the way in: deduplicate.** Each click carries a unique **click id** created where the click happened. The aggregator keeps recently seen click ids (for example for the watermark period plus a margin) and ignores repeats. Remembering every id forever would be too much memory; a time-bounded set or a probabilistic filter keeps it manageable, accepting a tiny chance of error with the filter.
+
+**Inside the aggregator: commit results and progress together.** The danger is a crash between "updated the counts" and "committed the <Term id="consumer-offset">consumer offset</Term>". Fixes, from simplest to most robust:
+
+- Make the output write <Term id="idempotent" />: write "ad 42, 10:00, count 1,180" as an upsert keyed on ad and minute, so writing it twice changes nothing.
+- Use the stream processor's checkpoints: it periodically snapshots its state and input offsets together, and after a crash it rewinds both to the last snapshot.
+- Use transactional writes so the output and the offset commit succeed or fail as one unit.
+
+Note the difference: writing a *final count* twice is harmless, while writing "add 5" twice is not. Designs that emit absolute values per window are much easier to make correct.
+
+## Reconciliation
+
+Streaming results are fast but can drift: a bug in deduplication, an aggressive watermark, a bad deploy. So a batch job recounts each day from the raw events and compares.
+
+<Activity id="reconcile-answer" />
+
+This is also why raw events are stored in the first place. Without them, you can't recompute, and a bug becomes a permanent billing error.
+
+## Scaling and hot ads
+
+Partitioning the queue and the aggregator by ad id spreads the work: each node counts a subset of ads, and counts for one ad never need combining across nodes. Add partitions and nodes as traffic grows, ideally planned well ahead because repartitioning moves keys.
+
+The weakness is the **hot ad**: one hugely popular campaign sends a large share of clicks to a single partition.
+
+<Activity id="hot-ad" />
+
+The split-and-merge fix works because counting is additive. It wouldn't be so simple for something like "unique users per ad", where merging partial results needs a mergeable structure (such as HyperLogLog, which estimates distinct counts).
+
+## Other failure cases
+
+- **Aggregator node dies:** another node takes over its partitions and restores state from the last checkpoint, then replays from the matching offsets. Recovery time depends on checkpoint frequency.
+- **Database is down:** results wait in the output queue, so the aggregator keeps going.
+- **Queue backlog grows:** watch consumer lag and add aggregator capacity; with event-time windows, the counts stay correct even when processing is delayed.
+
+<Callout type="tip">
+Monitoring correctness is part of the design: track late-event rate, duplicate rate, consumer lag and the daily streaming-versus-batch discrepancy. Each one points at a different kind of bug.
+</Callout>

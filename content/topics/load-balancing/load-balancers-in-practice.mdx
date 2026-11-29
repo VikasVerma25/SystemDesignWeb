@@ -1,0 +1,57 @@
+<Callout type="scenario">
+You've put a load balancer in front of four servers and proudly tell the interviewer the system has no single point of failure. They smile and ask: "What happens when the load balancer goes down?"
+</Callout>
+
+## Layer 4 or layer 7?
+
+Load balancers are often described by the network "layer" they work at. You don't need the full networking model, just the difference in what they can see.
+
+- A <Term id="layer-4-load-balancer">layer 4 load balancer</Term> looks only at connection details: IP addresses and ports. It forwards bytes without reading the request. That makes it very fast and able to carry any protocol (HTTP, database traffic, game traffic), but it can't make decisions based on the URL or a cookie.
+- A <Term id="layer-7-load-balancer">layer 7 load balancer</Term> reads the HTTP request itself. It can send `/api/*` to one pool and `/images/*` to another, route by header, add or check cookies, and handle HTTPS encryption so servers don't have to. That flexibility costs more processing per request.
+
+Many real systems use both: a layer 4 balancer at the edge spreading connections across several layer 7 balancers, which then route by path.
+
+<Activity id="l4-or-l7" />
+
+## The load balancer is a single point of failure
+
+Every request passes through the load balancer, so if there's only one, it's a <Term id="single-point-of-failure">single point of failure</Term>: the servers behind it can be perfectly healthy and nobody can reach them.
+
+The usual fixes:
+
+- **A redundant pair.** Two load balancers, one active and one on standby, watch each other. If the active one stops responding, the standby takes over its address. Some setups run both as active and split traffic between them.
+- **A managed load balancer.** Cloud providers offer load balancing as a service that runs on many machines across several data centres. You still design for failure, but the redundancy is handled for you.
+- **DNS with several addresses.** A domain can point at more than one load balancer, so clients have somewhere else to go. DNS answers are cached, though, so switching away from a dead address can take minutes, not seconds.
+
+Failover isn't free. When the standby takes over, open connections on the failed balancer are usually lost, so some users see an error and need to retry.
+
+<Activity id="single-lb-flaw" />
+
+## Sticky sessions: convenient, with a cost
+
+Sometimes a server keeps a user's login or shopping cart in its own memory. Then that user's next request must go back to the same server, or the data seems to vanish. A <Term id="sticky-session">sticky session</Term> does exactly that, usually with a cookie set by the load balancer.
+
+It works, but it has trade-offs:
+
+- **Uneven load.** A server with many long-lived users stays busy even when others are idle.
+- **Failure loses data.** If that server dies, everything held only in its memory is gone and the user is logged out.
+- **Harder scaling.** New servers only receive new users; removing a server disrupts everyone pinned to it.
+
+Stickiness is a reasonable short-term patch. The better long-term answer is to keep session data outside the servers, which the *Stateless services* topic covers.
+
+## Deploying without dropping requests
+
+To release new code, you replace servers one at a time. If you just shut a server down, requests it's in the middle of handling fail. <Term id="connection-draining">Connection draining</Term> avoids that:
+
+1. Tell the load balancer to stop sending **new** requests to the server.
+2. Let in-flight requests finish, up to a timeout (say 30 seconds).
+3. Stop the server and deploy the new version.
+4. Start it and wait for health checks to pass before it rejoins the pool.
+
+Draining keeps deploys invisible to users in the normal case. It's not a guarantee: a request that runs longer than the timeout is still cut off, and long-lived connections (like WebSockets) need the client to reconnect.
+
+<Activity id="drain-order" />
+
+<Deeper title="Retries at the load balancer">
+Some load balancers retry a failed request on a different server. That hides a server crash from the user, but only if the request is safe to repeat. Retrying a read is fine; retrying "charge this card" could charge twice unless the operation is idempotent (repeating it has the same effect as doing it once). Many teams only allow automatic retries for reads, or when the request never reached the server at all.
+</Deeper>

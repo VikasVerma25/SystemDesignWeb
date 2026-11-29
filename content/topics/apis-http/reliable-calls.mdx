@@ -1,0 +1,71 @@
+<Callout type="scenario">
+A customer taps "Pay £40". The payment service charges the card, but the response is lost on a flaky mobile connection. The app sees a timeout and retries. Did the customer just pay £80?
+</Callout>
+
+## Networks fail in confusing ways
+
+When a call fails, the client often **can't tell what happened**. The request may never have arrived, the server may have crashed halfway, or the work may have finished and only the response got lost. A <Term id="timeout" /> looks the same in all three cases.
+
+So clients retry. Retrying is the right instinct, but it's only safe if doing the operation twice has the same effect as doing it once.
+
+## Idempotency
+
+An operation is <Term id="idempotent">idempotent</Term> if repeating it changes nothing beyond the first time.
+
+- `GET /orders/5`: reading twice changes nothing. Safe to retry.
+- `PUT /users/3/email` with a new address: setting it twice leaves the same address. Safe.
+- `DELETE /comments/91`: deleting twice still leaves it deleted (the second call may return 404, but the state is the same). Safe.
+- `POST /payments`: each call creates a new payment. **Not** safe to retry blindly.
+
+<Activity id="double-charge" />
+
+## Idempotency keys
+
+To make a `POST` safe to retry, the client generates a unique id for the **operation** (not for each attempt) and sends it with every attempt, often in a header such as `Idempotency-Key: 7f3a…`. This is an <Term id="idempotency-key" />.
+
+The server:
+
+1. Looks the key up in a store.
+2. If it's new, it does the work and saves the key together with the result.
+3. If it's seen the key before, it skips the work and returns the saved result.
+
+Details that interviewers like to probe:
+
+- **Two attempts arrive at once.** Both could see "new key". Claim the key atomically (for example a unique constraint in the database) so only one attempt does the work.
+- **Keys don't live forever.** Keep them for a sensible window, say 24 hours, then expire them.
+- **Same key, different body.** That's a client bug; reject it rather than guessing.
+
+## Retries with backoff and jitter
+
+Retrying immediately and repeatedly can turn a brief hiccup into an outage: a struggling server gets hit even harder. Better practice:
+
+- **Retry only what might succeed:** timeouts, 503, 429 and connection errors. Never retry a 400; it will fail every time.
+- **Cap the attempts**, e.g. 3 to 5, then give up and report the error.
+- Use <Term id="exponential-backoff" />: wait 100 ms, then 200 ms, then 400 ms, doubling each time up to a maximum.
+- Add <Term id="jitter" />: pick a random delay (for example anywhere between zero and the backoff value). If 10,000 clients failed at the same instant, jitter spreads their retries out instead of sending 10,000 requests in the same millisecond again.
+
+<Activity id="backoff-estimate" />
+
+## Timeouts
+
+Every network call needs a timeout. Without one, a slow dependency holds your threads or connections until you run out, and then **your** service fails too. That's how one slow component spreads failure across a system.
+
+Pick timeouts from measured latency: a bit above the slowest normal responses (say, a little over the time 99% of calls finish within), not an arbitrary 30 seconds. Remember that retries multiply the total wait: three attempts with a 2-second timeout can keep a user waiting over 6 seconds. Many systems set an overall deadline for the whole request as well.
+
+<Callout type="warning">
+**Retrying at every layer.** If the app retries 3 times, its API gateway retries 3 times, and the service retries its database 3 times, one failing request can become 27 database calls. Retry at one layer, usually the one closest to the caller.
+</Callout>
+
+## Alternatives to REST
+
+REST over HTTP is the default answer, but not the only one:
+
+- **gRPC:** compact binary messages and a strict schema, generated client code. Popular for fast **service-to-service** calls inside a company.
+- **GraphQL:** the client sends a query naming exactly the fields it wants, from several resources at once. Useful when many different screens need different shapes of data.
+- **WebSockets:** a long-lived, two-way connection, so the **server can push** messages. Fits chat, live scores and collaborative editing.
+
+<Activity id="protocol-choice" />
+
+<Deeper title="Are retries ever guaranteed to be safe?">
+Not without help. Idempotency keys make duplicates harmless **while the key is still stored** and only if the server checks it atomically. HTTP's own rules say GET, PUT and DELETE should be idempotent, but that's a convention your code must honour, not something HTTP enforces. A badly written GET that increments a counter is not safe to retry.
+</Deeper>

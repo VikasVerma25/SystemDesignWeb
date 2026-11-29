@@ -1,0 +1,64 @@
+<Callout type="scenario">
+"Which database would you use?" Candidates often answer with a brand name and nothing else. Interviewers want the reasoning: what the data looks like, how it's read and written, and which guarantees matter. That's what this lesson gives you.
+</Callout>
+
+## Relational databases
+
+A <Term id="relational-database">relational database</Term> (PostgreSQL, MySQL) stores data in **tables** of rows and columns with a fixed **schema**: every row in `orders` has the same columns. Tables refer to each other by id, and SQL lets you **join** them, filter them and add them up in flexible ways.
+
+```
+users:   id | name  | email
+orders:  id | user_id | total | created_at
+```
+
+Their big strength is **transactions**, covered below, plus decades of tooling. Their traditional weakness is scaling **writes** beyond one machine: possible (see sharding later in the course), but you manage much of it yourself.
+
+## NoSQL families
+
+<Term id="nosql" /> is an umbrella for databases that drop some relational features to gain scale, speed or flexibility. They are not one thing; there are four main families.
+
+| Family | Data shape | Fits | Watch out |
+| --- | --- | --- | --- |
+| <Term id="key-value-database">Key-value</Term> | key → value | Sessions, carts, caches, feature flags | Can only look up by key |
+| <Term id="document-database">Document</Term> | JSON-like documents | Product catalogues, user profiles, content with varied fields | Joins across documents are weak or missing |
+| <Term id="wide-column-database">Wide-column</Term> | Rows grouped by partition key, sorted within | Huge write volumes: messages, events, sensor data, time series | Queries must follow the partition key you designed |
+| <Term id="graph-database">Graph</Term> | Nodes and edges | Social connections, recommendations, fraud rings | Niche; less suited to simple bulk workloads |
+
+The pattern: NoSQL databases are usually **designed around specific queries**. They're fast and scale out well for those queries, and awkward for queries you didn't plan.
+
+<Activity id="family-match" />
+
+## Transactions and ACID
+
+A <Term id="transaction" /> groups several changes so they succeed or fail together. The classic example is moving £50 between accounts:
+
+```
+BEGIN
+  subtract 50 from account A
+  add 50 to account B
+COMMIT
+```
+
+If the server crashes between the two lines, you must not end up with £50 vanished. <Term id="acid" /> names the guarantees:
+
+- **Atomicity:** all of the changes happen, or none do.
+- **Consistency:** rules you defined (balance can't go negative, every order has a real user) still hold afterwards.
+- **Isolation:** two transactions running at once don't see each other's half-finished work. Databases offer several isolation levels; stronger ones are safer but slower, and the default is often not the strongest.
+- **Durability:** once the database says "committed", the change survives a crash.
+
+Relational databases are built around these guarantees. Many NoSQL databases offer them only within a single key or document, or as an option with extra cost. Always check the specific product rather than assuming.
+
+<Activity id="crash-midway" />
+
+## So which one?
+
+There's no universally right answer, but a sensible default helps:
+
+- **Start relational** when data is structured and connected, you need transactions (money, inventory, bookings), or you don't yet know all your queries.
+- **Reach for NoSQL** when you have a clear, narrow set of access patterns at a scale or shape a single relational server handles badly: billions of chat messages, a session store, a social graph.
+
+Many real systems use both: a relational database for orders and payments, a key-value store for sessions, a wide-column store for activity events.
+
+<Callout type="warning">
+**"NoSQL because it scales."** Scale alone isn't a reason; a well-indexed relational database handles a lot. Say what about the data or the workload makes the other choice better, and what you give up (joins, transactions, flexible queries).
+</Callout>

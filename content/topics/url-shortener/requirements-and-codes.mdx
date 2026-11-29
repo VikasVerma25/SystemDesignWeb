@@ -1,0 +1,73 @@
+<Callout type="scenario">
+"Design a service like TinyURL." That's the whole prompt. The interviewer is waiting to see whether you ask questions or start drawing boxes. This unit walks through the questions, the numbers they unlock, and the one design decision everything else depends on: how to make the short code.
+</Callout>
+
+## What the service does
+
+A URL shortener does two things:
+
+1. **Create.** You give it a long URL like `https://shop.example.com/products/42?ref=newsletter&utm_source=email` and get back something like `https://sho.rt/aZ3kP9q`.
+2. **Redirect.** Anyone who visits the short link is sent on to the long URL.
+
+That's it. Everything else (custom aliases, expiry, click analytics) is optional, and saying so out loud is part of good scoping.
+
+The **non-functional** requirements are where the design gets interesting:
+
+- **Highly available.** Short links get printed on posters and pasted into emails. If the service is down, every link ever shared breaks at once.
+- **Fast redirects.** A redirect is an extra hop before the real page, so it should take tens of milliseconds at most.
+- **Short codes.** The whole point is a short link, so the code should be as short as the numbers allow.
+
+## Ask for the numbers
+
+Typical answers from the interviewer: about **100 million new links a day**, reads outnumber writes about **10 to 1**, links live for **10 years**, and codes may use `0-9`, `a-z` and `A-Z`.
+
+From those you can work out the rates. A day has 86,400 seconds:
+
+| Quantity | Working | Result |
+| --- | --- | --- |
+| Writes per second | 100,000,000 ÷ 86,400 | about 1,160 |
+| Reads per second | 1,160 × 10 | about 11,600 |
+| Links over 10 years | 100 million × 365 × 10 | 365 billion |
+
+Peak traffic is usually a few times the average, so design for perhaps 3,000 writes and 35,000 reads per second at peak. These are assumptions, so say them out loud.
+
+<Activity id="storage-estimate" />
+
+## How long must the code be?
+
+With 62 possible characters, a code of length n has 62 to the power n combinations. This way of writing numbers is called <Term id="base62">base62</Term>.
+
+| Length | Possible codes | Enough for 365 billion? |
+| --- | --- | --- |
+| 6 | about 57 billion | No, runs out in under two years |
+| 7 | about 3.5 trillion | Yes, with about 10× headroom |
+
+<Activity id="code-length" />
+
+## Two ways to make a code
+
+### Option A: hash the long URL
+
+Run the long URL through a hash function (such as MD5 or CRC32), encode the result, and keep the first 7 characters.
+
+- **Good:** no extra service. The same URL always gives the same code, which makes de-duplication easy.
+- **Watch out:** keeping only 7 characters of a hash means two different URLs will sometimes match. That's a <Term id="hash-collision">hash collision</Term>, and at hundreds of billions of links it *will* happen. Every write must check whether the code already exists and, if so, add a salt (some extra text) and hash again.
+
+<Activity id="truncated-hash-flaw" />
+
+<Deeper title="Making the collision check cheap">
+Checking the database on every write adds a read to every create. A **Bloom filter** is a compact in-memory structure that answers "definitely not present" or "possibly present". If it says "not present", you can skip the database check. If it says "possibly present", you check the database to be sure. It never gives a false "not present", so it is safe to rely on for skipping.
+</Deeper>
+
+### Option B: base62-encode a unique ID
+
+Get a number that is guaranteed to be unique (from a unique ID generator, or from a block of IDs handed to each server), then write that number in base62.
+
+For example, the ID 11157 becomes `2TX`: 11157 = 2 × 62² + 55 × 62 + 59, and in the alphabet `0-9a-zA-Z`, 2 is `2`, 55 is `T` and 59 is `X`. Padding or larger IDs give 7 characters.
+
+- **Good:** no collisions by construction, no existence check, simple to explain.
+- **Watch out:** you need a reliable unique ID source, and consecutive IDs give consecutive codes. Anyone can guess neighbouring links or estimate your traffic. If that matters, shuffle or encrypt the ID before encoding.
+
+<Callout type="tip">
+Neither option is "the" answer. Base62 of a unique ID is a common choice at this scale because it avoids collision checks; hashing suits a design where the same long URL should always map to the same code. Pick one, give the reason, and mention what you gave up.
+</Callout>

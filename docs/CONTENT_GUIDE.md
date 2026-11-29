@@ -16,8 +16,8 @@ content/
     <unit-id>.mdx          one lesson file per unit
     terms.ts   (optional)  export const terms: GlossaryTerm[] = [...]  (new terms only)
     problem.ts (optional)  export const problem: InterviewProblemInput = { ... }
-  topics/index.ts          registers topics in path order
-  problems/index.ts        registers interview problems
+  topics/index.ts          generated: registers topics in path order (npm run register-topics)
+  problems/index.ts        generated: registers interview problems
 ```
 
 Good examples to copy: `content/topics/rate-limiter/` (topic, 4 units, every activity
@@ -101,8 +101,9 @@ npm run build                                                    # full check
 
 ## Registering a new topic
 
-1. Add the folder (above) and make the folder test pass.
-2. Import it in `content/topics/index.ts` in path order; spread its `terms` into
-   `topicTerms`; add its `problem` to `content/problems/index.ts`.
-3. Remove its title from that stage's `planned` list in `content/stages.ts`.
-4. `npm run check`.
+1. Add it to `content/manifest.ts`, create the folder, and make the folder test pass.
+2. Run `npm run register-topics`: it regenerates `content/topics/index.ts` (path order,
+   glossary terms) and `content/problems/index.ts` from the folders.
+3. Remove its title from that stage's `planned` list in `content/stages.ts` (if listed).
+4. `npm run check`, then `npm run test:e2e` (includes an accessibility sweep of every page).
+5. When the owner has reviewed it, change `status` to `"reviewed"`.

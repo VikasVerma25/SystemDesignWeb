@@ -1,0 +1,62 @@
+<Callout type="scenario">
+Two trading firms send identical buy orders a few microseconds apart. Only one can be filled. Both will check, to the microsecond, that the exchange picked the right one, and regulators may ask the exchange to prove it.
+</Callout>
+
+## The matching engine
+
+The <Term id="matching-engine">matching engine</Term> is the component that keeps the order book for each symbol and turns crossing orders into trades. It has a small, precise job:
+
+1. Take the next order.
+2. If it crosses the book, match it against resting orders, producing **fills** (trades).
+3. If anything is left of a limit order, add it to the book. Anything left of a market order is cancelled.
+4. Emit what happened: fills, book changes, acknowledgements.
+
+The rule that decides **which** resting orders get matched is usually **price-time priority**:
+
+- **Price first.** A higher bid beats a lower one; a lower ask beats a higher one.
+- **Then time.** Among orders at the same price, the earliest arrival goes first. This is why each price level is a first-in, first-out queue.
+
+<Activity id="se-price-time" />
+
+<Callout type="tip">
+Some markets use other rules, such as pro-rata (sharing a fill across all orders at a price level in proportion to their size). Mention it only to show you know price-time isn't universal.
+</Callout>
+
+## The sequencer: one agreed order
+
+"Earliest arrival" only means something if everyone agrees on the order of arrival. That's the job of the <Term id="sequencer">sequencer</Term>. It stamps every inbound message with a strictly increasing sequence number before it reaches the matching engine, and the engine processes messages strictly in that order.
+
+A second, outbound sequencer numbers everything the engine emits. The sequence numbers give the system several properties at once:
+
+- **Fairness:** time priority is defined by sequence number, not by thread timing or network jitter inside the exchange.
+- **Determinism:** the matching engine's output depends only on its input sequence. Feed the same sequence in again and you get exactly the same trades.
+- **Gap detection:** a receiver that sees message 1,001 after 999 knows it missed 1,000 and can request it.
+- **Replay:** the sequenced messages form an event log from which the whole day can be rebuilt. (This is the event-sourcing idea from the digital wallet topic.)
+
+The sequencer can't be a bottleneck, so it does almost nothing: assign a number, write the message to the event log, pass it on.
+
+## The critical path
+
+Everything an order **must** pass through before it's matched is the **critical path**, and its length is the exchange's latency.
+
+<Activity id="se-critical-path" />
+
+Key points about each stage:
+
+- **Client gateway:** authenticates brokers, validates message format, applies rate limits. It's the only part that faces the outside world.
+- **Risk checks:** reject orders that break rules, for example a price far from the current market (a "fat finger" error) or a client exceeding a daily volume limit. They must be quick, so the data they need is held in memory.
+- **Funds or position check:** a buyer must have the money, a seller the shares. Funds are reserved when the order is accepted and released if it's cancelled.
+- **Matching engine:** as above, one per symbol (or a group of symbols).
+
+Off the critical path, consumers read the outbound sequenced stream:
+
+- **Market data publisher:** turns fills and book changes into the public feed (best bid and ask, depth, last trade, candlestick charts).
+- **Reporter:** records trades for brokers, clearing and regulators, persisting them to databases without slowing matching.
+
+<Callout type="warning">
+A common mistake is to put a database write, or a call to another microservice, inside the critical path. Persistence still happens, but through the sequenced event log; databases are fed from it asynchronously.
+</Callout>
+
+<Deeper title="Is a message queue the right tool here?">
+The event log looks a lot like a message queue such as Kafka, and conceptually it is: an ordered, durable, replayable log. Real exchanges usually build their own, kept on the same machine and accessed through shared memory, because a networked broker adds too much latency for the core. A general-purpose queue is perfectly reasonable for the downstream consumers, such as reporting and analytics.
+</Deeper>

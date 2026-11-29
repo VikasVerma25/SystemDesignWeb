@@ -1,0 +1,68 @@
+<Callout type="scenario">
+A user with 15 years of mail opens their inbox on a phone and expects the latest 50 messages in under a second. Then they search for "passport" and expect results instantly. Hundreds of petabytes sit behind those two actions.
+</Callout>
+
+## What does the mailbox store look like?
+
+Separate the data by how it's used:
+
+| Data | Size | Access pattern | Where |
+| --- | --- | --- | --- |
+| Metadata: sender, subject, snippet, date, folder or label, read flag, thread id | Small | Read constantly, flags updated often | Metadata database |
+| Message body | Medium | Read when a message is opened | Metadata database or object storage |
+| Attachments | Large | Read rarely, never changed | Object storage |
+| Search terms | Medium | Queried on search | Search index |
+
+## Choosing the metadata database
+
+Look at the queries the app actually runs:
+
+- List the latest 50 messages in a folder for a user, newest first.
+- Fetch all messages in a thread for a user.
+- Mark messages read, move them, delete them.
+
+Every one of them starts with "for this user". That points straight at the partition key:
+
+<Activity id="partition-key" />
+
+With <Term id="sharding">sharding</Term> by user id, each user's data lives on one partition, and within it you can sort by folder and time so "latest 50 in Inbox" is a single short range read. A **wide-column** <Term id="nosql" /> store (the Bigtable or Cassandra family) fits this shape well: a partition key (user id) plus clustering keys (folder, then time descending) give exactly that layout, and these stores scale to huge write volumes.
+
+A relational database sharded by user id can also work, especially with modest data per user. Its weakness here is the sheer data volume and the operational cost of growing it. Neither choice is wrong; justify yours with the access pattern.
+
+Some practical details:
+
+- **Threads:** store a thread id on each message so a thread can be fetched with one query.
+- **Read and unread counts:** keep a counter per folder, updated with each change, rather than counting every time.
+- **Very large mailboxes:** a few users have millions of messages. Their partitions are bigger, but since only that user reads them, it's a size problem more than a hot-spot problem.
+
+<Callout type="tip">
+Keep each user's data on servers in a region near them, and replicate it to another region for disaster recovery. Users rarely read mail from the other side of the world.
+</Callout>
+
+## Attachments belong in object storage
+
+<Activity id="attachment-flaw" />
+
+Object storage is built for large, write-once files: cheap per gigabyte, highly durable, and able to serve downloads directly or through a <Term id="cdn" /> using short-lived signed links. The metadata row stores only the attachment's key, name, type and size.
+
+A nice saving: many attachments are identical (a newsletter PDF sent to millions). Storing each file under a hash of its contents means identical files are stored once, with each message referencing the same key. You then need reference counting or a periodic sweep before deleting a file.
+
+## Search
+
+Users search their own mail by words, sender or date. Scanning a mailbox at query time doesn't scale.
+
+<Activity id="search-choice" />
+
+The usual structure is an **inverted index**: a map from each word to the list of messages containing it, which is what search engines use internally. For email:
+
+- **Indexing is asynchronous.** When mail is stored, an event goes onto a queue; indexers add it to the user's index. A few seconds of delay is acceptable.
+- **Indexes are per user.** Searches never cross mailboxes, so partition the index by user id, just like metadata.
+- **Writes dominate.** Every incoming email is indexed, but each user searches rarely. That's why the largest providers build custom indexes tuned for this, while a general search cluster (Elasticsearch, OpenSearch) is a fine starting point.
+
+<Callout type="warning">
+The search index is a second copy of the data, and it can drift. Deleting a message must also delete it from the index, or it will show up in results. Background repair jobs that compare index and store catch what events miss.
+</Callout>
+
+<Deeper title="Caching and the hot-recent pattern">
+Most reads are of the newest mail. Caching the top of each active user's inbox (metadata for the latest page or two) in memory removes most database reads. Older mail can move to cheaper, slower storage tiers, since it's rarely opened. The cache must be updated or invalidated when flags change, or a message read on the phone will still look unread on the laptop.
+</Deeper>

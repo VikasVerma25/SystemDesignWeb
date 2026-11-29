@@ -1,0 +1,57 @@
+<Callout type="scenario">
+Alice (shard 3) sends Bob (shard 17) £10. Both shards must agree: either Alice is debited **and** Bob credited, or neither. There are three common ways to get there, and none of them is free.
+</Callout>
+
+## Option 1: two-phase commit (2PC)
+
+In <Term id="two-phase-commit">two-phase commit</Term>, a coordinator runs the transaction in two rounds:
+
+1. **Prepare.** The coordinator asks each database: "Can you commit this?" Each one does the work, locks the affected rows, writes enough to disk to survive a crash, and votes yes or no.
+2. **Commit or abort.** If every vote is yes, the coordinator tells all of them to commit. If any vote is no (or a participant doesn't answer), it tells all of them to abort.
+
+**Strength:** genuine atomicity at the database level. No one ever sees Alice debited without Bob credited.
+
+**Costs:**
+
+- **Locks are held across network round trips.** Alice's row stays locked until phase 2 finishes, so other transfers touching Alice wait. At high throughput, that hurts.
+- **The coordinator can block everyone.** If it crashes after participants have prepared, they can't safely commit or abort on their own; they wait, locks held, until it recovers.
+- **Every participant must support the protocol** (for example, the XA standard), which rules out many stores.
+
+## Option 2: Try-Confirm/Cancel (TC/C)
+
+<Term id="try-confirm-cancel">Try-Confirm/Cancel</Term> moves coordination up to the business level. Each step is an ordinary local transaction that commits immediately:
+
+1. **Try.** Reserve the resources. For our transfer: debit Alice £10 (or move it to a "held" balance). Bob's side does nothing yet, so he can't spend money that might be cancelled.
+2. **Confirm** (if every try succeeded): credit Bob £10.
+3. **Cancel** (if any try failed): run the reverse of each completed try, crediting Alice £10 back.
+
+No database locks are held between phases, so throughput is much better. The coordinator must record its progress durably (in a phase status table) so it can resume after a crash, and confirm and cancel must be retried until they succeed, which means they must be idempotent. Try steps can run **in parallel**.
+
+## Option 3: saga
+
+A <Term id="saga" /> is a sequence of local transactions, each with a **compensating action** that undoes it. Steps run in order; if one fails, the compensations for completed steps run in reverse order.
+
+<Activity id="wallet-saga-failure" />
+
+Sagas come in two styles:
+
+- **Orchestration:** one coordinator tells each service what to do next. Easier to follow and debug; the usual choice for a wallet.
+- **Choreography:** each service reacts to the previous service's events. No central coordinator, but the overall flow is harder to see.
+
+## Comparing them
+
+<Activity id="wallet-protocol-match" />
+
+| | 2PC | TC/C | Saga |
+| --- | --- | --- | --- |
+| Atomicity | Database-level | Business-level, via compensation | Business-level, via compensation |
+| Locks held across steps | Yes | No | No |
+| Intermediate state visible | No | Yes | Yes |
+| Step order | Parallel prepare | Parallel try | Sequential |
+| Main risk | Blocking, low throughput | Complex compensation logic | Long chains, complex compensation |
+
+So which? For a high-throughput wallet, the lock-free options (TC/C or saga) usually win, with the trade-off stated plainly: users may briefly see a balance that's mid-transfer. If the interviewer's scenario has few participants, low volume and databases that support it, 2PC is a reasonable, simpler-to-reason-about choice.
+
+<Callout type="warning">
+Compensation isn't "undo". If Alice's debit triggered a notification or she spent the money in between, the compensation must handle that business reality. This is why TC/C reserves before it commits: a "held" balance can't be spent.
+</Callout>

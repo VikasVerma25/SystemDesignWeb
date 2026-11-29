@@ -1,0 +1,50 @@
+<Callout type="scenario">
+An interviewer says: "Design something like Amazon S3." Before drawing boxes, you need to know what kind of storage you're building and what it's good and bad at. That decides almost every later choice.
+</Callout>
+
+## Three ways to store bytes
+
+Computers store data in three broad styles. They differ in **what you get back** when you ask for storage.
+
+- **Block storage** hands a machine a raw disk, split into fixed-size blocks. The operating system formats it and can rewrite any block in place, very quickly. The disk under a database server is block storage. It usually belongs to one machine at a time.
+- **File storage** sits on top of blocks and gives you folders and files, often shared over the network so many machines can mount the same folder. A team's shared drive is file storage.
+- **Object storage** gives you a flat collection of **objects**, each fetched by a name over HTTP. It is designed for enormous amounts of data, stored cheaply and very safely.
+
+<Callout type="analogy">
+Block storage is a warehouse floor you lay out yourself. File storage is a filing cabinet with labelled folders. <Term id="object-storage">Object storage</Term> is a cloakroom: you hand in a coat, get a ticket (the key), and later swap the ticket for the coat. You can't alter the coat while it's on the hanger.
+</Callout>
+
+<Activity id="storage-match" />
+
+## Buckets, objects and metadata
+
+An object store has only a few concepts:
+
+- A **bucket** is a top-level container, like `user-photos`. Bucket names are unique.
+- An **object** is the stored data plus its **metadata**: size, content type, creation time, owner and any custom tags.
+- A **key** names an object inside a bucket, such as `2024/06/cat.jpg`. The slashes look like folders, but the namespace is flat: the slash is just a character in the name. Listing "folders" is really listing keys with a shared prefix.
+
+The API is deliberately small: create a bucket, `PUT` an object, `GET` it, `DELETE` it, and list keys by prefix. Optionally, keep several **versions** of the same key.
+
+## Immutability is the big trade-off
+
+Objects are written once and then replaced, not edited. This sounds limiting, but it makes the hard parts easier: copies never disagree about bytes in the middle of an object, and caches never serve a half-updated file.
+
+<Activity id="object-edit" />
+
+<Callout type="warning">
+Don't propose object storage for data that changes in small pieces many times a second, like a database's pages. That's what block storage is for. Object storage shines for photos, videos, backups, logs and data-lake files.
+</Callout>
+
+## Requirements for the interview
+
+A reasonable scope to agree with the interviewer:
+
+- **Functional**: buckets; upload, download and delete objects; list by prefix; versioning; large objects (gigabytes).
+- **Non-functional**: very high durability (data must essentially never be lost), high availability (for example 99.99%), and low cost per gigabyte. Latency matters, but less than for a database.
+
+A rough scale to anchor numbers: assume 100 PB of data and a mix of object sizes. If 20% of objects are small (around 0.5 MB), 60% medium (around 32 MB) and 20% large (around 200 MB), the average object is 0.2 × 0.5 + 0.6 × 32 + 0.2 × 200 = 0.1 + 19.2 + 40 ≈ 59 MB. That means 100 PB holds roughly 100,000,000,000 MB ÷ 59 MB (1 PB is a billion MB), about 1.7 billion objects, so even the **metadata** needs a sharded database.
+
+<Deeper title="Durability versus availability">
+They're easy to confuse. **Durability** asks "will my data still exist?" and is often quoted as many nines, such as 99.999999999% per year. **Availability** asks "can I read it right now?" A store can be briefly unavailable (a network problem) while remaining perfectly durable (no bytes lost). Designs usually spend much more effort on durability, because lost data can't be brought back.
+</Deeper>

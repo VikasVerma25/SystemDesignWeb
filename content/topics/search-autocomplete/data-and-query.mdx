@@ -1,0 +1,61 @@
+<Callout type="scenario">
+You have a fast trie with top-5 lists on every node. Two questions follow straight away: where do the search frequencies come from, and how does a request from a user's browser actually reach the trie in under 100 milliseconds?
+</Callout>
+
+## Two separate jobs
+
+An autocomplete system does two very different things, and it helps to draw them as separate halves:
+
+| | Data gathering service | Query service |
+| --- | --- | --- |
+| Job | Turn raw searches into a trie | Answer "top 5 for this prefix" |
+| Speed needed | Minutes to hours is fine | Milliseconds |
+| Pattern | Heavy batch writes | Huge numbers of tiny reads |
+
+Keeping them apart means a slow rebuild never slows down a user's request.
+
+## The data gathering pipeline
+
+Every search a user actually submits is a vote for that query's popularity. The pipeline turns those votes into a trie:
+
+<Activity id="pipeline-order" />
+
+A few details worth mentioning:
+
+- **Analytics logs** are append-only records of each query and when it happened. They're enormous and never edited.
+- **Aggregators** shrink the logs into a small table of query, time period and count. For example, "best pizza", week of 3 March, 12,000 searches.
+- **Workers** build the trie from those counts, including each node's top-k list, and save it to the **trie database**. A copy is loaded into an in-memory **trie cache** that the query service reads.
+
+### How fresh is fresh enough?
+
+Rebuilding once a week is simple, cheap and good enough for most queries, because the popularity of "how to boil an egg" barely changes from week to week. But some products care about breaking news.
+
+<Activity id="freshness-mcq" />
+
+<Callout type="warning">
+**Updating the trie on every search.** It sounds like the freshest option, but each search would change the counts and top-k lists of every node along its path, thousands of times per second, while the same trie is serving reads. Batching updates is far cheaper and the results are almost identical.
+</Callout>
+
+## The query service
+
+The read path looks familiar: browser → <Term id="load-balancer">load balancer</Term> → stateless API servers → trie cache → (on a miss) trie database.
+
+The API server finds the node for the prefix and returns its top-5 list. Because the whole point is speed, almost everything is about avoiding work:
+
+- **Keep the trie in memory.** A memory lookup takes microseconds; a database round trip takes milliseconds.
+- **Cache in the browser.** Suggestions for "be" don't change minute to minute, so the response can carry a header letting the browser reuse it for, say, an hour. Type "be", delete, type "be" again: no request at all.
+- **Debounce.** Wait for a tiny pause in typing (tens of milliseconds) before sending, so a fast typist doesn't fire a request for every single letter.
+- **Edge caching.** Very popular prefixes can be served from a <Term id="cdn">CDN</Term> close to users, though personalised suggestions can't be shared this way.
+- **Sample the logs.** Logging every keystroke-triggered request would flood the pipeline; logging, say, 1 in N searches is usually enough to estimate popularity.
+
+<Activity id="trie-cache-sim" />
+
+<Deeper title="Swapping in a new trie safely">
+When a new weekly trie is ready, don't modify the live one in place. Build the new version separately, load it into the cache alongside the old one, then switch reads over in one step. If the new trie turns out to be broken (say an aggregation bug made everything empty), you can switch back. This "build new, then swap" pattern is common for any large precomputed data set.
+</Deeper>
+
+## Failure cases to mention
+
+- **The trie cache is cold or down.** Requests fall through to the trie database, which may not handle the full load. Warm the cache before sending traffic to it, and keep several replicas.
+- **The pipeline breaks.** The query service keeps serving last week's trie. Suggestions get a little stale, but nothing visible breaks, which is exactly why the two halves are separate.
+- **A slow response arrives late.** If the user has already typed more, the app should ignore suggestions for an old prefix rather than flash them on screen.

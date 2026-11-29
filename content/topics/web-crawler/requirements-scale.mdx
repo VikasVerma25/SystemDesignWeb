@@ -1,0 +1,68 @@
+<Callout type="scenario">
+"Design a web crawler." It sounds like a loop: download a page, find its links, download those. The interviewer is waiting to see whether you notice the hard parts: a web with billions of pages, websites that don't want to be overloaded, endless duplicate content, and pages built to trap crawlers forever.
+</Callout>
+
+## What is a crawler for?
+
+A web crawler (also called a spider or bot) starts from a few known pages, downloads them, finds the links on them, and keeps going. The purpose changes the design, so ask:
+
+- **Search engine indexing**: download pages so a search engine can index them. The classic case.
+- **Web archiving**: keep copies of pages for the long term, like a library.
+- **Web monitoring**: watch for copyright or brand misuse.
+- **Data mining**: collect information, such as prices or reviews.
+
+For this lesson, assume the interviewer answers:
+
+- Purpose: **search engine indexing**.
+- **1 billion pages per month**.
+- **HTML only** (no images, video or PDFs).
+- Include **new and updated** pages, not just new ones.
+- **Store pages for 5 years**.
+- **Ignore duplicate content** (pages with the same content as another).
+
+Non-functional requirements are where crawlers get interesting:
+
+- **Scalable**: the web is huge, so crawling must run on many machines in parallel.
+- **Robust**: the web is full of broken HTML, unresponsive servers, malicious pages and crashes. One bad page must not stop the crawl.
+- **Polite**: never send so many requests to a website that it struggles. A crawler that overloads sites gets blocked, and rightly so.
+- **Extensible**: adding a new content type later (say images) shouldn't need a redesign.
+
+## Back-of-the-envelope numbers
+
+Download rate first. A month is about 30 days × 86,400 seconds = 2,592,000 seconds:
+
+- 1,000,000,000 / 2,592,000 ≈ **386 pages per second**, call it about 400.
+- Peak might be double: about **800 pages per second**.
+
+<Activity id="crawler-storage" />
+
+Thirty petabytes is far beyond any single machine, which is why page storage goes to a distributed store (often object storage on cheap disks), with only the most popular content kept in memory.
+
+## The crawl loop
+
+Here's the cast, in the order a page meets them:
+
+- **Seed URLs**: the starting points, for example popular sites in each country or topic.
+- **<Term id="url-frontier">URL frontier</Term>**: the to-do list of URLs waiting to be downloaded.
+- **HTML downloader**: fetches pages, asking a **<Term id="dns">DNS</Term> resolver** for each host's IP address.
+- **Content parser**: checks the HTML is valid and not malformed or junk.
+- **Content seen?**: drops pages whose content is identical to one already stored.
+- **Link extractor**: pulls the links out of each page and turns relative links into full URLs.
+- **URL filter**: drops unwanted URLs (blocked sites, file types we don't crawl, error pages).
+- **URL seen?**: drops URLs already visited or already waiting in the frontier.
+
+Then the new URLs go back into the frontier, and the loop continues.
+
+<Activity id="crawl-loop-order" />
+
+## Breadth-first, with care
+
+The web is a giant graph: pages are nodes and links are edges. Crawling is a graph traversal, and there are two classic ways to do it.
+
+<Activity id="bfs-vs-dfs" />
+
+Breadth-first search (BFS) is the usual choice, but a plain BFS queue has two problems you'll fix in the next unit: it ignores **politeness** (most links on a page point to the same site) and **priority** (a big news homepage matters more than a random forum post).
+
+<Deeper title="Why the 'seen' checks sit where they do">
+Content is checked right after parsing so duplicate pages never reach storage or produce links. URLs are checked right before entering the frontier so the frontier never holds the same URL twice. Both checks are about saving work: on the real web, a large share of pages are duplicates or near-duplicates (mirrors, printer-friendly versions, tracking parameters), so skipping them early saves a lot of bandwidth, storage and processing.
+</Deeper>

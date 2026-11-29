@@ -1,0 +1,60 @@
+<Callout type="scenario">
+You've decided on WebSockets. Now the interviewer asks: "So where does Bob's connection live, and when Alice sends him a message, how does it get to the right place?"
+</Callout>
+
+## Two kinds of server
+
+Most of a chat app is ordinary web traffic: signing up, logging in, editing a profile, creating a group, looking up friends. These requests are short and independent, so they can be handled by <Term id="stateless">stateless</Term> API servers behind a <Term id="load-balancer">load balancer</Term>, exactly like any other web app. Any server can handle any request.
+
+The **chat servers** are different. Each one holds thousands of open WebSocket connections, so it's **stateful**: Bob's connection exists on one specific chat server, and only that server can push to him. You can't send Bob's messages to a random server.
+
+| | API servers | Chat servers |
+| --- | --- | --- |
+| Holds state? | No | Yes, open connections |
+| Traffic | Short requests | Long-lived connections |
+| Scale by | Adding servers behind a load balancer | Adding servers, plus a way to find the right one |
+
+Around them sit a few supporting pieces: a **presence service** (who's online), a **push notification service** (for users who aren't connected), and storage.
+
+## Finding a chat server
+
+When Bob opens the app, which chat server should he connect to? This is the job of <Term id="service-discovery">service discovery</Term>. Chat servers register themselves in a registry (tools like ZooKeeper or etcd are common) and report their health and load. After Bob logs in through the API servers, the discovery step returns the best chat server for him, usually one that's nearby and not too busy. Bob's app then opens its WebSocket directly to that server.
+
+The system also records "Bob is connected to chat server 7", so messages for Bob can be routed there.
+
+## Sending a one-to-one message
+
+<Activity id="message-flow-order" />
+
+The queue in the middle matters. It decouples receiving a message from storing and delivering it, so a slow database or a busy receiver's server doesn't stall the sender. If Bob is offline, the message is still stored, and the push notification service alerts his phone instead.
+
+## Storing messages
+
+Look at how messages are used before picking a database:
+
+- The volume is enormous. At 2 billion messages a day, even 100 bytes each is about 200 GB of new data per day (2,000,000,000 × 100 bytes), around 73 TB a year before replication.
+- Messages are written once and almost never updated.
+- Reads are mostly "the latest 50 messages in this conversation", and older history is rarely opened.
+
+A relational database can do this for a while, but this access pattern is a natural fit for a <Term id="nosql">NoSQL</Term> key-value or wide-column store (Cassandra and HBase are well-known examples). Partition by conversation ID, keep messages sorted by message ID within each partition, and reading the latest page becomes one cheap range read.
+
+<Activity id="store-choice" />
+
+Keep user profiles, friend lists and group membership in a relational database if you like. They're smaller and benefit from transactions and joins. Different data, different store.
+
+## Ordering messages
+
+Two messages in a conversation must show in the same order on every device. The obvious choice, the time on the sender's phone, doesn't work:
+
+<Activity id="timestamp-flaw" />
+
+Two common options:
+
+1. **A per-conversation sequence number**: the next message in this conversation gets the next number. Simple and strictly ordered, but it needs one place that hands out numbers for each conversation.
+2. **A time-sortable unique ID** (for example a Snowflake-style ID, which puts a timestamp in the top bits): generated anywhere, roughly ordered by server time. Good enough for most chat, though two messages sent in the same millisecond on different servers may sort either way.
+
+The key point is that order comes from IDs assigned on the server side, and only needs to be strict **within a conversation**, not across the whole system.
+
+<Deeper title="Why not one global counter?">
+A single counter for every message in the system would have to handle tens of thousands of increments per second from every server, and it becomes a single point of failure. Nobody needs to know whether a message in one conversation came before a message in another unrelated conversation, so ordering per conversation is enough and much easier to scale.
+</Deeper>

@@ -1,0 +1,68 @@
+<Callout type="scenario">
+You open a maps app at lunchtime and type "pizza". Within half a second you see a dozen places within walking distance, sorted by distance. Millions of other people are doing the same thing at the same moment, in every city on Earth.
+</Callout>
+
+## Agree the scope
+
+A proximity service answers one main question: **"what's near this point?"** Pin down the details:
+
+- **Search**: given a user's latitude, longitude and a radius (say 0.5, 1, 2, 5 or 20 km), return businesses within it.
+- **Business owners** can add, update or delete their business. Ask how quickly changes must appear; a common answer is **by the next day**, which makes life much easier.
+- **Business details**: users can open a business to see its page.
+
+Non-functional needs:
+
+- **Low latency**: results should feel instant.
+- **High availability**, especially at busy times like lunch.
+- **Scalable** to many users and many businesses (say 200 million).
+- **Privacy**: a user's location is sensitive and shouldn't be stored longer than needed.
+
+## Rough numbers
+
+<Activity id="search-qps" />
+
+Compare that with writes: even if a million business owners each made one change a month, that's roughly 1,000,000 ÷ (30 × 86,400), well under one write per second. The system is overwhelmingly **read-heavy**.
+
+## APIs
+
+```
+GET /v1/search/nearby?lat=51.50&lng=-0.12&radius=1000
+  → list of businesses (id, name, distance...), paginated
+
+GET    /v1/businesses/:id     → business details
+POST   /v1/businesses         → add a business
+PUT    /v1/businesses/:id     → update
+DELETE /v1/businesses/:id     → delete
+```
+
+## The high-level design
+
+Because reads and writes behave so differently, split them:
+
+- A **location-based service (LBS)** handles nearby searches. It is read-only and <Term id="stateless" />, so you can add more servers behind a load balancer whenever traffic grows.
+- A **business service** handles business owners' writes and serves business detail pages.
+- A **database cluster** with a primary for writes and several <Term id="read-replica">read replicas</Term> for reads.
+
+<Activity id="split-services" />
+
+Replicas copy changes from the primary a little behind it, so a replica may briefly show old data. That's fine here, because the requirement only asks for next-day updates.
+
+<Callout type="tip">
+A load balancer can route by path: `/search/nearby` to the LBS and `/businesses` to the business service. One entry point, two very differently scaled services behind it.
+</Callout>
+
+## Two tables
+
+- A **business table**: id, name, address, city, latitude, longitude, opening hours and so on. Looked up by id.
+- A **geospatial index table**: the structure that makes "near this point" fast. It's the heart of the design, and choosing it is the next lesson.
+
+<Callout type="warning">
+Don't skip straight to "use a geospatial database". Interviewers want to see that you understand **how** nearby search can be made fast. Naming a product without explaining the idea underneath rarely earns credit.
+</Callout>
+
+<Deeper title="How the search flows end to end">
+1. The client sends its location and radius to the load balancer, which passes it to the LBS.
+2. The LBS turns the location into the cells of the geospatial index that cover the search circle.
+3. It fetches business ids for those cells, from a cache if possible.
+4. It loads those businesses' details (again, cached where possible), computes the exact distance to each, drops those outside the radius, sorts by distance and returns a page of results.
+</Deeper>

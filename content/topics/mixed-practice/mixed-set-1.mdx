@@ -1,0 +1,43 @@
+<Callout type="scenario">
+In an interview, nobody tells you "this is the sharding question". You hear "design an order history page" and have to notice, on your own, that the hard part is how the data is split. This unit trains that noticing.
+</Callout>
+
+## Why mixed questions?
+
+When you study one topic at a time, you always know which tool the question wants. Interviews don't give you that clue. Mixing topics together, called interleaving, feels harder, and that difficulty is the point: each question makes you first decide *what kind of problem this is*, then solve it. Research on learning consistently finds that this sticks better than practising one topic in a block.
+
+How to use this unit:
+
+- Answer before looking at hints. A wrong guess you then correct is worth more than a peek.
+- Read every explanation, including for the options you didn't pick.
+- If a question exposes a gap, note the topic and revisit its lesson or its card in Revision.
+
+## Question 1: the defining choice
+
+Most well-known systems are remembered for one decision that solves their hardest requirement. If you can name it and say why, you have the spine of your high-level design.
+
+<Activity id="system-choice" />
+
+## Question 2: a number you can use
+
+A <Term id="back-of-the-envelope">back-of-the-envelope</Term> estimate is only useful if it changes a decision. Work out the <Term id="qps">QPS</Term>, then ask yourself: does this need a cache? Sharding? Or is one database fine?
+
+<Activity id="peak-read-qps" />
+
+<Callout type="tip">
+Say the assumptions before the arithmetic: "I'll assume peak is twice the average." If the interviewer has a different number in mind, they can correct you early, and you still get credit for the method.
+</Callout>
+
+## Question 3: where the data lives
+
+<Term id="sharding">Sharding</Term> splits one large table across several databases. The shard key, the field that decides which shard a row goes to, is the decision that matters most. A good key spreads today's traffic evenly and keeps the data for the most common query together.
+
+<Activity id="shard-by-date" />
+
+<Deeper title="Choosing a shard key: three quick tests">
+1. **Spread.** Does current traffic (especially writes) land evenly? Hashing an ID usually passes; dates and countries often fail.
+2. **Locality.** Does the most common query hit one shard? If the main query is "this customer's orders", shard by customer.
+3. **Growth.** Can one key grow huge, such as a celebrity or a giant business customer? If so, plan how to split it further.
+
+Expect a trade-off: the key that makes one query cheap usually makes another touch every shard.
+</Deeper>
