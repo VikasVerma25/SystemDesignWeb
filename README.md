@@ -3,6 +3,8 @@
 An interactive, browser-only learning platform for system design interviews:
 bite-sized lessons, simulations, interview practice, and spaced revision (3 → 7 → 30 days).
 
+**Live: https://system-design-notes-web.vercel.app/** (deployed on Vercel from `main`)
+
 - Product brief: [`project-brief.txt`](project-brief.txt)
 - Build plan & final decisions: [`project-build.txt`](project-build.txt) (wins where they differ)
 
@@ -27,6 +29,9 @@ browser's localStorage — export it from Settings to back it up.
 | `npm run validate-content` | Validate course content (schema + cross-references) |
 | `npm run register-topics` | Regenerate topic/problem registries from `content/topics/` folders |
 | `npm run check` | lint + typecheck + unit tests + build |
+
+To run the end-to-end suite against a deployment instead of the local export:
+`BASE_URL=https://system-design-notes-web.vercel.app npx playwright test`
 
 First-time e2e setup: `npx playwright install chromium`.
 
