@@ -228,6 +228,7 @@ export const queues: TopicInput = {
       answer:
         "Store the upload, then put a 'transcode video' message on a queue and reply immediately with a 'processing' status. A pool of workers consumes the queue, autoscaling on queue length; the Sunday spike becomes a backlog that drains over time. Make processing idempotent (keyed by video id) because delivery is at-least-once, retry with backoff, send repeated failures to a dead-letter queue, and alert on queue age so users aren't left waiting too long.",
     },
+    visual: "queue-spike",
   },
   sources: [{ title: "system-design-notes: Distributed Message Queue", url: MQ_SOURCE }],
   status: "draft",

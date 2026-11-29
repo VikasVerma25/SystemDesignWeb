@@ -82,6 +82,9 @@ export const EstimateActivity = z.object({
 /** Names of simulation components the lesson player knows how to render. */
 export const SimulationName = z.enum(["token-bucket", "request-flow", "cache", "scaling"]);
 
+/** Step-through diagrams (features/learning/visuals/diagrams.tsx), used in MDX as <Diagram id> and in revision. */
+export const DiagramName = z.enum(["consistent-hashing", "replication", "sharding", "cap", "queue-spike", "load-balancing", "cdn"]);
+
 export const SimulationActivity = z.object({
   ...activityBase,
   type: z.literal("simulation"),
@@ -143,7 +146,7 @@ export const Topic = z.object({
     commonMistakes: z.array(Text).min(1),
     applicationQuestion: QA,
     /** Optional diagram/simulation shown with the summary during review. */
-    visual: SimulationName.optional(),
+    visual: z.union([SimulationName, DiagramName]).optional(),
   }),
   sources: z.array(z.object({ title: Text, url: z.url() })).default([]),
   status: z.enum(["draft", "reviewed"]),

@@ -265,6 +265,7 @@ export const consistency: TopicInput = {
       answer:
         "Favour availability: accept writes on whichever replicas are reachable, using a sloppy quorum and hinted handoff. Detect concurrent versions with version vectors and merge them (for example, union the items) rather than last-write-wins, which could lose an added item. Accept that a removed item might occasionally reappear, and explain that trade-off.",
     },
+    visual: "cap",
   },
   sources: [{ title: "system-design-notes: Key-Value Store", url: KV_SOURCE }],
   status: "draft",

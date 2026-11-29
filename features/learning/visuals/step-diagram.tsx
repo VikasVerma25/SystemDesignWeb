@@ -32,6 +32,12 @@ export type DiagramStep = {
   cut?: [string, string][];
   /** Nodes not on the diagram yet (or any more). */
   hidden?: string[];
+  /** Asked after this step; Next and autoplay wait for an answer. The next step shows the outcome. */
+  predict?: {
+    question: string;
+    options: { text: string; correct?: true }[];
+    why: string;
+  };
 };
 
 export type Diagram = {
@@ -71,26 +77,36 @@ export function StepDiagram({ diagram, children }: { diagram: Diagram; children?
   const reducedMotion = useReducedMotion();
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
+  // Chosen option per step index, for steps with a prediction question.
+  const [answers, setAnswers] = useState<Record<number, number>>({});
   const { steps, nodes } = diagram;
   const step = steps[index];
   const last = index === steps.length - 1;
+  const chosen = answers[index];
+  const awaiting = step.predict !== undefined && chosen === undefined;
 
-  // Playback stops by itself on the last step.
-  const isPlaying = playing && !last;
+  // Playback stops by itself on the last step, and waits on an unanswered question.
+  const isPlaying = playing && !last && !awaiting;
+  const readingChars = step.text.length + (step.predict ? step.predict.why.length : 0);
 
   useEffect(() => {
     if (!isPlaying) return;
     // Long captions need more reading time than short ones.
-    const t = setTimeout(() => setIndex((i) => i + 1), Math.max(1800, step.text.length * 40));
+    const t = setTimeout(() => setIndex((i) => i + 1), Math.max(1800, readingChars * 40));
     return () => clearTimeout(t);
-  }, [isPlaying, index, step.text.length]);
+  }, [isPlaying, index, readingChars]);
+
+  const restart = (play: boolean) => {
+    setIndex(0);
+    setAnswers({});
+    setPlaying(play);
+  };
 
   const hidden = new Set(step.hidden);
   const shown = (id: string) => !hidden.has(id);
   const moves = step.moves ?? [];
   const touched = new Set(steps.slice(0, index).flatMap((s) => (s.moves ?? []).flat()));
-  const stateOf = (id: string) =>
-    step.states?.[id] ?? (moves.some((m) => m.includes(id)) ? "active" : touched.has(id) ? "touched" : "idle");
+  const stateOf = (id: string) => step.states?.[id] ?? (moves.some((m) => m.includes(id)) ? "active" : touched.has(id) ? "touched" : "idle");
 
   return (
     <figure className="my-6 rounded-xl border bg-background p-4 sm:p-5" aria-label={diagram.label}>
@@ -199,34 +215,51 @@ export function StepDiagram({ diagram, children }: { diagram: Diagram; children?
         {step.text}
       </p>
 
+      {step.predict && (
+        <div role="group" aria-labelledby={`${uid}-q`} className="mt-3 rounded-lg border border-section/40 px-4 py-3 text-sm">
+          <p id={`${uid}-q`} className="font-medium">
+            Predict: {step.predict.question}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {step.predict.options.map((o, i) => (
+              <Button
+                key={i}
+                size="sm"
+                variant={chosen === undefined ? "outline" : o.correct ? "default" : chosen === i ? "destructive" : "outline"}
+                aria-pressed={chosen === i}
+                disabled={chosen !== undefined}
+                onClick={() => setAnswers({ ...answers, [index]: i })}
+                className="h-auto min-h-8 whitespace-normal text-left"
+              >
+                {o.text}
+              </Button>
+            ))}
+          </div>
+          <p className="mt-2 leading-6" aria-live="polite">
+            {chosen !== undefined && (
+              <>
+                <span className="font-semibold">{step.predict.options[chosen].correct ? "Right. " : "Not quite. "}</span>
+                {step.predict.why}
+              </>
+            )}
+          </p>
+        </div>
+      )}
+
       <div className="mt-3 flex flex-wrap gap-2">
         <Button size="sm" variant="outline" disabled={index === 0} onClick={() => setIndex(index - 1)}>
           <ChevronLeft aria-hidden />
           Back
         </Button>
-        <Button size="sm" variant="outline" disabled={last} onClick={() => setIndex(index + 1)}>
+        <Button size="sm" variant="outline" disabled={last || awaiting} onClick={() => setIndex(index + 1)}>
           Next
           <ChevronRight aria-hidden />
         </Button>
-        <Button
-          size="sm"
-          onClick={() => {
-            if (last) setIndex(0);
-            setPlaying(last ? true : !isPlaying);
-          }}
-          aria-pressed={isPlaying}
-        >
+        <Button size="sm" onClick={() => (last ? restart(true) : setPlaying(!isPlaying))} aria-pressed={isPlaying}>
           {isPlaying ? <Pause aria-hidden /> : <Play aria-hidden />}
           {isPlaying ? "Pause" : last ? "Replay" : "Play"}
         </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => {
-            setIndex(0);
-            setPlaying(false);
-          }}
-        >
+        <Button size="sm" variant="ghost" onClick={() => restart(false)}>
           <RotateCcw aria-hidden />
           Reset
         </Button>

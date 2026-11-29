@@ -44,4 +44,13 @@ describe("step diagrams", () => {
       expect(used.filter((n) => !nodes.has(n)), id).toEqual([]);
     }
   });
+
+  it("each diagram asks one question, before its last step, with exactly one right answer", () => {
+    for (const [id, d] of Object.entries(DIAGRAMS)) {
+      const asks = d.steps.map((s: DiagramStep, i) => ({ i, p: s.predict })).filter((x) => x.p);
+      expect(asks.length, id).toBe(1);
+      expect(asks[0].i, id).toBeLessThan(d.steps.length - 1);
+      expect(asks[0].p!.options.filter((o) => o.correct).length, id).toBe(1);
+    }
+  });
 });

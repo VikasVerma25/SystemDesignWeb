@@ -254,6 +254,7 @@ export const replicationSharding: TopicInput = {
       answer:
         "Read replicas won't help, because writes are the bottleneck. Shard the orders table, for example by a hash of customer_id so one customer's order history lives on one shard, and replicate each shard (leader plus followers) for availability. Discuss cross-shard queries such as 'all orders today', which need scatter-gather or a separate reporting store.",
     },
+    visual: "replication",
   },
   sources: [{ title: "system-design-notes: Key-Value Store", url: KV_SOURCE }],
   status: "draft",

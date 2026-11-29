@@ -11,6 +11,7 @@ import { ProgressBar } from "@/components/progress-bar";
 import { catalog } from "@/content";
 import type { Topic } from "@/content/schema";
 import { VISUALS } from "@/features/learning/visuals";
+import { DIAGRAMS, Diagram, type DiagramId } from "@/features/learning/visuals/diagrams";
 import { recordReview } from "@/lib/domain/actions";
 import { todayLocal } from "@/lib/domain/dates";
 import type { ReviewOutcome } from "@/lib/domain/revision";
@@ -107,6 +108,7 @@ const RATINGS = [
 ] as const;
 
 const STEPS = ["Recall", "Check", "Apply", "Rate"] as const;
+const isDiagram = (v: string): v is DiagramId => v in DIAGRAMS;
 
 function TopicReview({
   topic,
@@ -125,7 +127,7 @@ function TopicReview({
   const [rated, setRated] = useState<Result | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const r = topic.revision;
-  const Visual = r.visual ? VISUALS[r.visual] : null;
+  const Visual = r.visual && !isDiagram(r.visual) ? VISUALS[r.visual] : null;
 
   const go = (s: number) => {
     setStep(s);
@@ -210,10 +212,10 @@ function TopicReview({
       {step === 1 && (
         <div className="grid gap-4 text-sm leading-6">
           <p className="text-[15px]">{r.summary}</p>
-          {Visual && (
+          {r.visual && (
             <details className="rounded-lg border px-4 py-3">
               <summary className="cursor-pointer font-medium">Replay the diagram</summary>
-              <Visual />
+              {isDiagram(r.visual) ? <Diagram id={r.visual} /> : Visual && <Visual />}
             </details>
           )}
           <div className="rounded-lg border border-warning-border bg-warning-surface px-4 py-3">

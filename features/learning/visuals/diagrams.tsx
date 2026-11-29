@@ -1,9 +1,17 @@
+import type { z } from "zod";
+import type { DiagramName } from "@/content/schema";
 import { type Diagram as DiagramData, type DiagramNode, StepDiagram } from "./step-diagram";
 
 /** A point on a ring, `deg` measured clockwise from 12 o'clock. */
 function onRing(deg: number, label: string, shape?: "dot"): DiagramNode {
   const a = (deg * Math.PI) / 180;
-  return { x: Math.round(360 + 130 * Math.sin(a)), y: Math.round(175 - 130 * Math.cos(a)), label, shape, w: 56 };
+  return {
+    x: Math.round(360 + 130 * Math.sin(a)),
+    y: Math.round(175 - 130 * Math.cos(a)),
+    label,
+    shape,
+    w: 56,
+  };
 }
 
 const KEYS = ["k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8"];
@@ -54,6 +62,15 @@ export const DIAGRAMS = {
         title: "Add a server",
         text: "S4 joins between S1 and S2. It takes over the part of S2's arc that lies between S1 and S4.",
         states: { s4: "new" },
+        predict: {
+          question: "Which keys change servers now that S4 has joined?",
+          options: [
+            { text: "All of S2's keys: k1, k2 and k3" },
+            { text: "Only k1 and k2", correct: true },
+            { text: "Most keys, because there are now 4 servers" },
+          ],
+          why: "Only keys in the arc S4 takes over, between S1 and S4, move. k3 sits after S4 and still walks on to S2, and keys owned by S1 and S3 aren't affected.",
+        },
       },
       {
         title: "Only those keys move",
@@ -104,6 +121,15 @@ export const DIAGRAMS = {
       {
         title: "Stream to followers",
         text: "The leader streams its change log. Follower 1 applies v2 quickly; follower 2 lags. Lag is usually milliseconds, but under load it can grow to seconds.",
+        predict: {
+          question: "A reader now asks follower 2 for the value. What does it get?",
+          options: [
+            { text: "v1, the old value", correct: true },
+            { text: "v2, because the write was acknowledged" },
+            { text: "An error until follower 2 catches up" },
+          ],
+          why: "A follower serves whatever it has applied so far. The acknowledgement only meant the leader had saved v2; follower 2 hasn't applied it yet.",
+        },
         moves: [
           ["leader", "f1"],
           ["leader", "f2"],
@@ -167,6 +193,15 @@ export const DIAGRAMS = {
       {
         title: "Route each request",
         text: "Each request goes to exactly one shard. With a key that has many values and even traffic, each shard gets about a third of the load.",
+        predict: {
+          question: "One user's posts suddenly get 100 times their normal traffic. Where does that traffic go?",
+          options: [
+            { text: "Evenly across all three shards, since keys are hashed" },
+            { text: "To whichever shard is least busy" },
+            { text: "All to the one shard that owns that user", correct: true },
+          ],
+          why: "The hash decides which shard owns a key. Every request for that key goes to the same shard, however busy it gets.",
+        },
         hidden: ["db"],
         moves: [
           ["router", "s0"],
@@ -230,6 +265,18 @@ export const DIAGRAMS = {
       {
         title: "A write on one side",
         text: "Client A writes v2 to replica A. The change can't reach replica B.",
+        predict: {
+          question: "Client B now reads from replica B. What can replica B do?",
+          options: [
+            { text: "Return v2, the latest value" },
+            {
+              text: "Refuse, or answer with v1: it has to pick one",
+              correct: true,
+            },
+            { text: "Forward the read to replica A" },
+          ],
+          why: "Replica B can't reach A, so it can't learn about v2 or forward anything. It either refuses (staying consistent) or answers with what it has (staying available). The next two steps show each choice.",
+        },
         cut: [["ra", "rb"]],
         moves: [["ca", "ra"]],
         notes: { ra: "v2", rb: "v1" },
@@ -284,15 +331,34 @@ export const DIAGRAMS = {
           ["queue", "w1"],
           ["queue", "w2"],
         ],
-        notes: { producers: "100/s", queue: "backlog ≈ 0", w1: "75/s", w2: "75/s" },
+        notes: {
+          producers: "100/s",
+          queue: "backlog ≈ 0",
+          w1: "75/s",
+          w2: "75/s",
+        },
         levels: { queue: 0.03 },
       },
       {
         title: "A spike hits",
         text: "Producers suddenly publish 600 messages a second. Instead of overloading the workers, the extra messages wait in the queue.",
+        predict: {
+          question: "The spike lasts 30 seconds and the workers still handle 150 a second. What happens to the extra messages?",
+          options: [
+            { text: "They build up in the queue as a backlog", correct: true },
+            { text: "They are dropped while the workers are busy" },
+            { text: "The workers speed up to match" },
+          ],
+          why: "The queue stores messages until a worker takes one, and workers keep their own pace. As long as the queue has room, the extra (600 − 150) × 30 = 13,500 messages wait.",
+        },
         moves: [["producers", "queue"]],
         states: { producers: "hot" },
-        notes: { producers: "600/s", queue: "backlog growing", w1: "75/s", w2: "75/s" },
+        notes: {
+          producers: "600/s",
+          queue: "backlog growing",
+          w1: "75/s",
+          w2: "75/s",
+        },
         levels: { queue: 0.5 },
       },
       {
@@ -303,7 +369,12 @@ export const DIAGRAMS = {
           ["queue", "w2"],
         ],
         states: { producers: "hot" },
-        notes: { producers: "600/s", queue: "13,500 waiting", w1: "75/s", w2: "75/s" },
+        notes: {
+          producers: "600/s",
+          queue: "13,500 waiting",
+          w1: "75/s",
+          w2: "75/s",
+        },
         levels: { queue: 0.9 },
       },
       {
@@ -314,13 +385,23 @@ export const DIAGRAMS = {
           ["queue", "w1"],
           ["queue", "w2"],
         ],
-        notes: { producers: "100/s", queue: "draining", w1: "75/s", w2: "75/s" },
+        notes: {
+          producers: "100/s",
+          queue: "draining",
+          w1: "75/s",
+          w2: "75/s",
+        },
         levels: { queue: 0.4 },
       },
       {
         title: "The trade-off",
         text: "Nothing was dropped because the queue had room and spare capacity to catch up. The cost was waiting time, so queue only work users don't need instantly. If the queue fills or spikes last longer than spare capacity can absorb, you need backpressure or more workers.",
-        notes: { producers: "100/s", queue: "backlog ≈ 0", w1: "75/s", w2: "75/s" },
+        notes: {
+          producers: "100/s",
+          queue: "backlog ≈ 0",
+          w1: "75/s",
+          w2: "75/s",
+        },
         levels: { queue: 0.03 },
       },
     ],
@@ -351,8 +432,16 @@ export const DIAGRAMS = {
           ["lb", "s1"],
         ],
       },
-      { title: "Request 2", text: "Request 2 goes to the next server in line, server 2.", moves: [["lb", "s2"]] },
-      { title: "Request 3", text: "Request 3 goes to server 3. Each server has handled one request.", moves: [["lb", "s3"]] },
+      {
+        title: "Request 2",
+        text: "Request 2 goes to the next server in line, server 2.",
+        moves: [["lb", "s2"]],
+      },
+      {
+        title: "Request 3",
+        text: "Request 3 goes to server 3. Each server has handled one request.",
+        moves: [["lb", "s3"]],
+      },
       {
         title: "Health checks",
         text: "Every few seconds the load balancer probes GET /health on each server. Server 2 fails several checks in a row and is marked unhealthy.",
@@ -364,7 +453,17 @@ export const DIAGRAMS = {
         states: { s2: "down" },
         notes: { s2: "failed 3 checks" },
       },
-      { title: "Request 4", text: "Request 4 wraps back to server 1.", moves: [["lb", "s1"]], states: { s2: "down" } },
+      {
+        title: "Request 4",
+        text: "Request 4 wraps back to server 1.",
+        moves: [["lb", "s1"]],
+        states: { s2: "down" },
+        predict: {
+          question: "Round robin would send request 5 to server 2 next. Where does it actually go?",
+          options: [{ text: "Server 2, which returns an error" }, { text: "Nowhere: it waits for server 2 to recover" }, { text: "Server 3", correct: true }],
+          why: "Server 2 is marked unhealthy, so the load balancer leaves it out of rotation and moves on to the next healthy server.",
+        },
+      },
       {
         title: "Route around failure",
         text: "Request 5 skips server 2. Requests sent during the detection window, before enough checks had failed, could still have hit it; retries at the load balancer can hide some of those.",
@@ -401,6 +500,11 @@ export const DIAGRAMS = {
       {
         title: "Nearest edge, first request",
         text: "With a CDN, the request goes to the nearest edge server. The first one misses, so the edge fetches the file from the origin once.",
+        predict: {
+          question: "Another Sydney user requests the same image. Where is it served from?",
+          options: [{ text: "The origin in Virginia, again" }, { text: "The Sydney edge", correct: true }, { text: "The London edge" }],
+          why: "The first request left a copy at the Sydney edge, so later Sydney requests hit it there until the copy expires or is purged.",
+        },
         moves: [
           ["syd", "edgeSyd"],
           ["edgeSyd", "origin"],
@@ -434,7 +538,7 @@ export const DIAGRAMS = {
       },
     ],
   },
-} satisfies Record<string, DiagramData>;
+} satisfies Record<z.infer<typeof DiagramName>, DiagramData>;
 
 export type DiagramId = keyof typeof DIAGRAMS;
 

@@ -182,6 +182,7 @@ export const consistentHashing: TopicInput = {
       answer:
         "Use consistent hashing with many virtual nodes per server. Adding 5 servers to 20 moves only the keys the new servers take over, about 5/25 = 20%, rather than about 80% with mod N. Add servers one at a time to spread the cache warm-up, and watch database load while they fill.",
     },
+    visual: "consistent-hashing",
   },
   sources: [{ title: "system-design-notes: Consistent Hashing", url: CH_SOURCE }],
   status: "draft",

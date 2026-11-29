@@ -94,3 +94,20 @@ test("a fresh dashboard shows every panel, not just the weekly goal", async ({ p
   await expect(page.getByText("No reviews yet.")).toBeVisible();
   await expect(page.getByRole("progressbar", { name: /: units complete$/ })).toBeVisible();
 });
+
+test("a diagram asks for a prediction before revealing the next step", async ({ page }) => {
+  await page.goto("/learn/consistent-hashing/hash-ring");
+  const fig = page.getByRole("figure", { name: "Consistent hashing ring" });
+  const next = fig.getByRole("button", { name: "Next" });
+  for (let i = 0; i < 3; i++) await next.click();
+  await expect(fig.getByText("Predict: Which keys change servers")).toBeVisible();
+  await expect(next).toBeDisabled();
+  await fig.getByRole("button", { name: "All of S2's keys: k1, k2 and k3" }).click();
+  await expect(fig.getByText("Not quite.")).toBeVisible();
+  await next.click();
+  await expect(fig.getByText("Step 5 of 6, Only those keys move")).toBeVisible();
+  // Reset clears the answer so the question can be tried again.
+  await fig.getByRole("button", { name: "Reset" }).click();
+  for (let i = 0; i < 3; i++) await next.click();
+  await expect(next).toBeDisabled();
+});

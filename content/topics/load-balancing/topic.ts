@@ -257,6 +257,7 @@ export const loadBalancing: TopicInput = {
       answer:
         "Switch from round robin to least connections so new requests avoid servers busy with long exports, or route the export path to a separate pool with a layer 7 rule. Longer term, moving exports to a background job queue keeps them off the request path entirely.",
     },
+    visual: "load-balancing",
   },
   sources: [{ title: "system-design-notes: Scaling", url: "https://github.com/liquidslr/system-design-notes/tree/main/01.%20Scaling" }],
   status: "draft",
