@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cacheStats, scalingStats } from "@/features/learning/visuals/models";
+import { DIAGRAMS } from "@/features/learning/visuals/diagrams";
+import type { DiagramStep } from "@/features/learning/visuals/step-diagram";
 
 describe("cache model", () => {
   it("matches the lesson's worked example", () => {
@@ -23,5 +25,23 @@ describe("scaling model", () => {
   });
   it("big machines cost disproportionately more", () => {
     expect(scalingStats({ ...base, mode: "vertical", size: 8 }).relativeCost).toBeGreaterThan(8);
+  });
+});
+
+describe("step diagrams", () => {
+  it("every step refers only to nodes the diagram defines", () => {
+    for (const [id, d] of Object.entries(DIAGRAMS)) {
+      const nodes = new Set(Object.keys(d.nodes));
+      const used = [
+        ...d.edges.flatMap(([a, b]) => [a, b]),
+        ...d.steps.flatMap((s: DiagramStep) => [
+          ...(s.moves ?? []).flat(),
+          ...(s.cut ?? []).flat(),
+          ...(s.hidden ?? []),
+          ...Object.keys({ ...s.states, ...s.notes, ...s.levels }),
+        ]),
+      ];
+      expect(used.filter((n) => !nodes.has(n)), id).toEqual([]);
+    }
   });
 });

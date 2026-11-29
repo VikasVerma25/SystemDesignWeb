@@ -37,6 +37,8 @@ Without a queue, the web server calls the email service directly. If the email s
 
 Traffic is spiky; capacity is expensive. A queue absorbs a burst as a **backlog** that workers drain at their own steady pace, rather than forcing you to provision for the peak.
 
+<Diagram id="queue-spike" />
+
 <Activity id="backlog-estimate" />
 
 The catch: a backlog means **delay**. A welcome email arriving five minutes late is fine; a password-reset code arriving five minutes late is not. Measure how long messages wait (queue age), not just how many there are, and add workers when it grows.

@@ -71,6 +71,7 @@ Allowed components only:
 | `<Term id="…">text</Term>` | glossary popover. Self-closing `<Term id="dns" />` shows the glossary heading; use children mid-sentence (lowercase) |
 | `<Activity id="…" />` | places an activity; every activity in the unit exactly once |
 | `<RequestFlow />`, `<TokenBucketSim />`, `<CacheSim />`, `<ScalingSim />` | visuals (props as numbers) |
+| `<Diagram id="…" />` | step-through animation; ids are the keys of `DIAGRAMS` in `features/learning/visuals/diagrams.tsx` |
 
 MDX rules: no raw `<` or `{` `}` in prose (write "less than", or put it in backticks);
 leave a blank line around components; GitHub tables are supported.

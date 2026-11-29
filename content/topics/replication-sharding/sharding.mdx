@@ -43,6 +43,8 @@ A <Term id="hot-spot">hot spot</Term> is a shard getting far more traffic than t
 
 Fixes depend on the cause: hash instead of range; split a hot key by adding a suffix (`post123#1` … `post123#10`) and combine on read; or cache the hot data in front of the shard.
 
+<Diagram id="sharding" />
+
 ## Sizing the shards
 
 <Activity id="shard-count" />

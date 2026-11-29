@@ -23,6 +23,8 @@ In code there's no actual circle: keep the server positions in a sorted list and
 
 So each change moves only the keys that must move: adding a server to N moves about **1/(N + 1)** of keys (the new server's share), and removing one moves its own keys, about **1/N**. These are averages; the real share depends on how evenly servers sit on the ring.
 
+<Diagram id="consistent-hashing" />
+
 <Activity id="keys-moved" />
 
 ## The problem with one point per server

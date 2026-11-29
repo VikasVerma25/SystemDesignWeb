@@ -47,6 +47,8 @@ If the leader fails, a follower must be **promoted** to become the new leader, a
 2. **Choosing the new leader.** Pick the follower with the most recent data, to lose as little as possible.
 3. **Stopping the old leader.** If it was only unreachable, not dead, it may come back still believing it's the leader.
 
+<Diagram id="replication" />
+
 <Activity id="failover-flaw" />
 
 ## Other ways to replicate

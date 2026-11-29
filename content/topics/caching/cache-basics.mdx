@@ -21,6 +21,8 @@ Caches appear at every layer between the user and the database:
 
 In-process caches are fastest but each server has its own copy, so copies can disagree and are lost on restart. A distributed cache is one shared copy that every server sees, at the cost of a network hop (still typically well under a millisecond within a data centre).
 
+<Diagram id="cdn" />
+
 <Activity id="layer-match" />
 
 ## Cache-aside: the default pattern

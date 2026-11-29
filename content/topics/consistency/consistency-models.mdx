@@ -38,6 +38,8 @@ When there is no partition, a system can be both consistent and available. The e
 | **CP** (consistency) | Some requests error or wait | Bank balances, stock levels, unique usernames |
 | **AP** (availability) | Every request answered; data may be stale and is reconciled later | Shopping carts, social feeds, presence |
 
+<Diagram id="cap" />
+
 ## Quorums: tuning the trade-off
 
 Leaderless stores (the Dynamo style) make the choice adjustable using a <Term id="quorum">quorum</Term>. Three numbers describe it:

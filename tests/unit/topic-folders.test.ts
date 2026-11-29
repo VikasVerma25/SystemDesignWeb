@@ -10,6 +10,7 @@ import { problemInputs } from "@/content/problems";
 import type { GlossaryTerm, InterviewProblemInput, TopicInput } from "@/content/schema";
 import { stages } from "@/content/stages";
 import { topicInputs } from "@/content/topics";
+import { DIAGRAMS } from "@/features/learning/visuals/diagrams";
 import { slugify } from "@/lib/format";
 import { makeTopic } from "../fixtures";
 
@@ -21,7 +22,7 @@ const topicMods = import.meta.glob("../../content/topics/*/topic.ts");
 const termMods = import.meta.glob("../../content/topics/*/terms.ts");
 const problemMods = import.meta.glob("../../content/topics/*/problem.ts");
 
-const ALLOWED_COMPONENTS = new Set(["Callout", "Deeper", "Term", "Activity", "RequestFlow", "TokenBucketSim", "CacheSim", "ScalingSim"]);
+const ALLOWED_COMPONENTS = new Set(["Callout", "Deeper", "Term", "Activity", "RequestFlow", "TokenBucketSim", "CacheSim", "ScalingSim", "Diagram"]);
 const folderOf = (path: string) => path.split("/").at(-2)!;
 const firstExport = async <T,>(load: (() => Promise<unknown>) | undefined, key: string): Promise<T | undefined> =>
   load ? (Object.values((await load()) as Record<string, unknown>).find((v) => v && typeof v === "object" && key in v) as T) : undefined;
@@ -93,6 +94,8 @@ describe("topic folders", () => {
         expect(unknownTerms, `${file}: unknown <Term> ids`).toEqual([]);
         const components = [...mdx.matchAll(/<([A-Z][A-Za-z]*)/g)].map((m) => m[1]).filter((c) => !ALLOWED_COMPONENTS.has(c));
         expect(components, `${file}: unknown components`).toEqual([]);
+        const unknownDiagrams = [...mdx.matchAll(/<Diagram\s+id="([^"]+)"/g)].map((m) => m[1]).filter((d) => !(d in DIAGRAMS));
+        expect(unknownDiagrams, `${file}: unknown <Diagram> ids`).toEqual([]);
         // "On this page" links need unique, non-empty ids that don't clash with the page's own.
         const ids = [...mdx.matchAll(/^## (.+)$/gm)].map((m) => slugify(m[1]));
         const bad = ids.filter((id, i) => !id || ids.indexOf(id) !== i || ["takeaways", "on-this-page", "topic-progress"].includes(id));

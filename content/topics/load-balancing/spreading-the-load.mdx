@@ -27,6 +27,8 @@ Requiring a few failures (not just one) avoids flapping servers in and out over 
 
 A good health endpoint checks that the server can actually do its job, not just that the process is running. But be careful: if `/health` also fails whenever a shared database is slow, *every* server can fail at once and the load balancer removes them all.
 
+<Diagram id="load-balancing" />
+
 <Activity id="detection-window" />
 
 ## Choosing a server: the algorithms

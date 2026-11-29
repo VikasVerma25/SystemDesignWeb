@@ -4,6 +4,7 @@ import { slugify } from "@/lib/format";
 import { Callout, Deeper } from "@/features/learning/prose";
 import { Term } from "@/features/learning/term";
 import { CacheSim } from "@/features/learning/visuals/cache-sim";
+import { Diagram } from "@/features/learning/visuals/diagrams";
 import { RequestFlow } from "@/features/learning/visuals/request-flow";
 import { ScalingSim } from "@/features/learning/visuals/scaling-sim";
 import { TokenBucketSim } from "@/features/learning/visuals/token-bucket";
@@ -35,6 +36,7 @@ const components: MDXComponents = {
   TokenBucketSim,
   CacheSim,
   ScalingSim,
+  Diagram,
 };
 
 function textOf(node: ReactNode): string {
