@@ -81,6 +81,8 @@ export const AppStateSchema = z.object({
     })
     .default({ weeklyGoal: 3, gamification: true, motion: "system" }),
   resume: z.object({ topicId: z.string(), unitId: z.string() }).nullable().default(null),
+  /** Highest character stage already celebrated (see character.ts). */
+  levelSeen: z.number().int().min(1).max(8).default(1),
 });
 
 export type AppState = z.infer<typeof AppStateSchema>;

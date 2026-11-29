@@ -19,6 +19,7 @@ import { useAppStore } from "@/lib/storage/store";
 import { cn } from "@/lib/utils";
 import { ReviewCard } from "@/features/revision/review-card";
 import { ICON } from "./progress-view";
+import { CharacterCard } from "./character-card";
 import { RewardsCard, WeekCard } from "./week-card";
 
 export function Dashboard() {
@@ -132,6 +133,7 @@ export function Dashboard() {
       </section>
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-4 empty:hidden">
+        {gamified && <CharacterCard state={state} />}
         <ReviewCard state={state} />
         <WeekCard state={state} />
         {gamified && <RewardsCard state={state} />}

@@ -14,6 +14,7 @@ import { overallProgress, stageProgress } from "@/lib/domain/progress";
 import { formatLocalDate } from "@/lib/format";
 import { useAppStore } from "@/lib/storage/store";
 import { cn } from "@/lib/utils";
+import { CharacterCard } from "./character-card";
 
 const card = "rounded-xl border bg-card p-5 shadow-(--shadow-card) sm:p-6";
 const LEVELS = ["Emerging", "Developing", "Solid", "Strong"];
@@ -77,6 +78,7 @@ export function ProgressView() {
           <Stat icon={CalendarCheck} label="Study days" value={state.studyDays.length} />
         )}
       </section>
+      {gamified && <CharacterCard state={state} />}
 
       <section aria-labelledby="skills" className={card}>
         <h2 id="skills" className="mb-4 text-lg font-semibold">

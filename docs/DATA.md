@@ -32,6 +32,7 @@ Defined with Zod in `lib/domain/state.ts`; that file is the source of truth.
 | `interview` | `problemId` → attempts: notes per step, architecture, timer, self-assessment |
 | `settings` | `weeklyGoal` (0–7), `gamification`, `motion` |
 | `resume` | the last unit opened, for "Continue where you left off" |
+| `levelSeen` | highest character level already celebrated (1–8, default 1); the level itself is derived from `topics` |
 
 All dates are local `YYYY-MM-DD` strings. Revision intervals are 3, 7 and 30 days, each counted
 from the day the previous review was actually done.

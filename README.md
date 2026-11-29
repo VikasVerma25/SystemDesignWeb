@@ -17,6 +17,7 @@ bite-sized lessons, simulations, interview practice, and spaced revision (3 → 
 - **Interview practice**: 6 problems (URL shortener, chat, news feed, notifications, autocomplete, web crawler) with a guided 8-step flow, timed mode, a reference design and self-assessment.
 - **Spaced revision**: topics come back after 3, 7 and 30 days, with recall questions, common mistakes and an application question.
 - **Progress**: streaks, XP, badges, a weekly recap and stage-by-stage stats.
+- **Character**: an engineer who evolves through 8 levels as you complete required topics, with a one-time level-up notice.
 - **Private by design**: no backend; progress stays in your browser, with export and import for backups.
 
 ## Stack
@@ -87,6 +88,24 @@ Scripts).
 Progress is stored only in your browser's localStorage. Vercel does not back it up. See
 [`docs/DATA.md`](docs/DATA.md) for the schema, migrations, and backup/reset. Content authoring is
 in [`docs/CONTENT_GUIDE.md`](docs/CONTENT_GUIDE.md).
+
+## Character art
+
+The character's 8 levels live in one list, `CHARACTER_STAGES` in
+[`lib/domain/character.ts`](lib/domain/character.ts): name, threshold (share of required topics
+complete: 0, 5, 15, 30, 45, 60, 80, 100%), the description used as alt text, and the image path. The
+level is always derived from completed topics; only the highest level already celebrated (`levelSeen`)
+is saved.
+
+Images are `public/character/stage-1.webp` … `stage-8.webp`. To replace one, keep:
+
+- **Size** 512 × 544 px (or exactly 2×), transparent background, WebP or PNG.
+- **Framing**: same scale for every level, feet on a baseline 12 px above the bottom, body centred
+  horizontally, facing the same way. Props and auras may spread sideways but must stay inside the canvas.
+
+The current set is cut from `design/Tech Engineer Evolution_ Beginner to Master.png` (AI-generated
+by the author) with `node scripts/slice-character.mjs`; adjust its crop boxes for a new sheet. A
+missing image shows a labelled placeholder instead of a broken image.
 
 ## Known limitations
 

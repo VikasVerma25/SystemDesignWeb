@@ -92,6 +92,28 @@ test("earning a badge shows a dismissible notice", async ({ page }) => {
   await expect(page.getByText("Badge earned: First step")).toHaveCount(0); // not re-shown on load
 });
 
+test("a character level-up shows once, and the card shows the level", async ({ page }) => {
+  await page.goto("/");
+  // Two of ~34 required topics clears the 5% threshold; level 1 was already seen.
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "sdp:state",
+      JSON.stringify({
+        schemaVersion: 1,
+        levelSeen: 1,
+        topics: { "apis-http": { completedOn: "2026-11-28" }, caching: { completedOn: "2026-11-28" } },
+      }),
+    ),
+  );
+  await page.reload();
+  await expect(page.getByText("Level up! Level 2 of 8")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Junior Builder" })).toBeVisible();
+  expect((await readState(page)).levelSeen).toBe(2);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Junior Builder" })).toBeVisible();
+  await expect(page.getByText("Level up!")).toHaveCount(0); // not re-shown on load
+});
+
 test("progress page shows history, stages and badges", async ({ page }) => {
   await completeUnit(page, "what-is-system-design", "what-it-means");
   await page.goto("/progress");
