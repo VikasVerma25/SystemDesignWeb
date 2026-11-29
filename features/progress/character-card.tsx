@@ -39,11 +39,11 @@ export function CharacterArt({ stage, className }: { stage: CharacterStage; clas
 }
 
 /** The learner's character and how far it is to the next stage. Only shown when gamification is on. */
-export function CharacterCard({ state }: { state: AppState }) {
+export function CharacterCard({ state, className }: { state: AppState; className?: string }) {
   const { current, next, done, of, remaining } = characterStage(state, catalog);
   return (
-    <section aria-labelledby="character" className="flex items-center gap-4 rounded-xl border bg-card p-5">
-      <CharacterArt stage={current} className="w-28 shrink-0 bg-section-surface/60 sm:w-36" />
+    <section aria-labelledby="character" className={cn("flex items-center gap-4 rounded-xl border bg-card p-4", className)}>
+      <CharacterArt stage={current} className="w-24 shrink-0 bg-section-surface/60 sm:w-28" />
       <div className="grid min-w-0 flex-1 gap-2">
         <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
           Level {current.stage} of {CHARACTER_STAGES.length}

@@ -65,7 +65,8 @@ test("corrupted storage: non-blocking notice, fresh start, copy kept and downloa
 test("settings: gamification off hides XP; motion and weekly goal apply", async ({ page }) => {
   await completeUnit(page, "what-is-system-design", "what-it-means");
   await page.goto("/");
-  await expect(page.getByText(/\d+ XP/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Rewards" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Curious Learner" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Weekly goal" })).toBeVisible();
   await expect(page.getByText("1 of 3 days")).toBeVisible();
 
@@ -76,7 +77,7 @@ test("settings: gamification off hides XP; motion and weekly goal apply", async 
   await expect(page.locator("html")).toHaveAttribute("data-motion", "reduce");
 
   await page.goto("/");
-  await expect(page.getByText(/\d+ XP/)).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Curious Learner" })).toHaveCount(0);
   await expect(page.getByText("1 of 5 days")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Rewards" })).toHaveCount(0);
   await page.goto("/progress");
@@ -94,6 +95,8 @@ test("earning a badge shows a dismissible notice", async ({ page }) => {
 
 test("a character level-up shows once, and the card shows the level", async ({ page }) => {
   await page.goto("/");
+  // Wait until the app has read storage, or a slow first load would see (and acknowledge) the seed itself.
+  await expect(page.getByRole("heading", { name: "Curious Learner" })).toBeVisible();
   // Two of ~34 required topics clears the 5% threshold; level 1 was already seen.
   await page.evaluate(() =>
     localStorage.setItem(

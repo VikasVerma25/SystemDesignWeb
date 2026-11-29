@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Compass, Flame, Map as MapIcon, PlayCircle, Sparkles, Trophy } from "lucide-react";
+import { ArrowRight, Compass, Flame, Map as MapIcon, PlayCircle, Trophy } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { ProgressBar } from "@/components/progress-bar";
 import { ProgressRing } from "@/components/progress-ring";
@@ -50,15 +50,13 @@ export function Dashboard() {
           </p>
         </div>
         {gamified && (
-          <div className="flex flex-wrap gap-2">
+          <div className="grid w-full justify-items-end gap-2 sm:w-88">
             {streak > 0 && (
               <p className="flex h-8 items-center gap-1.5 rounded-full bg-warm px-3 text-sm font-semibold text-warm-foreground shadow-(--shadow-xs)">
                 <Flame className="size-4" aria-hidden /> {streak}-week streak
               </p>
             )}
-            <p className="flex h-8 items-center gap-1.5 rounded-full bg-section-surface px-3 text-sm font-semibold text-section-ink">
-              <Sparkles className="size-4" aria-hidden /> {state.xp.total} XP
-            </p>
+            <CharacterCard state={state} className="w-full" />
           </div>
         )}
       </div>
@@ -133,7 +131,6 @@ export function Dashboard() {
       </section>
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-4 empty:hidden">
-        {gamified && <CharacterCard state={state} />}
         <ReviewCard state={state} />
         <WeekCard state={state} />
         {gamified && <RewardsCard state={state} />}
