@@ -71,6 +71,10 @@ test("dashboard offers to continue where you left off", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("Continue where you left off")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Following a request end to end" })).toBeVisible();
+  // The roadmap marks that topic's stage.
+  await page.goto("/roadmap");
+  await expect(page.getByRole("navigation", { name: "Stages" }).locator('[aria-current="step"]')).toContainText("Foundations");
+  await expect(page.getByText("You are here")).toBeVisible();
 });
 
 test("complete unit is disabled until every activity is answered", async ({ page }) => {
