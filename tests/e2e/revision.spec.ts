@@ -9,7 +9,7 @@ async function at(page: Page, n: number, path: string) {
   await page.goto(path);
 }
 
-async function reviewCurrentTopic(page: Page, rating: "I remembered" | "Need another review" | "Snooze to tomorrow") {
+async function reviewCurrentTopic(page: Page, rating: "Got it" | "Need another review" | "Snooze to tomorrow") {
   await page.getByRole("button", { name: "Reveal answer" }).first().click();
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByText("Common mistakes")).toBeVisible();
@@ -18,6 +18,27 @@ async function reviewCurrentTopic(page: Page, rating: "I remembered" | "Need ano
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: rating }).click();
 }
+
+test("review session works from the keyboard: Space advances, 2 rates Got it", async ({ page }) => {
+  await page.clock.setFixedTime(day(0));
+  for (const unit of ["clients-and-servers", "request-lifecycle"]) await completeUnit(page, "client-server", unit);
+  await at(page, 3, "/revision/session");
+  await expect(page.getByText("Card 1 of 1")).toBeVisible();
+  await page.keyboard.press(" ");
+  await expect(page.getByRole("button", { name: "Reveal answer" })).toHaveCount(2); // first of three revealed
+  await page.keyboard.press(" ");
+  await page.keyboard.press(" ");
+  await page.keyboard.press(" "); // all revealed -> Check
+  await expect(page.getByText("Common mistakes")).toBeVisible();
+  await page.keyboard.press(" "); // -> Apply
+  await page.keyboard.press(" "); // show strong answer
+  await expect(page.getByRole("button", { name: "Show a strong answer" })).toHaveCount(0);
+  await page.keyboard.press(" "); // -> Rate
+  await page.keyboard.press("2");
+  await expect(page.getByTestId("next-review")).toHaveText("Next review: Tue, 8 Dec 2026"); // D+3 (1 Dec) + 7
+  await page.keyboard.press(" ");
+  await expect(page.getByText("Session complete")).toBeVisible();
+});
 
 test("review schedule: D+3, late review pushes to D+19, then D+49, then mastered", async ({ page }) => {
   test.setTimeout(120_000);
@@ -37,17 +58,17 @@ test("review schedule: D+3, late review pushes to D+19, then D+49, then mastered
 
   // Review late on D+12: next is 7 days after the day actually reviewed.
   await at(page, 12, "/revision/session");
-  await reviewCurrentTopic(page, "I remembered");
+  await reviewCurrentTopic(page, "Got it");
   await expect(page.getByTestId("next-review")).toHaveText("Next review: Thu, 17 Dec 2026"); // D+19
   await page.getByRole("button", { name: "Finish session" }).click();
   await expect(page.getByText("Session complete")).toBeVisible();
 
   await at(page, 19, "/revision/session");
-  await reviewCurrentTopic(page, "I remembered");
+  await reviewCurrentTopic(page, "Got it");
   await expect(page.getByTestId("next-review")).toHaveText("Next review: Sat, 16 Jan 2027"); // D+49
 
   await at(page, 49, "/revision/session");
-  await reviewCurrentTopic(page, "I remembered");
+  await reviewCurrentTopic(page, "Got it");
   await expect(page.getByTestId("next-review")).toContainText("Mastered");
 
   await page.goto("/revision");

@@ -132,7 +132,7 @@ function HowItWorks() {
       <ul className="mt-3 list-disc space-y-1.5 pl-5 leading-6 text-muted-foreground">
         <li>Finishing a topic schedules its first review 3 days later.</li>
         <li>
-          After each review you rate yourself. <strong className="text-foreground">I remembered</strong> schedules the next review 7
+          After each review you rate yourself. <strong className="text-foreground">Got it</strong> schedules the next review 7
           days later, then 30 days after that. After the third review the topic is mastered.
         </li>
         <li>
