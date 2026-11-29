@@ -33,3 +33,10 @@ export function dayLabel(date: LocalDate, today: LocalDate) {
 }
 
 export const minutes = (n: number) => `${n} min`;
+
+/** "Load levelling & queues" -> "load-levelling-queues": ids for lesson headings. */
+export const slugify = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");

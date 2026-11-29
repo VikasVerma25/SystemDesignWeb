@@ -13,10 +13,13 @@ export type ActivityRef = { topicId: string; unitId: string; activityId: string 
 
 export function useActivityRecord({ topicId, unitId, activityId }: ActivityRef) {
   const snap = useAppStore();
-  const record = snap?.state.activities[activityKey(topicId, unitId, activityId)];
+  const key = activityKey(topicId, unitId, activityId);
+  const record = snap?.state.activities[key];
+  // XP already paid for this activity (shown only with gamification on).
+  const xp = snap?.state.settings.gamification ? snap.state.xp.awarded[`activity:${key}`] : undefined;
   const submit = (correct: boolean | null) =>
     dispatch((s, ctx) => recordActivityAttempt(s, ctx, { topicId, unitId, activityId, correct }));
-  return { record, submit, hydrated: snap !== null };
+  return { record, xp, submit, hydrated: snap !== null };
 }
 
 const TYPE_LABEL: Record<Activity["type"], string> = {
@@ -40,7 +43,7 @@ export function ActivityShell({
   target: ActivityRef;
   children: React.ReactNode;
 }) {
-  const { record, hydrated } = useActivityRecord(target);
+  const { record, xp, hydrated } = useActivityRecord(target);
   // 0 = nothing shown, 1 = hint 1, 2 = hint 2, 3 = solution
   const [level, setLevel] = useState(0);
   const solved = Boolean(record?.firstCorrectOn) || record?.firstCorrectOn === null;
@@ -58,7 +61,12 @@ export function ActivityShell({
         {record && (
           <span className="ml-auto flex items-center gap-1 text-muted-foreground normal-case">
             {solved && <CheckCircle2 className="size-3.5 text-success" aria-hidden />}
-            {solved ? "Done" : "Answered"} · {record.attempts} {record.attempts === 1 ? "attempt" : "attempts"}
+            <span>
+              {solved ? "Done" : "Answered"} · {record.attempts} {record.attempts === 1 ? "attempt" : "attempts"}
+            </span>
+            {xp !== undefined && (
+              <span className="sdp-pop ml-1 rounded-full bg-warm px-2 py-0.5 font-semibold text-warm-foreground">+{xp} XP</span>
+            )}
           </span>
         )}
       </div>

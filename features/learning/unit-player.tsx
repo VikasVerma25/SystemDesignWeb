@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { ArrowLeft, ArrowRight, CalendarClock, CheckCircle2, PartyPopper } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarClock,
+  CheckCircle2,
+  PartyPopper,
+} from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CelebrationBurst } from "@/components/celebration-burst";
 import { catalog } from "@/content";
@@ -16,7 +22,13 @@ import { dispatch, useAppStore } from "@/lib/storage/store";
 import { cn } from "@/lib/utils";
 
 /** Segmented unit progress for the lesson header. */
-export function UnitProgress({ topic, unitId }: { topic: Topic; unitId: string }) {
+export function UnitProgress({
+  topic,
+  unitId,
+}: {
+  topic: Topic;
+  unitId: string;
+}) {
   const snap = useAppStore();
   return (
     <ol className="flex gap-1.5" aria-label="Units in this topic">
@@ -32,7 +44,8 @@ export function UnitProgress({ topic, unitId }: { topic: Topic; unitId: string }
               className={cn(
                 "block h-2 rounded-full transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
                 done ? "bg-primary" : "bg-muted",
-                current && "ring-2 ring-primary/40 ring-offset-2 ring-offset-background",
+                current &&
+                  "ring-2 ring-primary/40 ring-offset-2 ring-offset-background",
               )}
             />
           </li>
@@ -42,15 +55,61 @@ export function UnitProgress({ topic, unitId }: { topic: Topic; unitId: string }
   );
 }
 
+/** Side-rail card: unit segments plus units and activities done in this topic. */
+export function TopicProgressCard({
+  topic,
+  unitId,
+}: {
+  topic: Topic;
+  unitId: string;
+}) {
+  const snap = useAppStore();
+  const units = snap
+    ? topic.units.filter((u) => isUnitComplete(snap.state, topic.id, u.id))
+        .length
+    : 0;
+  const keys = topic.units.flatMap((u) =>
+    u.activities.map((a) => activityKey(topic.id, u.id, a.id)),
+  );
+  const done = snap ? keys.filter((k) => k in snap.state.activities).length : 0;
+  return (
+    <section
+      aria-labelledby="topic-progress"
+      className="grid gap-3 rounded-xl border bg-card p-4"
+    >
+      <h2 id="topic-progress" className="text-sm font-semibold">
+        Topic progress
+      </h2>
+      <UnitProgress topic={topic} unitId={unitId} />
+      <p className="text-xs text-muted-foreground">
+        {units} of {topic.units.length} units · {done} of {keys.length}{" "}
+        activities
+      </p>
+    </section>
+  );
+}
+
 /** Remembers this unit as the "continue where you left off" target. */
-export function ResumeTracker({ topicId, unitId }: { topicId: string; unitId: string }) {
+export function ResumeTracker({
+  topicId,
+  unitId,
+}: {
+  topicId: string;
+  unitId: string;
+}) {
   useEffect(() => {
     dispatch((s) => setResume(s, { topicId, unitId }));
   }, [topicId, unitId]);
   return null;
 }
 
-export function CompleteUnitBar({ topic, unitId }: { topic: Topic; unitId: string }) {
+export function CompleteUnitBar({
+  topic,
+  unitId,
+}: {
+  topic: Topic;
+  unitId: string;
+}) {
   const snap = useAppStore();
   const panelRef = useRef<HTMLDivElement>(null);
   const index = topic.units.findIndex((u) => u.id === unitId);
@@ -59,24 +118,38 @@ export function CompleteUnitBar({ topic, unitId }: { topic: Topic; unitId: strin
   const prevUnit = topic.units[index - 1];
 
   const state = snap?.state;
-  const answered = state ? unit.activities.filter((a) => activityKey(topic.id, unit.id, a.id) in state.activities).length : 0;
+  const answered = state
+    ? unit.activities.filter(
+        (a) => activityKey(topic.id, unit.id, a.id) in state.activities,
+      ).length
+    : 0;
   const total = unit.activities.length;
   const done = state ? isUnitComplete(state, topic.id, unit.id) : false;
   const topicDone = state ? topic.id in state.topics : false;
   const review = state?.revisions[topic.id];
-  const recommended = state && topicDone ? recommendedNext(state, catalog) : null;
+  const recommended =
+    state && topicDone ? recommendedNext(state, catalog) : null;
 
   const onComplete = () => {
-    dispatch((s, ctx) => completeUnit(s, ctx, { topicId: topic.id, unitId: unit.id }));
+    dispatch((s, ctx) =>
+      completeUnit(s, ctx, { topicId: topic.id, unitId: unit.id }),
+    );
     // Move focus to the result so keyboard and screen-reader users hear what happened.
     requestAnimationFrame(() => panelRef.current?.focus());
   };
 
   return (
     <div className="mt-10 grid gap-4">
-      <div ref={panelRef} tabIndex={-1} className="rounded-xl border bg-card p-5 outline-none sm:p-6" aria-live="polite">
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        className="rounded-xl border bg-card p-5 outline-none sm:p-6"
+        aria-live="polite"
+      >
         {!state ? (
-          <p className="text-sm text-muted-foreground">Loading your progress…</p>
+          <p className="text-sm text-muted-foreground">
+            Loading your progress…
+          </p>
         ) : done && topicDone ? (
           <TopicComplete
             topicTitle={topic.title}
@@ -101,7 +174,9 @@ export function CompleteUnitBar({ topic, unitId }: { topic: Topic; unitId: strin
                   . Wrong answers are fine; you can retry.
                 </>
               ) : (
-                <span className="font-medium">All activities answered. Nice work.</span>
+                <span className="font-medium">
+                  All activities answered. Nice work.
+                </span>
               )}
             </p>
             <Button size="lg" disabled={answered < total} onClick={onComplete}>
@@ -112,18 +187,30 @@ export function CompleteUnitBar({ topic, unitId }: { topic: Topic; unitId: strin
         )}
       </div>
 
-      <nav aria-label="Unit navigation" className="flex flex-wrap justify-between gap-2">
+      <nav
+        aria-label="Unit navigation"
+        className="flex flex-wrap justify-between gap-2"
+      >
         {prevUnit ? (
-          <Link href={`/learn/${topic.id}/${prevUnit.id}`} className={buttonVariants({ variant: "ghost" })}>
+          <Link
+            href={`/learn/${topic.id}/${prevUnit.id}`}
+            className={buttonVariants({ variant: "ghost" })}
+          >
             <ArrowLeft aria-hidden /> {prevUnit.title}
           </Link>
         ) : (
-          <Link href={`/learn/${topic.id}`} className={buttonVariants({ variant: "ghost" })}>
+          <Link
+            href={`/learn/${topic.id}`}
+            className={buttonVariants({ variant: "ghost" })}
+          >
             <ArrowLeft aria-hidden /> Topic overview
           </Link>
         )}
         {nextUnit && (
-          <Link href={`/learn/${topic.id}/${nextUnit.id}`} className={buttonVariants({ variant: done ? "default" : "ghost" })}>
+          <Link
+            href={`/learn/${topic.id}/${nextUnit.id}`}
+            className={buttonVariants({ variant: done ? "default" : "ghost" })}
+          >
             {nextUnit.title} <ArrowRight aria-hidden />
           </Link>
         )}
@@ -159,10 +246,17 @@ function TopicComplete({
       </p>
       {reviewDue && (
         <p className="flex items-start gap-2 text-sm">
-          <CalendarClock className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <CalendarClock
+            className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+            aria-hidden
+          />
           <span>
-            First review scheduled for <strong data-testid="review-date">{formatLocalDate(reviewDue)}</strong>. Reviews show up on your
-            dashboard when you open the app; there are no notifications.
+            First review scheduled for{" "}
+            <strong data-testid="review-date">
+              {formatLocalDate(reviewDue)}
+            </strong>
+            . Reviews show up on your dashboard when you open the app; there are
+            no notifications.
           </span>
         </p>
       )}
