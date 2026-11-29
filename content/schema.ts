@@ -83,7 +83,7 @@ export const EstimateActivity = z.object({
 export const SimulationName = z.enum(["token-bucket", "request-flow", "cache", "scaling"]);
 
 /** Step-through diagrams (features/learning/visuals/diagrams.tsx), used in MDX as <Diagram id> and in revision. */
-export const DiagramName = z.enum(["consistent-hashing", "replication", "sharding", "cap", "queue-spike", "load-balancing", "cdn"]);
+export const DiagramName = z.enum(["consistent-hashing", "replication", "sharding", "cap", "queue-spike", "load-balancing", "cdn", "fan-out", "chat-message", "crawl-loop"]);
 
 export const SimulationActivity = z.object({
   ...activityBase,

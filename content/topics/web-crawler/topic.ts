@@ -304,6 +304,7 @@ export const webCrawler: TopicInput = {
       answer:
         "Track how often each page has changed (by comparing content hashes between visits) and how important it is, and use that to set its re-crawl interval and priority. Frequently changing, important pages like news homepages are re-crawled often; rarely changing pages are visited less often, saving bandwidth for new content.",
     },
+    visual: "crawl-loop",
   },
   sources: [{ title: "system-design-notes: Web Crawler", url: SOURCE }],
   status: "draft",

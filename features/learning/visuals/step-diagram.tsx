@@ -227,8 +227,9 @@ export function StepDiagram({ diagram, children }: { diagram: Diagram; children?
                 size="sm"
                 variant={chosen === undefined ? "outline" : o.correct ? "default" : chosen === i ? "destructive" : "outline"}
                 aria-pressed={chosen === i}
-                disabled={chosen !== undefined}
-                onClick={() => setAnswers({ ...answers, [index]: i })}
+                // Answer is locked once chosen; aria-disabled keeps it readable (disabled would fade it).
+                aria-disabled={chosen !== undefined}
+                onClick={() => chosen === undefined && setAnswers({ ...answers, [index]: i })}
                 className="h-auto min-h-8 whitespace-normal text-left"
               >
                 {o.text}

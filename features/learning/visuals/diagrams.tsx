@@ -538,6 +538,239 @@ export const DIAGRAMS = {
       },
     ],
   },
+  "fan-out": {
+    label: "News feed fan-out: push for most, pull for celebrities",
+    height: 330,
+    nodes: {
+      alice: { x: 80, y: 70, label: "Alice" },
+      star: { x: 80, y: 260, label: "Celebrity" },
+      fanout: { x: 320, y: 70, label: "Fan-out", w: 130 },
+      posts: { x: 320, y: 260, label: "Post store", w: 130 },
+      feedBob: { x: 590, y: 70, label: "Bob's feed", w: 140 },
+      feedCarol: { x: 430, y: 170, label: "Carol's feed", w: 140 },
+      bob: { x: 590, y: 260, label: "Bob reads", w: 140 },
+    },
+    edges: [
+      ["alice", "fanout"],
+      ["fanout", "feedBob"],
+      ["fanout", "feedCarol"],
+      ["star", "posts"],
+      ["bob", "feedBob"],
+      ["bob", "posts"],
+    ],
+    steps: [
+      {
+        title: "An ordinary post",
+        text: "Alice has 300 followers. Her post is saved, then handed to the fan-out service.",
+        moves: [["alice", "fanout"]],
+        notes: { alice: "300 followers" },
+      },
+      {
+        title: "Fan-out on write",
+        text: "The post ID is added to every follower's precomputed feed, a short list kept in a cache. Bob and Carol's feeds are ready before they look.",
+        moves: [
+          ["fanout", "feedBob"],
+          ["fanout", "feedCarol"],
+        ],
+        notes: { alice: "300 followers", feedBob: "+ Alice's post", feedCarol: "+ Alice's post" },
+        predict: {
+          question: "A celebrity with 20 million followers posts. What should the system do?",
+          options: [
+            { text: "Add it to all 20 million feeds straight away" },
+            { text: "Store it once; followers pick it up when they read", correct: true },
+            { text: "Add it only to the feeds of followers who are online" },
+          ],
+          why: "Pushing to 20 million feeds is a write storm for one post. Above a follower threshold, the post is stored once and merged into feeds at read time. (Pushing only to online followers is a real refinement, but it can still mean millions of writes.)",
+        },
+      },
+      {
+        title: "A celebrity post",
+        text: "Above a follower threshold (say 10,000), the post isn't fanned out. It's stored once, and it's read so often that it's almost always in the post cache.",
+        moves: [["star", "posts"]],
+        notes: { star: "20M followers", feedBob: "Alice's post" },
+      },
+      {
+        title: "Reading the feed",
+        text: "Bob opens his feed: one lookup of his precomputed list, plus recent posts from the few celebrities he follows, merged by time.",
+        moves: [
+          ["feedBob", "bob"],
+          ["posts", "bob"],
+        ],
+        notes: { feedBob: "Alice's post", bob: "merged feed" },
+      },
+      {
+        title: "The trade-off",
+        text: "Ordinary posts cost one write per follower; celebrity posts cost a little extra work at read time. The threshold is a tuning knob set by your follower numbers, not a fixed rule.",
+        notes: { feedBob: "Alice's post", bob: "merged feed" },
+      },
+    ],
+  },
+
+  "chat-message": {
+    label: "Sending a one-to-one chat message",
+    height: 340,
+    nodes: {
+      alice: { x: 75, y: 70, label: "Alice" },
+      cs1: { x: 245, y: 70, label: "Chat server 1", w: 140 },
+      queue: { x: 430, y: 70, label: "Queue", w: 110 },
+      cs2: { x: 615, y: 70, label: "Chat server 2", w: 140 },
+      bob: { x: 615, y: 190, label: "Bob" },
+      store: { x: 430, y: 190, label: "Message store", w: 140 },
+      sessions: { x: 245, y: 190, label: "Sessions", w: 140 },
+      push: { x: 430, y: 300, label: "Push service", w: 140 },
+    },
+    edges: [
+      ["alice", "cs1"],
+      ["cs1", "queue"],
+      ["queue", "cs2"],
+      ["cs2", "bob"],
+      ["queue", "store"],
+      ["queue", "sessions"],
+    ],
+    steps: [
+      {
+        title: "Send",
+        text: "Alice's app sends the message over her open WebSocket to chat server 1.",
+        moves: [["alice", "cs1"]],
+      },
+      {
+        title: "Give it an ID",
+        text: "Chat server 1 assigns a message ID that orders it within the conversation.",
+        states: { cs1: "active" },
+        notes: { cs1: "id 1042" },
+      },
+      {
+        title: "Queue and store",
+        text: "The message goes onto a queue and is saved in the message store. The queue means a slow database or a busy receiver doesn't stall Alice.",
+        moves: [
+          ["cs1", "queue"],
+          ["queue", "store"],
+        ],
+        notes: { store: "id 1042" },
+      },
+      {
+        title: "Find Bob",
+        text: "The system looks up which chat server Bob is connected to.",
+        moves: [["queue", "sessions"]],
+        notes: { store: "id 1042", sessions: "Bob → server 2" },
+        predict: {
+          question: "Bob's WebSocket is open to chat server 2. Which server can push the message to him?",
+          options: [
+            { text: "Any chat server: they're interchangeable" },
+            { text: "Chat server 1, since it received the message" },
+            { text: "Only chat server 2", correct: true },
+          ],
+          why: "Chat servers are stateful. Bob's connection exists on one specific server, so the message has to be routed there.",
+        },
+      },
+      {
+        title: "Deliver",
+        text: "The message is routed to chat server 2, which pushes it down Bob's WebSocket.",
+        moves: [
+          ["queue", "cs2"],
+          ["cs2", "bob"],
+        ],
+        notes: { store: "id 1042", sessions: "Bob → server 2" },
+      },
+      {
+        title: "If Bob is offline",
+        text: "With no open connection, the message is still stored, and a push notification nudges Bob's phone. When he reconnects, his app asks for messages newer than the last ID it saw.",
+        moves: [
+          ["queue", "push"],
+          ["push", "bob"],
+        ],
+        states: { bob: "down" },
+        notes: { store: "id 1042", bob: "offline" },
+      },
+    ],
+  },
+
+  "crawl-loop": {
+    label: "The web crawl loop",
+    height: 320,
+    nodes: {
+      seeds: { x: 90, y: 160, label: "Seed URLs" },
+      frontier: { x: 90, y: 60, label: "URL frontier", w: 130 },
+      downloader: { x: 270, y: 60, label: "Downloader", w: 130 },
+      dns: { x: 270, y: 160, label: "DNS", w: 90 },
+      parser: { x: 450, y: 60, label: "Parser", w: 110 },
+      contentSeen: { x: 630, y: 60, label: "Content seen?", w: 130 },
+      store: { x: 630, y: 260, label: "Content store", w: 130 },
+      extractor: { x: 450, y: 260, label: "Link extractor", w: 140 },
+      filter: { x: 270, y: 260, label: "URL filter", w: 120 },
+      urlSeen: { x: 90, y: 260, label: "URL seen?", w: 120 },
+    },
+    edges: [
+      ["seeds", "frontier"],
+      ["frontier", "downloader"],
+      ["downloader", "dns"],
+      ["downloader", "parser"],
+      ["parser", "contentSeen"],
+      ["contentSeen", "store"],
+      ["contentSeen", "extractor"],
+      ["extractor", "filter"],
+      ["filter", "urlSeen"],
+      ["urlSeen", "frontier"],
+    ],
+    steps: [
+      {
+        title: "Seeds",
+        text: "The crawl starts from seed URLs, which go into the URL frontier: the to-do list of pages to download.",
+        moves: [["seeds", "frontier"]],
+      },
+      {
+        title: "Download",
+        text: "The downloader takes a URL, asks DNS for the host's IP address, and fetches the page.",
+        hidden: ["seeds"],
+        moves: [
+          ["frontier", "downloader"],
+          ["downloader", "dns"],
+        ],
+      },
+      {
+        title: "Parse and check content",
+        text: 'The parser checks the HTML is valid. "Content seen?" drops the page if identical content is already stored, which is common with mirrors and copied pages.',
+        hidden: ["seeds"],
+        moves: [
+          ["downloader", "parser"],
+          ["parser", "contentSeen"],
+        ],
+      },
+      {
+        title: "Store and extract links",
+        text: "New content is saved, and the link extractor pulls out every link as a full URL.",
+        hidden: ["seeds"],
+        moves: [
+          ["contentSeen", "store"],
+          ["contentSeen", "extractor"],
+        ],
+        predict: {
+          question: "One extracted link points to the home page, crawled an hour ago. What happens to it?",
+          options: [
+            { text: "It goes back into the frontier to be fetched again" },
+            { text: "The downloader fetches it straight away" },
+            { text: '"URL seen?" drops it', correct: true },
+          ],
+          why: '"URL seen?" drops links already crawled or already waiting; without it, pages that link to each other would loop forever. Re-crawling for freshness is scheduled separately.',
+        },
+      },
+      {
+        title: "Filter",
+        text: 'The URL filter drops unwanted links (blocked sites, file types we don\'t crawl), then "URL seen?" drops ones already crawled or already waiting.',
+        hidden: ["seeds"],
+        moves: [
+          ["extractor", "filter"],
+          ["filter", "urlSeen"],
+        ],
+      },
+      {
+        title: "Loop",
+        text: "Only new URLs go back into the frontier, and the loop continues.",
+        hidden: ["seeds"],
+        moves: [["urlSeen", "frontier"]],
+      },
+    ],
+  },
 } satisfies Record<z.infer<typeof DiagramName>, DiagramData>;
 
 export type DiagramId = keyof typeof DIAGRAMS;

@@ -26,6 +26,8 @@ The system also records "Bob is connected to chat server 7", so messages for Bob
 
 <Activity id="message-flow-order" />
 
+<Diagram id="chat-message" />
+
 The queue in the middle matters. It decouples receiving a message from storing and delivering it, so a slow database or a busy receiver's server doesn't stall the sender. If Bob is offline, the message is still stored, and the push notification service alerts his phone instead.
 
 ## Storing messages

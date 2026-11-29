@@ -241,6 +241,7 @@ export const newsFeed: TopicInput = {
       answer:
         "Keep fan-out and the feed cache as a source of candidate post IDs, perhaps a few hundred recent ones. At read time, a ranking service scores those candidates using features such as the user's past engagement with the author and the post's age and popularity, then returns them in score order. Cursors then point into the ranked list for that session rather than relying on time order alone.",
     },
+    visual: "fan-out",
   },
   sources: [{ title: "system-design-notes: News Feed System", url: SOURCE }],
   status: "draft",

@@ -298,6 +298,7 @@ export const chatSystem: TopicInput = {
       answer:
         "Clients detect the broken connection and reconnect, asking service discovery for a healthy server (with random back-off so they don't all reconnect at once). Messages must be persisted before they're acknowledged to the sender, so nothing lives only in the crashed server's memory. On reconnect, each device asks for messages newer than its last seen ID and catches up.",
     },
+    visual: "chat-message",
   },
   sources: [{ title: "system-design-notes: Chat System", url: SOURCE }],
   status: "draft",
