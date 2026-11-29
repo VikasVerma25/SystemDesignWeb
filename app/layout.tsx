@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import { SiteHeader } from "@/components/site-header";
 import { StorageNotice } from "@/components/storage-notice";
 import { MotionSync } from "@/components/motion-sync";
@@ -48,6 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <AchievementToast />
           </SectionScope>
         </ThemeProvider>
+        <Analytics />
       </body>
     </html>
   );
