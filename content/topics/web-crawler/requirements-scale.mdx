@@ -40,18 +40,16 @@ Thirty petabytes is far beyond any single machine, which is why page storage goe
 
 ## The crawl loop
 
-Here's the cast, in the order a page meets them:
+Here's the cast, in no particular order. Work out the order a page meets them in the activity below; the diagram after it shows the loop.
 
-- **Seed URLs**: the starting points, for example popular sites in each country or topic.
-- **<Term id="url-frontier">URL frontier</Term>**: the to-do list of URLs waiting to be downloaded.
-- **HTML downloader**: fetches pages, asking a **<Term id="dns">DNS</Term> resolver** for each host's IP address.
-- **Content parser**: checks the HTML is valid and not malformed or junk.
-- **Content seen?**: drops pages whose content is identical to one already stored.
 - **Link extractor**: pulls the links out of each page and turns relative links into full URLs.
-- **URL filter**: drops unwanted URLs (blocked sites, file types we don't crawl, error pages).
+- **<Term id="url-frontier">URL frontier</Term>**: the to-do list of URLs waiting to be downloaded.
 - **URL seen?**: drops URLs already visited or already waiting in the frontier.
-
-Then the new URLs go back into the frontier, and the loop continues.
+- **Content parser**: checks the HTML is valid and not malformed or junk.
+- **Seed URLs**: the starting points, for example popular sites in each country or topic.
+- **URL filter**: drops unwanted URLs (blocked sites, file types we don't crawl, error pages).
+- **HTML downloader**: fetches pages, asking a **<Term id="dns">DNS</Term> resolver** for each host's IP address.
+- **Content seen?**: drops pages whose content is identical to one already stored.
 
 <Activity id="crawl-loop-order" />
 

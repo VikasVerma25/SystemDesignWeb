@@ -43,11 +43,11 @@ To make that slice cost nothing at all, teams often run **N+1**: enough servers 
 **"Horizontal is always better."** Horizontal scaling has its own costs: a load balancer, deployment tooling for many machines, and servers that can't keep user data in local memory. For a small internal tool, one well-sized server (with backups) can be the right call. Say what would make you switch.
 </Callout>
 
+<Activity id="vertical-reasons" />
+
 ## When vertical is the right first move
 
 Vertical scaling buys time cheaply when you're far from the biggest machine available, when the software can't easily run as several copies yet, or when the bottleneck is a database that's hard to split. Many teams scale the database vertically for a long time while scaling the web tier horizontally.
-
-<Activity id="vertical-reasons" />
 
 <Deeper title="Why the cost curve bends upwards">
 Commodity servers are made in huge volumes, so they're cheap per unit of capacity. The largest machines use specialised hardware sold in small numbers, so each extra core or gigabyte costs more. The exact numbers vary by provider and change every year; the simulation's 1 / 2.3 / 5.5 / 14 curve is illustrative. The shape, though, is common: past a point, capacity from one box gets expensive fast.

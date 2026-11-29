@@ -17,7 +17,7 @@ export const terms: GlossaryTerm[] = [
     id: "key-value-database",
     term: "Key-value database",
     definition:
-      "A database that stores values looked up by a single key, like a giant dictionary. Very fast and easy to scale, but you can only fetch by key.",
+      "A database that stores values looked up by a single key, like a giant dictionary. Very fast and easy to scale, but you mostly fetch by key; some add limited secondary indexes.",
   },
   {
     id: "document-database",

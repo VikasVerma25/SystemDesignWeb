@@ -8,6 +8,8 @@ When a call fails, the client often **can't tell what happened**. The request ma
 
 So clients retry. Retrying is the right instinct, but it's only safe if doing the operation twice has the same effect as doing it once.
 
+<Activity id="double-charge" />
+
 ## Idempotency
 
 An operation is <Term id="idempotent">idempotent</Term> if repeating it changes nothing beyond the first time.
@@ -16,8 +18,6 @@ An operation is <Term id="idempotent">idempotent</Term> if repeating it changes 
 - `PUT /users/3/email` with a new address: setting it twice leaves the same address. Safe.
 - `DELETE /comments/91`: deleting twice still leaves it deleted (the second call may return 404, but the state is the same). Safe.
 - `POST /payments`: each call creates a new payment. **Not** safe to retry blindly.
-
-<Activity id="double-charge" />
 
 ## Idempotency keys
 

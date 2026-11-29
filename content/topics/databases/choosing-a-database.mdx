@@ -19,7 +19,7 @@ Their big strength is **transactions**, covered below, plus decades of tooling. 
 
 | Family | Data shape | Fits | Watch out |
 | --- | --- | --- | --- |
-| <Term id="key-value-database">Key-value</Term> | key → value | Sessions, carts, caches, feature flags | Can only look up by key |
+| <Term id="key-value-database">Key-value</Term> | key → value | Sessions, carts, caches, feature flags | Lookups mainly by key; secondary indexes are limited or missing |
 | <Term id="document-database">Document</Term> | JSON-like documents | Product catalogues, user profiles, content with varied fields | Joins across documents are weak or missing |
 | <Term id="wide-column-database">Wide-column</Term> | Rows grouped by partition key, sorted within | Huge write volumes: messages, events, sensor data, time series | Queries must follow the partition key you designed |
 | <Term id="graph-database">Graph</Term> | Nodes and edges | Social connections, recommendations, fraud rings | Niche; less suited to simple bulk workloads |

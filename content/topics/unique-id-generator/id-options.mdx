@@ -29,10 +29,10 @@ Give each of k database servers its own sequence that steps by k. With k = 3: se
 
 A <Term id="uuid" /> is a 128-bit value any machine can generate on its own. Random (version 4) UUIDs use 122 random bits, so the chance of a collision is negligible for any realistic volume.
 
+<Activity id="uuid-fit" />
+
 - **Good:** no coordination at all; scales perfectly; nothing to fail.
 - **Weak:** 128 bits, not 64; not numeric in the usual sense; random UUIDs carry no time order, which also makes database index inserts scattered rather than sequential.
-
-<Activity id="uuid-fit" />
 
 <Callout type="tip">
 UUIDs are a perfectly good answer when the requirements allow 128-bit ids and don't need ordering. Newer time-ordered variants (such as UUID version 7) put a timestamp first, fixing the ordering problem but still taking 128 bits.

@@ -33,12 +33,12 @@ The same happens when a server is **removed**, whether you planned it or it cras
 
 ## Why moving keys hurts
 
+<Activity id="cache-consequence" />
+
 What "moving" costs depends on the system:
 
 - **Cache cluster.** Lookups for remapped keys go to servers that don't have them. They miss and fall through to the database, all at once.
 - **Sharded database.** Remapped data must physically be copied between machines: terabytes of transfer, slow and risky, while traffic keeps arriving.
-
-<Activity id="cache-consequence" />
 
 <Callout type="warning">
 A common mistake is to treat "the cache is just a cache, misses are fine". One miss is fine. Most of the cache missing at peak time can send many times the usual traffic to a database that was sized assuming most reads hit the cache.

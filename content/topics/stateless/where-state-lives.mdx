@@ -17,9 +17,9 @@ State itself isn't bad; every useful app has it. The question is **where it live
 
 The simplest way to store a session is in the web server's own memory: log in, and the server keeps a note saying "session abc123 belongs to Priya". It works perfectly on one server.
 
-Now add a <Term id="load-balancer">load balancer</Term> and four servers. Priya logs in on server 1, which writes the note in its memory. Her next request goes to server 3, which has never heard of session abc123, so it treats her as logged out.
-
 <Activity id="logged-out" />
+
+Now add a <Term id="load-balancer">load balancer</Term> and four servers. Priya logs in on server 1, which writes the note in its memory. Her next request goes to server 3, which has never heard of session abc123, so it treats her as logged out.
 
 That's the mystery from the opening scenario. The same problem appears whenever a server goes away:
 

@@ -44,7 +44,7 @@ The API server finds the node for the prefix and returns its top-5 list. Because
 
 - **Keep the trie in memory.** A memory lookup takes microseconds; a database round trip takes milliseconds.
 - **Cache in the browser.** Suggestions for "be" don't change minute to minute, so the response can carry a header letting the browser reuse it for, say, an hour. Type "be", delete, type "be" again: no request at all.
-- **Debounce.** Wait for a tiny pause in typing (tens of milliseconds) before sending, so a fast typist doesn't fire a request for every single letter.
+- **Debounce.** Wait for a tiny pause in typing (commonly 100 to 300 milliseconds) before sending, so a fast typist doesn't fire a request for every single letter.
 - **Edge caching.** Very popular prefixes can be served from a <Term id="cdn">CDN</Term> close to users, though personalised suggestions can't be shared this way.
 - **Sample the logs.** Logging every keystroke-triggered request would flood the pipeline; logging, say, 1 in N searches is usually enough to estimate popularity.
 
