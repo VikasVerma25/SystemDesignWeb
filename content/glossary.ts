@@ -164,4 +164,214 @@ export const glossary: GlossaryTerm[] = [
     term: "Atomic operation",
     definition: "An operation that happens completely or not at all, with no other operation able to see or interfere with it halfway.",
   },
+  {
+    id: "rest",
+    term: "REST",
+    definition:
+      "A common style for web APIs: resources are identified by URLs (like /orders/42) and acted on with standard HTTP methods (GET, POST, PUT, DELETE).",
+  },
+  {
+    id: "json",
+    term: "JSON",
+    definition:
+      "JavaScript Object Notation: a simple text format for structured data, like {\"id\": 42, \"name\": \"Ada\"}. Most web APIs send and receive JSON.",
+  },
+  {
+    id: "idempotent",
+    term: "Idempotent",
+    definition:
+      "An operation that has the same effect whether it runs once or several times. Deleting order 42 twice leaves it deleted; charging a card twice does not.",
+  },
+  {
+    id: "pagination",
+    term: "Pagination",
+    definition:
+      "Returning a large list in pages (e.g. 20 items at a time) instead of all at once.",
+  },
+  {
+    id: "relational-database",
+    term: "Relational database",
+    definition:
+      "A database that stores data in tables with a fixed schema and lets you combine tables with SQL joins. Examples: PostgreSQL, MySQL.",
+  },
+  {
+    id: "nosql",
+    term: "NoSQL",
+    definition:
+      "A broad family of non-relational databases: key-value, document, wide-column and graph stores. Usually more flexible schemas and simpler horizontal scaling, with trade-offs.",
+  },
+  {
+    id: "primary-key",
+    term: "Primary key",
+    definition:
+      "The column (or columns) that uniquely identifies each row in a table, like a user's id.",
+  },
+  {
+    id: "index",
+    term: "Index",
+    definition:
+      "An extra data structure that lets the database find rows by a column quickly, like a book's index. Speeds up reads; costs storage and slows writes slightly.",
+  },
+  {
+    id: "transaction",
+    term: "Transaction",
+    definition:
+      "A group of database changes that succeed or fail together. Transferring money debits one account and credits another, or does neither.",
+  },
+  {
+    id: "normalization",
+    term: "Normalization",
+    definition:
+      "Organising tables so each fact is stored once (e.g. a user's name lives only in the users table). Avoids inconsistent copies; needs joins to read.",
+  },
+  {
+    id: "denormalization",
+    term: "Denormalization",
+    definition:
+      "Deliberately copying data into several places so reads are faster, at the cost of keeping the copies in sync.",
+  },
+  {
+    id: "percentile",
+    term: "Percentile (p50, p99)",
+    definition:
+      "p99 latency is the time within which 99% of requests finish; the slowest 1% take longer. p50 is the median.",
+  },
+  {
+    id: "availability",
+    term: "Availability",
+    definition:
+      "The fraction of time a system is up and serving requests, often written as 'nines': 99.9% is 'three nines'.",
+  },
+  {
+    id: "reliability",
+    term: "Reliability",
+    definition:
+      "How consistently a system does the right thing over time, without failures or wrong results.",
+  },
+  {
+    id: "sla",
+    term: "SLA / SLO",
+    definition:
+      "An SLO is an internal target (e.g. 99.9% of requests succeed). An SLA is a promise to customers, usually with penalties if broken.",
+  },
+  {
+    id: "single-point-of-failure",
+    term: "Single point of failure",
+    definition:
+      "A component whose failure takes the whole system down because nothing else can take over.",
+  },
+  {
+    id: "replication",
+    term: "Replication",
+    definition:
+      "Keeping copies of the same data on several machines, for availability and to spread reads.",
+  },
+  {
+    id: "read-replica",
+    term: "Read replica",
+    definition:
+      "A copy of a database that receives changes from the primary and serves read queries. It may lag slightly behind.",
+  },
+  {
+    id: "cache-aside",
+    term: "Cache-aside",
+    definition:
+      "The most common caching pattern: the app checks the cache first; on a miss it reads the database and puts the result in the cache.",
+  },
+  {
+    id: "ttl",
+    term: "TTL",
+    definition:
+      "Time to live: how long a cached item is kept before it expires and must be fetched again.",
+  },
+  {
+    id: "cache-invalidation",
+    term: "Cache invalidation",
+    definition:
+      "Removing or updating cached data when the underlying data changes, so users don't see stale values.",
+  },
+  {
+    id: "eviction",
+    term: "Eviction",
+    definition:
+      "Removing items from a full cache to make room. LRU (least recently used) evicts what hasn't been read for longest.",
+  },
+  {
+    id: "cdn",
+    term: "CDN",
+    definition:
+      "Content Delivery Network: servers around the world that cache static files (images, video, scripts) close to users.",
+  },
+  {
+    id: "health-check",
+    term: "Health check",
+    definition:
+      "A regular probe (e.g. GET /health) a load balancer sends to each server to decide whether to send it traffic.",
+  },
+  {
+    id: "round-robin",
+    term: "Round robin",
+    definition:
+      "A load-balancing algorithm that sends each new request to the next server in turn.",
+  },
+  {
+    id: "sticky-session",
+    term: "Sticky session",
+    definition:
+      "Routing all of a user's requests to the same server, usually because that server holds their session in memory.",
+  },
+  {
+    id: "vertical-scaling",
+    term: "Vertical scaling",
+    definition:
+      "Scaling up: giving one machine more CPU, memory or disk.",
+  },
+  {
+    id: "horizontal-scaling",
+    term: "Horizontal scaling",
+    definition:
+      "Scaling out: adding more machines and spreading the work across them.",
+  },
+  {
+    id: "sharding",
+    term: "Sharding",
+    definition:
+      "Splitting one large dataset across several databases, each holding a part (a shard), e.g. by user id.",
+  },
+  {
+    id: "stateless",
+    term: "Stateless service",
+    definition:
+      "A service that keeps no per-user data in its own memory between requests, so any instance can handle any request.",
+  },
+  {
+    id: "session",
+    term: "Session",
+    definition:
+      "Information about a logged-in user (who they are, what's in their cart) kept between requests.",
+  },
+  {
+    id: "jwt",
+    term: "JWT",
+    definition:
+      "JSON Web Token: a signed token the client sends with each request, carrying who the user is so servers don't need to look up a session.",
+  },
+  {
+    id: "qps",
+    term: "QPS",
+    definition:
+      "Queries (or requests) per second: the usual unit for traffic.",
+  },
+  {
+    id: "dau",
+    term: "DAU",
+    definition:
+      "Daily active users: how many distinct people use the product in a day.",
+  },
+  {
+    id: "back-of-the-envelope",
+    term: "Back-of-the-envelope estimate",
+    definition:
+      "A quick, rough calculation using round numbers and stated assumptions, to get the order of magnitude right.",
+  },
 ];

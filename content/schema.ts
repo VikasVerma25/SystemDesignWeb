@@ -80,7 +80,7 @@ export const EstimateActivity = z.object({
 });
 
 /** Names of simulation components the lesson player knows how to render. */
-export const SimulationName = z.enum(["token-bucket", "request-flow"]);
+export const SimulationName = z.enum(["token-bucket", "request-flow", "cache", "scaling"]);
 
 export const SimulationActivity = z.object({
   ...activityBase,

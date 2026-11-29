@@ -133,7 +133,7 @@ export function TokenBucketSim({ capacity = 10, refillPerSec = 2, requestsPerSec
   );
 }
 
-function Slider(props: {
+export function Slider(props: {
   label: string;
   unit: string;
   min: number;
@@ -167,7 +167,7 @@ function Slider(props: {
   );
 }
 
-function Stat({ label, value, className }: { label: string; value: React.ReactNode; className?: string }) {
+export function Stat({ label, value, className }: { label: string; value: React.ReactNode; className?: string }) {
   return (
     <div className="rounded-lg bg-muted/50 px-2 py-1.5">
       <dt className="text-[11px] text-muted-foreground">{label}</dt>

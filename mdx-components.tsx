@@ -1,7 +1,9 @@
 import type { MDXComponents } from "mdx/types";
 import { Callout, Deeper } from "@/features/learning/prose";
 import { Term } from "@/features/learning/term";
+import { CacheSim } from "@/features/learning/visuals/cache-sim";
 import { RequestFlow } from "@/features/learning/visuals/request-flow";
+import { ScalingSim } from "@/features/learning/visuals/scaling-sim";
 import { TokenBucketSim } from "@/features/learning/visuals/token-bucket";
 
 /** Prose styling + components available in every lesson MDX file. */
@@ -28,6 +30,8 @@ const components: MDXComponents = {
   Term,
   RequestFlow,
   TokenBucketSim,
+  CacheSim,
+  ScalingSim,
 };
 
 export function useMDXComponents(): MDXComponents {

@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+import { cacheStats, scalingStats } from "@/features/learning/visuals/models";
+
+describe("cache model", () => {
+  it("matches the lesson's worked example", () => {
+    // 90% hits, 1 ms cache, 20 ms DB: 1 + 0.1 * 20 = 3 ms; DB sees 10% of traffic.
+    const s = cacheStats({ hitRatio: 0.9, cacheMs: 1, dbMs: 20, qps: 10_000 });
+    expect(s.avgLatencyMs).toBeCloseTo(3);
+    expect(s.dbQps).toBeCloseTo(1000);
+  });
+  it("a 0% hit ratio is slower than no cache by the cache check", () => {
+    expect(cacheStats({ hitRatio: 0, cacheMs: 1, dbMs: 20, qps: 100 }).avgLatencyMs).toBe(21);
+  });
+});
+
+describe("scaling model", () => {
+  const base = { size: 4 as const, servers: 4, traffic: 3500, failed: false };
+  it("same capacity, different failure behaviour", () => {
+    expect(scalingStats({ ...base, mode: "vertical" })).toMatchObject({ capacity: 4000, dropped: 0 });
+    expect(scalingStats({ ...base, mode: "horizontal" })).toMatchObject({ capacity: 4000, dropped: 0 });
+    expect(scalingStats({ ...base, mode: "vertical", failed: true })).toMatchObject({ capacity: 0, served: 0, dropped: 3500 });
+    expect(scalingStats({ ...base, mode: "horizontal", failed: true })).toMatchObject({ capacity: 3000, served: 3000, dropped: 500 });
+  });
+  it("big machines cost disproportionately more", () => {
+    expect(scalingStats({ ...base, mode: "vertical", size: 8 }).relativeCost).toBeGreaterThan(8);
+  });
+});
