@@ -18,7 +18,7 @@ A consumer's progress is its <Term id="consumer-offset">committed offset</Term>.
 | Commit offset… | After a crash | Guarantee |
 | --- | --- | --- |
 | Before processing | Messages read but not processed are skipped | **At-most-once**: may lose, never repeats |
-| After processing | Messages processed but not committed are re-read | **At-least-once**: never loses, may repeat |
+| After processing | Messages processed but not committed are re-read | **At-least-once**: no drops (within retention and replication limits), may repeat |
 
 <Activity id="commit-predict" />
 

@@ -17,7 +17,7 @@ export const terms: GlossaryTerm[] = [
     id: "at-least-once-delivery",
     term: "At-least-once delivery",
     definition:
-      "A delivery guarantee where no message is lost, but a message may be delivered more than once, for example after a consumer crashes before acknowledging it.",
+      "A delivery guarantee where a message is retried until it is acknowledged, so it may be delivered more than once, for example after a consumer crashes before acknowledging it. It protects against lost deliveries, not against the broker itself losing data or a message expiring before anyone reads it.",
     note: "At-most-once is the opposite trade: no duplicates, but messages can be lost.",
   },
   {

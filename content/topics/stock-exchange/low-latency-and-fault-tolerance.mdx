@@ -39,7 +39,7 @@ Because the matching engine is **deterministic**, any copy that applies the same
 2. Runs the same matching code on it, keeping an identical book in memory.
 3. Doesn't publish anything while the primary is healthy.
 
-When the primary fails, the standby already has the state. It's promoted and continues from the next sequence number. No reload from disk, no lost book.
+When the primary fails, the standby already has the state. It's promoted and continues from the next sequence number. No reload from disk, no lost book, provided the standby received every event the primary had acknowledged. That's why the primary should only acknowledge an order once the standby has it.
 
 <Activity id="se-failover-answer" />
 

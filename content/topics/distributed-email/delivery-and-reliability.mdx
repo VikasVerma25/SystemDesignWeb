@@ -50,7 +50,7 @@ No single setting fits the whole product. Decide feature by feature:
 
 ## Other failure cases
 
-- **Storage partition unavailable:** affected users can't read mail for a while, but incoming mail waits safely in queues and is written once storage returns.
+- **Storage partition unavailable:** affected users can't read mail for a while, but incoming mail waits in durable queues and is written once storage returns. Queues have limited retention and capacity, so monitor the backlog; if an outage outlasts retention, mail must be bounced rather than silently dropped.
 - **Outbound destination down:** retry with backoff for days, then bounce to the sender.
 - **Spam filter outage:** choose deliberately. Delivering unfiltered mail exposes users to spam and malware; holding mail delays everything. Many providers hold briefly, then fall back to a simpler filter.
 

@@ -21,9 +21,9 @@ In <Term id="two-phase-commit">two-phase commit</Term>, a coordinator runs the t
 
 <Term id="try-confirm-cancel">Try-Confirm/Cancel</Term> moves coordination up to the business level. Each step is an ordinary local transaction that commits immediately:
 
-1. **Try.** Reserve the resources. For our transfer: debit Alice £10 (or move it to a "held" balance). Bob's side does nothing yet, so he can't spend money that might be cancelled.
-2. **Confirm** (if every try succeeded): credit Bob £10.
-3. **Cancel** (if any try failed): run the reverse of each completed try, crediting Alice £10 back.
+1. **Try.** Reserve the resources. For our transfer: move £10 of Alice's money into a "held" balance, so she can't spend it elsewhere but it hasn't left her account yet. Bob's side does nothing yet, so he can't spend money that might be cancelled.
+2. **Confirm** (if every try succeeded): take the held £10 from Alice and credit Bob £10.
+3. **Cancel** (if any try failed): release each completed reservation, returning Alice's held £10 to her available balance.
 
 No database locks are held between phases, so throughput is much better. The coordinator must record its progress durably (in a phase status table) so it can resume after a crash, and confirm and cancel must be retried until they succeed, which means they must be idempotent. Try steps can run **in parallel**.
 

@@ -107,7 +107,7 @@ export const digitalWallet: TopicInput = {
             "2PC prepares (locks) on every database, then commits all or aborts all. TC/C tries reversible business steps (possibly in parallel), then confirms or cancels. A saga runs local transactions one after another and compensates in reverse order on failure. A single local transaction is atomic only inside one database.",
           pairs: [
             { left: "Two-phase commit", right: "Locks on every participant until the coordinator says commit or abort" },
-            { left: "Try-Confirm/Cancel", right: "Reversible 'try' steps, then confirm all or cancel with compensations" },
+            { left: "Try-Confirm/Cancel", right: "'Try' steps reserve resources, then confirm all or cancel by releasing the reservations" },
             { left: "Saga", right: "Local transactions in sequence, undone in reverse if a later one fails" },
             { left: "Single local transaction", right: "Atomic, but only within one database" },
           ],

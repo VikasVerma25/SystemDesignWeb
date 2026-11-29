@@ -5,7 +5,7 @@ export const terms: GlossaryTerm[] = [
     id: "strong-consistency",
     term: "Strong consistency",
     definition:
-      "Every read returns the most recent completed write, as if there were only one copy of the data.",
+      "Every read returns the most recent completed write, as if there were only one copy of the data. The precise name for this is linearizability.",
   },
   {
     id: "eventual-consistency",

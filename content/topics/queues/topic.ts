@@ -117,7 +117,7 @@ export const queues: TopicInput = {
       title: "Delivery guarantees, retries and ordering",
       estimatedMinutes: 9,
       takeaways: [
-        "At-most-once can lose messages; at-least-once never loses them but can deliver duplicates. 'Exactly-once' in practice means at-least-once delivery plus idempotent (deduplicating) processing.",
+        "At-most-once can lose messages; at-least-once retries until acknowledged, so it doesn't drop them but can deliver duplicates. 'Exactly-once' in practice means at-least-once delivery plus idempotent (deduplicating) processing.",
         "Retry failed messages with backoff, and after a few failures move them to a dead-letter queue so one bad message doesn't block the rest.",
         "Global ordering limits throughput; most systems guarantee order only per key (such as per user). When consumers fall behind, apply backpressure or scale consumers rather than letting the queue grow without limit.",
       ],

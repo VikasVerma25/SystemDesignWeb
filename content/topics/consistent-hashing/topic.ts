@@ -172,7 +172,7 @@ export const consistentHashing: TopicInput = {
     summary:
       "Hash-mod-N spreads keys evenly but remaps most of them when servers are added or removed. Consistent hashing puts servers and keys on a ring and gives each key to the next server clockwise, so a change only moves about 1/N of keys. Virtual nodes give each server many ring positions to balance load and spread failures. It's used in Dynamo-style key-value stores, distributed caches, CDNs and load balancers.",
     commonMistakes: [
-      "Saying consistent hashing moves no keys. It moves about 1/N, which is the minimum needed.",
+      "Saying consistent hashing moves no keys. It moves only the new or departing server's share, roughly 1/N, which is the minimum needed.",
       "Using one ring position per server, which leaves load very uneven.",
       "Assuming consistent hashing fixes hot keys. A single popular key still lands on one server.",
     ],

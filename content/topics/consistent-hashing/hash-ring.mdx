@@ -21,7 +21,7 @@ In code there's no actual circle: keep the server positions in a sorted list and
 - **Add server S4** between S1 and S2 on the ring. Only the keys between S1 and S4 change hands: they used to walk on to S2 and now stop at S4. Every other key stays put.
 - **Remove S2.** Only S2's keys move, to the next server clockwise. Nothing else changes.
 
-So each change moves about **1/N** of the keys, which is the minimum needed.
+So each change moves only the keys that must move: adding a server to N moves about **1/(N + 1)** of keys (the new server's share), and removing one moves its own keys, about **1/N**. These are averages; the real share depends on how evenly servers sit on the ring.
 
 <Activity id="keys-moved" />
 
