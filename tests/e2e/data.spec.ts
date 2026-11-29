@@ -98,6 +98,8 @@ test("progress page shows history, stages and badges", async ({ page }) => {
   await expect(page.getByText('Completed "What system design means"')).toBeVisible();
   await expect(page.getByText(/Earned the "First step" badge/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Stages and skill areas" })).toBeVisible();
+  await expect(page.getByTestId("week-recap")).toContainText("This week: 1 unit done · weekly goal 1 of 3 days.");
+  await expect(page.getByText("1 this week")).toBeVisible(); // units stat
 });
 
 for (const route of ["/", "/learn/rate-limiter/token-bucket", "/practice/url-shortener", "/settings", "/progress"]) {
