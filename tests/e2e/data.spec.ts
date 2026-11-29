@@ -108,6 +108,8 @@ for (const route of ["/", "/learn/rate-limiter/token-bucket", "/practice/url-sho
     await page.goto(route);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.locator("html")).toHaveClass(/dark/);
+    // Colours fade when the theme class lands; scanning mid-fade measures in-between colours.
+    await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished)));
     const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
     expect(results.violations).toEqual([]);
   });
