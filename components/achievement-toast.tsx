@@ -9,6 +9,7 @@ import { CharacterArt, REPLAY_LEVEL_EVENT } from "@/features/progress/character-
 import { BADGES } from "@/lib/domain/badges";
 import { acknowledgeLevel, CHARACTER_STAGES, pendingLevelUp } from "@/lib/domain/character";
 import { dispatch, useAppStore } from "@/lib/storage/store";
+import { cn } from "@/lib/utils";
 
 /** `n` makes a replayed level-up a new notice, so it re-animates and restarts its timer. */
 type Notice = { badge: string } | { level: number; n?: number };
@@ -78,7 +79,7 @@ export function AchievementToast() {
   return (
     <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
       {stage && (
-        // Level-up: a centred overlay. Click anywhere, Escape or Continue closes it; it also times out.
+        // Level-up: a centred overlay. Click anywhere or Escape closes it; it also times out.
         <div
           key={`level-${stage.stage}-${"n" in notice ? (notice.n ?? 0) : 0}`}
           onClick={dismiss}
@@ -98,9 +99,19 @@ export function AchievementToast() {
               Level up! Level {stage.stage} of {CHARACTER_STAGES.length}
             </p>
             <p className="sdp-rise font-heading text-2xl font-bold sm:text-3xl">You&apos;re now a {stage.name}</p>
-            <Button className="mt-3" onClick={dismiss}>
-              Continue
-            </Button>
+            {/* All stages; locked ones as solid silhouettes. Decorative: the heading already states the level. */}
+            <div aria-hidden className="sdp-rise mt-4 flex flex-wrap justify-center gap-2">
+              {CHARACTER_STAGES.map((s) => (
+                <CharacterArt
+                  key={s.stage}
+                  stage={s}
+                  className={cn(
+                    "w-14 sm:w-16",
+                    s.stage > stage.stage && "brightness-0 dark:drop-shadow-[0_0_1px_rgb(255_255_255/0.7)]",
+                  )}
+                />
+              ))}
+            </div>
           </div>
         </div>
       )}
