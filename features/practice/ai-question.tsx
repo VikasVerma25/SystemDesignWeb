@@ -4,7 +4,7 @@ import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { catalog } from "@/content";
-import { AI_QUESTION_GAP_MS, aiQuestionXp, askAiQuestion, eligibleTopics, pickTopics, submitAiAnswer } from "@/lib/domain/ai-question";
+import { AI_QUESTION_GAP_MS, aiQuestionXp, askAiQuestion, eligibleTopics, pickTopics, skipAiQuestion, submitAiAnswer } from "@/lib/domain/ai-question";
 import { dispatch, getSnapshot, useAppStore } from "@/lib/storage/store";
 
 async function callAi<T>(body: object): Promise<T> {
@@ -96,7 +96,8 @@ export function AiQuestion() {
   const snap = useAppStore();
   const id = useId();
   const { preparing, error: prepError } = useSyncExternalStore(subscribePrep, () => prep, () => SERVER_PREP);
-  const [grading, setGrading] = useState(false);
+  const [grading, setGrading] = useState<"grade" | "skip" | null>(null);
+  const [confirmingSkip, setConfirmingSkip] = useState(false);
   const [gradeError, setError] = useState<string | null>(null);
   /** null = not typed in this visit yet; the saved draft is shown instead. */
   const [typed, setAnswer] = useState<string | null>(null);
@@ -113,22 +114,38 @@ export function AiQuestion() {
   const { current, last } = state.aiQuestion;
   const answer = current ? (typed ?? readDraft(current.id)) : "";
 
-  async function submit() {
+  /** "grade" scores the answer; "skip" ("I don't know") only fetches the model answer. */
+  async function submit(mode: "grade" | "skip") {
     if (!current) return;
-    setGrading(true);
+    setGrading(mode);
     setError(null);
     try {
-      const r = await callAi<{ score: number; justification: string }>({ mode: "grade", question: current.question, answer });
-      dispatch((s, ctx) =>
-        submitAiAnswer(s, ctx, { id: current.id, answer, score: r.score, justification: r.justification, now: new Date().toISOString() }),
-      );
+      const now = new Date().toISOString();
+      if (mode === "skip") {
+        const { modelAnswer } = await callAi<{ modelAnswer: string }>({ mode: "solve", question: current.question });
+        dispatch((s) => skipAiQuestion(s, { id: current.id, modelAnswer, now }));
+      } else {
+        const r = await callAi<{ score: number; justification: string; modelAnswer: string }>({
+          mode: "grade",
+          question: current.question,
+          answer,
+        });
+        const { score, justification, modelAnswer } = r;
+        dispatch((s, ctx) => submitAiAnswer(s, ctx, { id: current.id, answer, score, justification, modelAnswer, now }));
+      }
       writeDraft(current.id, null);
       setAnswer(null);
+      setConfirmingSkip(false);
       setNow(Date.now()); // else the countdown starts from page-load time ("31 min")
     } catch (e) {
-      setError(`${(e as Error).message} Your answer is saved on this device. Please submit again in a few minutes.`);
+      const msg = (e as Error).message;
+      setError(
+        mode === "skip"
+          ? `${msg} Couldn't get the answer. Please try again in a few minutes.`
+          : `${msg} Your answer is saved on this device. Please submit again in a few minutes.`,
+      );
     } finally {
-      setGrading(false);
+      setGrading(null);
     }
   }
 
@@ -171,13 +188,32 @@ export function AiQuestion() {
                 setAnswer(e.target.value);
                 writeDraft(current.id, e.target.value);
               }}
-              disabled={grading}
+              disabled={!!grading}
               placeholder="Answer as you would out loud in an interview: approach, trade-offs, failure cases."
               className="mt-3 w-full rounded-lg border bg-background px-3 py-2 text-sm leading-6 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
             />
-            <Button className="mt-3" disabled={grading || answer.trim().length < 20} onClick={submit}>
-              {grading ? "Scoring…" : "Submit answer"}
-            </Button>
+            {confirmingSkip ? (
+              <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-dashed p-3 text-sm">
+                <p className="flex-1">
+                  This closes the question with 0 XP and shows a strong answer. Your next question comes in 30 minutes. Show the answer?
+                </p>
+                <Button variant="outline" disabled={!!grading} onClick={() => submit("skip")}>
+                  {grading === "skip" ? "Getting the answer…" : "Show the answer"}
+                </Button>
+                <Button variant="ghost" disabled={!!grading} onClick={() => setConfirmingSkip(false)}>
+                  Keep trying
+                </Button>
+              </div>
+            ) : (
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button disabled={!!grading || answer.trim().length < 20} onClick={() => submit("grade")}>
+                  {grading === "grade" ? "Scoring…" : "Submit answer"}
+                </Button>
+                <Button variant="ghost" disabled={!!grading} onClick={() => setConfirmingSkip(true)}>
+                  I don&apos;t know, show the answer
+                </Button>
+              </div>
+            )}
           </div>
         )}
 
@@ -190,14 +226,30 @@ export function AiQuestion() {
           <div className="border-t pt-4 text-sm">
             <p className="text-xs text-muted-foreground">Last question · {topicTitles(last.topicIds)}</p>
             <p className="mt-1 font-medium whitespace-pre-line">{last.question}</p>
-            <p className="mt-3 text-base font-semibold">
-              Score {last.score}/10 <span className="text-sm font-normal text-muted-foreground">· +{aiQuestionXp(last.score)} XP</span>
-            </p>
-            <p className="mt-1 whitespace-pre-line">{last.justification}</p>
-            <details className="mt-2 text-muted-foreground">
-              <summary className="cursor-pointer">Your answer</summary>
-              <p className="mt-1 whitespace-pre-line">{last.answer}</p>
-            </details>
+            {last.skipped ? (
+              <p className="mt-3 text-base font-semibold">
+                Skipped <span className="text-sm font-normal text-muted-foreground">· 0 XP</span>
+              </p>
+            ) : (
+              <>
+                <p className="mt-3 text-base font-semibold">
+                  Score {last.score}/10 <span className="text-sm font-normal text-muted-foreground">· +{aiQuestionXp(last.score)} XP</span>
+                </p>
+                <p className="mt-1 whitespace-pre-line">{last.justification}</p>
+              </>
+            )}
+            {last.modelAnswer && (
+              <div className="mt-3 rounded-lg bg-muted/50 p-3">
+                <p className="font-semibold">A strong answer</p>
+                <p className="mt-1 whitespace-pre-line">{last.modelAnswer}</p>
+              </div>
+            )}
+            {last.answer && (
+              <details className="mt-2 text-muted-foreground">
+                <summary className="cursor-pointer">Your answer</summary>
+                <p className="mt-1 whitespace-pre-line">{last.answer}</p>
+              </details>
+            )}
           </div>
         )}
       </div>

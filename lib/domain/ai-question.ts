@@ -46,18 +46,30 @@ export function askAiQuestion(
 export function submitAiAnswer(
   state: AppState,
   ctx: ActionContext,
-  input: { id: string; answer: string; score: number; justification: string; now: string },
+  input: { id: string; answer: string; score: number; justification: string; modelAnswer: string; now: string },
 ): AppState {
   const current = state.aiQuestion.current;
   if (!current || current.id !== input.id) return state;
   const score = Math.min(10, Math.max(0, Math.round(input.score)));
+  const { answer, justification, modelAnswer, now } = input;
   let next: AppState = {
     ...state,
     aiQuestion: {
       current: null,
-      last: { ...current, answer: input.answer, score, justification: input.justification, submittedAt: input.now },
+      last: { ...current, answer, score, justification, modelAnswer, skipped: false, submittedAt: now },
     },
   };
   next = awardXp(next, `ai-question:${current.id}`, aiQuestionXp(score));
   return evaluateBadges(recordStudyDay(next, ctx.today), ctx.catalog, ctx.today);
+}
+
+/**
+ * "I don't know": closes the question with the model answer, ungraded and 0 XP.
+ * Counts like an answer for the 30-minute gap and the "not the same topics" rule.
+ */
+export function skipAiQuestion(state: AppState, input: { id: string; modelAnswer: string; now: string }): AppState {
+  const current = state.aiQuestion.current;
+  if (!current || current.id !== input.id) return state;
+  const last = { ...current, answer: "", score: 0, justification: "", modelAnswer: input.modelAnswer, skipped: true, submittedAt: input.now };
+  return { ...state, aiQuestion: { current: null, last } };
 }
