@@ -8,11 +8,21 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { NAV_ITEMS, isActive } from "@/lib/nav";
+import { useAppStore } from "@/lib/storage/store";
 import { cn } from "@/lib/utils";
 
 export function SiteHeader() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  // A dot on Practice while an AI interview question is waiting for an answer.
+  const waiting = !!useAppStore()?.state.aiQuestion.current;
+  const dot = (href: string) =>
+    waiting && href === "/practice" ? (
+      <>
+        <span aria-hidden className="ml-1.5 inline-block size-2 rounded-full bg-primary align-middle" />
+        <span className="sr-only"> (question waiting)</span>
+      </>
+    ) : null;
 
   return (
     <header className="sticky top-0 z-40 border-t-2 border-b border-t-section bg-background">
@@ -39,6 +49,7 @@ export function SiteHeader() {
                     )}
                   >
                     {item.label}
+                    {dot(item.href)}
                   </Link>
                 </li>
               );
@@ -71,6 +82,7 @@ export function SiteHeader() {
                         >
                           <Icon className="size-4 text-muted-foreground" aria-hidden />
                           {label}
+                          {dot(href)}
                         </Link>
                       </li>
                     );

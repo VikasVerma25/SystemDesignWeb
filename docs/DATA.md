@@ -11,6 +11,7 @@ you restore a backup.
 | --- | --- |
 | `sdp:state` | All progress, as one JSON object (schema below) |
 | `sdp:corrupt:<ISO time>` | A copy of saved data that couldn't be read, kept so nothing is silently lost |
+| `sdp:ai-draft` | The unsent answer to the open AI interviewer question (`{ id, text }`); removed once it is scored. Not included in export |
 
 Code: `lib/storage/local-storage.ts` (read/write), `lib/storage/store.ts` (React store),
 `lib/storage/migrations.ts`, `lib/storage/transfer.ts` (backup files).
@@ -33,6 +34,7 @@ Defined with Zod in `lib/domain/state.ts`; that file is the source of truth.
 | `settings` | `weeklyGoal` (0–7), `gamification`, `motion` (`full` by default; `system` or `reduce`) |
 | `resume` | the last unit opened, for "Continue where you left off" |
 | `levelSeen` | highest character level already celebrated (1–8, default 1); the level itself is derived from `topics` |
+| `aiQuestion` | AI interviewer: `current` open question (or null) and `last` graded one (answer, score 0–10, justification, `submittedAt`) |
 
 All dates are local `YYYY-MM-DD` strings. Revision intervals are 3, 7 and 30 days, each counted
 from the day the previous review was actually done.

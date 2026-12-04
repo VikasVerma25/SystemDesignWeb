@@ -5,7 +5,7 @@ const PORT = 4173;
 const BASE_URL = process.env.BASE_URL;
 
 /**
- * Runs against the real static export in out/ (what Vercel serves), not the dev server:
+ * Runs against the production build (what Vercel serves), not the dev server:
  * no on-demand compiling, so parallel tests are stable. `npm run test:e2e` builds first.
  */
 export default defineConfig({
@@ -20,7 +20,9 @@ export default defineConfig({
   webServer: BASE_URL
     ? undefined
     : {
-        command: `npx serve out -l ${PORT} --no-request-logging`,
+        command: `npx next start -p ${PORT}`,
+        // Backstop: even an unfaked request can't reach Gemini (tests fake /api/ai-question in fixtures.ts).
+        env: { GOOGLE_API_KEY: "" },
         url: `http://localhost:${PORT}`,
         reuseExistingServer: !process.env.CI,
         timeout: 60_000,

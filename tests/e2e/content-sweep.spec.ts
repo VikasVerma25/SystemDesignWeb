@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { catalog } from "../../content";
 
 // Every lesson, topic and problem page renders cleanly and passes axe. Desktop only: the content is the same on mobile.

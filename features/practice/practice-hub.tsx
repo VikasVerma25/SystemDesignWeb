@@ -9,6 +9,7 @@ import { getAttempts } from "@/lib/domain/interview";
 import { topicStatus } from "@/lib/domain/progress";
 import { useAppStore } from "@/lib/storage/store";
 import { StatusBadge } from "@/features/learning/topic-badges";
+import { AiQuestion } from "./ai-question";
 import { problemStatus } from "./workspace";
 
 export function PracticeHub() {
@@ -19,6 +20,8 @@ export function PracticeHub() {
 
   return (
     <div className="grid gap-10">
+      <AiQuestion />
+
       <section aria-labelledby="weak">
         <h2 id="weak" className="flex items-center gap-2 text-lg font-semibold">
           <Target className="size-5 text-primary" aria-hidden /> Weak-area practice

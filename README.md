@@ -18,26 +18,29 @@ bite-sized lessons, simulations, interview practice, and spaced revision (3 → 
 - **Spaced revision**: topics come back after 3, 7 and 30 days, with recall questions, common mistakes and an application question.
 - **Progress**: streaks, XP, badges, a weekly recap and stage-by-stage stats.
 - **Character**: an engineer who evolves through 8 levels as you complete required topics, with a one-time level-up notice.
-- **Private by design**: no backend; progress stays in your browser, with export and import for backups.
+- **AI interviewer**: on the Practice page, one industry-level question at a time from your completed technical topics (never the same topics twice in a row, at least 30 minutes after your last answer), scored 0–10 with feedback and up to 30 XP.
+- **Private by design**: no accounts or database; progress stays in your browser, with export and import for backups. Only the AI interviewer's question and your answer are sent to the server (and on to Gemini).
 
 ## Stack
 
-Next.js 16 (App Router, **static export**) · TypeScript (strict) · Tailwind CSS v4 ·
+Next.js 16 (App Router, prerendered pages + one API route) · TypeScript (strict) · Tailwind CSS v4 ·
 shadcn/ui (Base UI primitives) · Vitest · Playwright + axe.
 
-No backend, no accounts, no environment variables. All progress lives in the
-browser's localStorage — export it from Settings to back it up.
+No accounts or database. All progress lives in the browser's localStorage —
+export it from Settings to back it up. The AI interviewer needs `GOOGLE_API_KEY`
+(Gemini) in `.env.local` locally and in the Vercel project settings; `GOOGLE_MODEL`
+optionally overrides the default `gemini-3.5-flash`. Without a key the rest of the app works.
 
 ## Scripts
 
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Dev server at http://localhost:3000 |
-| `npm run build` | Static export to `out/` |
+| `npm run build` | Production build |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | Unit/component tests (Vitest) |
-| `npm run test:e2e` | Builds, then runs end-to-end + accessibility tests against the static export |
+| `npm run test:e2e` | Builds, then runs end-to-end + accessibility tests against the production build |
 | `npm run validate-content` | Validate course content (schema + cross-references) |
 | `npm run register-topics` | Regenerate topic/problem registries from `content/topics/` folders |
 | `npm run check` | lint + typecheck + unit tests + build |
@@ -78,8 +81,8 @@ tests/e2e         Playwright
 
 ## Deployment
 
-Hosted on Vercel, imported from this GitHub repo. Vercel detects Next.js and builds the static
-export; there are no environment variables. Pushes to `main` deploy to production, and pull
+Hosted on Vercel, imported from this GitHub repo. Vercel detects Next.js and builds it; set
+`GOOGLE_API_KEY` in the project's environment variables for the AI interviewer. Pushes to `main` deploy to production, and pull
 requests get preview URLs. After a deploy, run the e2e suite against it with `BASE_URL` (see
 Scripts).
 
