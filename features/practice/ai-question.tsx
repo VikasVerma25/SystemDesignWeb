@@ -40,6 +40,7 @@ function writeDraft(questionId: string, text: string | null) {
 }
 
 const CHECK_EVERY_MS = 2 * 60_000;
+const MIN_ANSWER_CHARS = 20;
 
 /** Preparation status, shared between the background sync (layout) and the Practice card. */
 let prep = { preparing: false, error: null as string | null };
@@ -113,6 +114,7 @@ export function AiQuestion() {
   if (!state) return null;
   const { current, last } = state.aiQuestion;
   const answer = current ? (typed ?? readDraft(current.id)) : "";
+  const answerChars = answer.trim().length;
 
   /** "grade" scores the answer; "skip" ("I don't know") only fetches the model answer. */
   async function submit(mode: "grade" | "skip") {
@@ -189,9 +191,15 @@ export function AiQuestion() {
                 writeDraft(current.id, e.target.value);
               }}
               disabled={!!grading}
+              aria-describedby={answerChars < MIN_ANSWER_CHARS ? `${id}-hint` : undefined}
               placeholder="Answer as you would out loud in an interview: approach, trade-offs, failure cases."
               className="mt-3 w-full rounded-lg border bg-background px-3 py-2 text-sm leading-6 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
             />
+            {answerChars < MIN_ANSWER_CHARS && (
+              <p id={`${id}-hint`} className="mt-1 text-xs text-muted-foreground">
+                Write at least {MIN_ANSWER_CHARS} characters to submit ({answerChars}/{MIN_ANSWER_CHARS}).
+              </p>
+            )}
             {confirmingSkip ? (
               <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-dashed p-3 text-sm">
                 <p className="flex-1">
@@ -206,7 +214,7 @@ export function AiQuestion() {
               </div>
             ) : (
               <div className="mt-3 flex flex-wrap gap-2">
-                <Button disabled={!!grading || answer.trim().length < 20} onClick={() => submit("grade")}>
+                <Button disabled={!!grading || answerChars < MIN_ANSWER_CHARS} onClick={() => submit("grade")}>
                   {grading === "grade" ? "Scoring…" : "Submit answer"}
                 </Button>
                 <Button variant="ghost" disabled={!!grading} onClick={() => setConfirmingSkip(true)}>
