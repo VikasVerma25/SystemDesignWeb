@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./fixtures";
 import { completeUnit, readState } from "./helpers";
 
 /** Local noon on 2026-11-28 + n days (noon avoids any DST edge). */

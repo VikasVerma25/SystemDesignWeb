@@ -33,6 +33,13 @@ const InterviewAttempt = z.object({
   solutionRevealed: z.boolean().default(false),
 });
 
+const AiQuestion = z.object({
+  id: z.string(),
+  question: z.string(),
+  topicIds: z.array(z.string()),
+  askedAt: z.string(),
+});
+
 /**
  * Persisted learner state. Additive optional fields use `.default()` so older
  * saves still parse without a migration; breaking changes bump the version and
@@ -81,6 +88,18 @@ export const AppStateSchema = z.object({
     })
     .default({ weeklyGoal: 3, gamification: true, motion: "full" }),
   resume: z.object({ topicId: z.string(), unitId: z.string() }).nullable().default(null),
+  /** AI interview question (see ai-question.ts): at most one open at a time, plus the last graded one. */
+  aiQuestion: z
+    .object({
+      current: AiQuestion.nullable(),
+      last: AiQuestion.extend({
+        answer: z.string(),
+        score: z.number().int().min(0).max(10),
+        justification: z.string(),
+        submittedAt: z.string(),
+      }).nullable(),
+    })
+    .default({ current: null, last: null }),
   /** Highest character stage already celebrated (see character.ts). */
   levelSeen: z.number().int().min(1).max(8).default(1),
 });

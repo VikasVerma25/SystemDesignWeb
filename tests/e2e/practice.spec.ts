@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, FAKE_AI_GRADE, FAKE_AI_QUESTION, test, type Page } from "./fixtures";
 import { readState } from "./helpers";
 
 async function addComponent(page: Page, type: string, name: string) {
@@ -103,4 +103,39 @@ test("workspace never scrolls sideways on a phone", async ({ page }) => {
   await page.getByRole("button", { name: /High-level design/ }).click();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+/** Caching completed (so a question is due), seeded once so reloads keep later progress. */
+async function seed(page: Page, aiQuestion?: object) {
+  const state = JSON.stringify({ schemaVersion: 1, topics: { caching: { completedOn: "2026-12-04" } }, ...(aiQuestion && { aiQuestion }) });
+  await page.addInitScript((s) => {
+    if (!localStorage.getItem("sdp:state")) localStorage.setItem("sdp:state", s);
+  }, state);
+}
+
+test("AI interviewer prepares a question from any page and scores the answer", async ({ page }) => {
+  await seed(page);
+  await page.goto("/");
+  await expect(page.getByText("(question waiting)").first()).toBeAttached();
+
+  await page.goto("/practice");
+  await expect(page.getByText(FAKE_AI_QUESTION)).toBeVisible();
+  await page.getByLabel("Your answer").fill("Read-through cache with TTL, plus request coalescing for hot keys.");
+  await page.getByRole("button", { name: "Submit answer" }).click();
+  await expect(page.getByText(`Score ${FAKE_AI_GRADE.score}/10`)).toBeVisible();
+  await expect(page.getByText(/Next question in about 30 min/)).toBeVisible();
+  expect((await readState(page)).aiQuestion.current).toBeNull();
+});
+
+test("AI interviewer keeps the answer when scoring fails", async ({ page }) => {
+  const current = { id: "q1", question: "How would you cache X?", topicIds: ["caching"], askedAt: "2026-12-04T10:00:00Z" };
+  await seed(page, { current, last: null });
+  await page.route("**/api/ai-question", (r) => r.fulfill({ status: 503, json: { error: "The AI interviewer is busy right now." } }));
+  await page.goto("/practice");
+  await page.getByLabel("Your answer").fill("Use a read-through cache with TTL and request coalescing.");
+  await page.getByRole("button", { name: "Submit answer" }).click();
+  await expect(page.getByText(/Your answer is saved on this device/)).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByLabel("Your answer")).toHaveValue(/request coalescing/);
 });

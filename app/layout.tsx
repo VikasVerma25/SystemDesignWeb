@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { SiteHeader } from "@/components/site-header";
 import { StorageNotice } from "@/components/storage-notice";
 import { MotionSync } from "@/components/motion-sync";
+import { AiQuestionSync } from "@/features/practice/ai-question";
 import { AchievementToast } from "@/components/achievement-toast";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SectionScope } from "@/components/section-scope";
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             Skip to content
           </a>
           <MotionSync />
+          <AiQuestionSync />
           <SectionScope>
             <SiteHeader />
             <StorageNotice />

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { answerActivity, completeUnit, readState } from "./helpers";
 
 // Fixed local time so the review date is predictable: 28 Nov 2026 -> first review 1 Dec 2026.

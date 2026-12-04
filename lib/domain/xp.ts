@@ -7,6 +7,8 @@ export const XP_RULES = {
   topicCompletion: 50,
   reviewCompleted: 10,
   interviewSubmission: 50,
+  /** Paid at a 10/10 score; scales linearly with the AI interviewer's score. */
+  aiQuestionMax: 30,
 } as const;
 
 /** Idempotent: each award key pays out at most once. */

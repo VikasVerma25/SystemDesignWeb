@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { completeUnit, readState } from "./helpers";
 
 test("export -> reset -> import restores everything", async ({ page }) => {
