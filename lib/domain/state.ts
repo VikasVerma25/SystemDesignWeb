@@ -96,6 +96,10 @@ export const AppStateSchema = z.object({
         answer: z.string(),
         score: z.number().int().min(0).max(10),
         justification: z.string(),
+        /** The interviewer's reference answer. */
+        modelAnswer: z.string().default(""),
+        /** "I don't know": answer shown, not graded, 0 XP. */
+        skipped: z.boolean().default(false),
         submittedAt: z.string(),
       }).nullable(),
     })

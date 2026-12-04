@@ -5,6 +5,7 @@ import {
   askAiQuestion,
   eligibleTopics,
   pickTopics,
+  skipAiQuestion,
   submitAiAnswer,
 } from "@/lib/domain/ai-question";
 import { createInitialState, type AppState } from "@/lib/domain/state";
@@ -22,7 +23,7 @@ const withTopics = (...ids: string[]): AppState => ({
 const ask = (s: AppState, topicIds: string[], id = "q1") =>
   askAiQuestion(s, { id, question: "Design X?", topicIds, now: T0.toISOString() });
 const answer = (s: AppState, score: number, id = "q1") =>
-  submitAiAnswer(s, ctx, { id, answer: "My answer", score, justification: "Because", now: T0.toISOString() });
+  submitAiAnswer(s, ctx, { id, answer: "My answer", score, justification: "Because", modelAnswer: "Model", now: T0.toISOString() });
 
 describe("AI interview question", () => {
   it("asks nothing until a technical topic is completed", () => {
@@ -63,6 +64,17 @@ describe("AI interview question", () => {
     const open = ask(withTopics("a"), ["a"]);
     expect(answer(open, 7, "other")).toBe(open);
     expect(answer(open, 42).aiQuestion.last?.score).toBe(10);
+  });
+
+  it("skipping shows the model answer for 0 XP and still starts the gap", () => {
+    const open = ask(withTopics("a", "b"), ["a"]);
+    const s = skipAiQuestion(open, { id: "q1", modelAnswer: "Model", now: T0.toISOString() });
+    expect(s.aiQuestion.current).toBeNull();
+    expect(s.aiQuestion.last).toMatchObject({ skipped: true, score: 0, modelAnswer: "Model" });
+    expect(s.xp.total).toBe(0);
+    expect(eligibleTopics(s, catalog, new Date(T0.getTime() + 1))).toEqual([]);
+    expect(eligibleTopics(s, catalog, new Date(T0.getTime() + AI_QUESTION_GAP_MS))).toEqual(["b"]);
+    expect(skipAiQuestion(open, { id: "other", modelAnswer: "M", now: T0.toISOString() })).toBe(open);
   });
 
   it("picks one or two distinct topics", () => {

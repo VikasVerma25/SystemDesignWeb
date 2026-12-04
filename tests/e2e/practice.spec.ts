@@ -1,4 +1,4 @@
-import { expect, FAKE_AI_GRADE, FAKE_AI_QUESTION, test, type Page } from "./fixtures";
+import { expect, FAKE_AI_GRADE, FAKE_AI_QUESTION, FAKE_MODEL_ANSWER, test, type Page } from "./fixtures";
 import { readState } from "./helpers";
 
 async function addComponent(page: Page, type: string, name: string) {
@@ -123,6 +123,7 @@ test("AI interviewer prepares a question from any page and scores the answer", a
   await page.getByLabel("Your answer").fill("Read-through cache with TTL, plus request coalescing for hot keys.");
   await page.getByRole("button", { name: "Submit answer" }).click();
   await expect(page.getByText(`Score ${FAKE_AI_GRADE.score}/10`)).toBeVisible();
+  await expect(page.getByText(FAKE_MODEL_ANSWER)).toBeVisible();
   await expect(page.getByText(/Next question in about 30 min/)).toBeVisible();
   expect((await readState(page)).aiQuestion.current).toBeNull();
 });
@@ -138,4 +139,22 @@ test("AI interviewer keeps the answer when scoring fails", async ({ page }) => {
 
   await page.reload();
   await expect(page.getByLabel("Your answer")).toHaveValue(/request coalescing/);
+});
+
+test("AI interviewer: \"I don't know\" shows a strong answer for 0 XP", async ({ page }) => {
+  await seed(page);
+  await page.goto("/practice");
+  await expect(page.getByText(FAKE_AI_QUESTION)).toBeVisible();
+  await page.getByRole("button", { name: "I don't know, show the answer" }).click();
+  await page.getByRole("button", { name: "Keep trying" }).click();
+  await expect(page.getByLabel("Your answer")).toBeVisible();
+
+  await page.getByRole("button", { name: "I don't know, show the answer" }).click();
+  await page.getByRole("button", { name: "Show the answer" }).click();
+  await expect(page.getByText("Skipped")).toBeVisible();
+  await expect(page.getByText(FAKE_MODEL_ANSWER)).toBeVisible();
+  await expect(page.getByText(/Next question in about 30 min/)).toBeVisible();
+  const { aiQuestion, xp } = await readState(page);
+  expect(aiQuestion.last.skipped).toBe(true);
+  expect(xp.total).toBe(0);
 });
