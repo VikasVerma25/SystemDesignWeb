@@ -120,7 +120,11 @@ test("AI interviewer prepares a question from any page and scores the answer", a
 
   await page.goto("/practice");
   await expect(page.getByText(FAKE_AI_QUESTION)).toBeVisible();
+  await page.getByLabel("Your answer").fill("Too short");
+  await expect(page.getByText("Write at least 20 characters to submit (9/20).")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Submit answer" })).toBeDisabled();
   await page.getByLabel("Your answer").fill("Read-through cache with TTL, plus request coalescing for hot keys.");
+  await expect(page.getByText(/Write at least 20 characters/)).toBeHidden();
   await page.getByRole("button", { name: "Submit answer" }).click();
   await expect(page.getByText(`Score ${FAKE_AI_GRADE.score}/10`)).toBeVisible();
   await expect(page.getByText(FAKE_MODEL_ANSWER)).toBeVisible();
