@@ -58,6 +58,14 @@ describe("weak topics", () => {
     expect(weakTopics(s, cat)).toEqual([{ topicId: "a", shaky: 1, answered: 2, again: 0 }]);
   });
 
+  it("flags a topic with a single retry among many first-try successes", () => {
+    let s = createInitialState();
+    s = attempt(s, "a", "u1", "q1", false);
+    s = attempt(s, "a", "u1", "q1", true);
+    for (const q of ["q2", "q3", "q4", "q5"]) s = attempt(s, "a", "u1", q, true);
+    expect(weakTopics(s, cat)).toEqual([{ topicId: "a", shaky: 1, answered: 5, again: 0 }]);
+  });
+
   it("ranks 'need another review' first", () => {
     let s = createInitialState();
     s = attempt(s, "a", "u1", "q1", false);

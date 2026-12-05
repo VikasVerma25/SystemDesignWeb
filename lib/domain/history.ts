@@ -105,7 +105,7 @@ export function weakTopics(state: AppState, catalog: Catalog, limit = 5): WeakTo
     get(r.topicId).again += r.history.filter((h) => h.outcome === "again").length;
   }
   return [...byTopic.values()]
-    .filter((w) => w.again > 0 || (w.answered >= 2 && w.shaky / w.answered >= 0.4))
+    .filter((w) => w.again > 0 || w.shaky > 0)
     .sort((a, b) => b.again - a.again || b.shaky / Math.max(1, b.answered) - a.shaky / Math.max(1, a.answered))
     .slice(0, limit);
 }
