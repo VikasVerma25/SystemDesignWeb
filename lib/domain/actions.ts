@@ -25,6 +25,8 @@ export function recordActivityAttempt(
 ): AppState {
   const key = activityKey(input.topicId, input.unitId, input.activityId);
   const prev = state.activities[key];
+  // Done = answered correctly, or answered at all when there is no right answer (firstCorrectOn null).
+  const done = prev !== undefined && prev.firstCorrectOn !== undefined;
   const firstCorrectOn =
     input.correct === null ? null : (prev?.firstCorrectOn ?? (input.correct ? ctx.today : undefined));
 
@@ -33,7 +35,7 @@ export function recordActivityAttempt(
     activities: {
       ...state.activities,
       [key]: {
-        attempts: (prev?.attempts ?? 0) + 1,
+        attempts: (prev?.attempts ?? 0) + (done ? 0 : 1),
         completedOn: prev?.completedOn ?? ctx.today,
         firstCorrectOn,
         lastCorrect: input.correct,
