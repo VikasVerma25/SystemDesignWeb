@@ -66,6 +66,21 @@ describe("weak topics", () => {
     expect(weakTopics(s, cat)).toEqual([{ topicId: "a", shaky: 1, answered: 5, again: 0 }]);
   });
 
+  it("doesn't count attempts made after an activity is done", () => {
+    let s = createInitialState();
+    s = attempt(s, "a", "u1", "q1", true);
+    s = attempt(s, "a", "u1", "q1", false);
+    s = attempt(s, "a", "u1", "q2", null);
+    s = attempt(s, "a", "u1", "q2", null);
+    s = attempt(s, "a", "u1", "q3", false);
+    s = attempt(s, "a", "u1", "q3", true);
+    s = attempt(s, "a", "u1", "q3", true);
+    expect(s.activities["a/u1/q1"].attempts).toBe(1);
+    expect(s.activities["a/u1/q2"].attempts).toBe(1);
+    expect(s.activities["a/u1/q3"].attempts).toBe(2);
+    expect(weakTopics(s, cat)).toEqual([{ topicId: "a", shaky: 1, answered: 2, again: 0 }]);
+  });
+
   it("ranks 'need another review' first", () => {
     let s = createInitialState();
     s = attempt(s, "a", "u1", "q1", false);
