@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Award, BellOff, CalendarClock, Check, Eye, Keyboard, RefreshCw } from "lucide-react";
+import { ArrowRight, Award, BellOff, BookOpen, CalendarClock, Check, Eye, Keyboard, RefreshCw } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CelebrationBurst } from "@/components/celebration-burst";
 import { EmptyState } from "@/components/empty-state";
@@ -163,9 +163,15 @@ function TopicReview({
 
   return (
     <article className="relative rounded-xl border bg-card p-5 shadow-(--shadow-card) sm:p-6" aria-labelledby="review-topic">
-      <h2 id="review-topic" className="text-2xl font-semibold tracking-tight">
-        {topic.title}
-      </h2>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h2 id="review-topic" className="text-2xl font-semibold tracking-tight">
+          {topic.title}
+        </h2>
+        {/* New tab: the session queue lives in component state and would reset on navigation. */}
+        <Link href={`/learn/${topic.id}`} target="_blank" className={buttonVariants({ variant: "outline", size: "sm" })}>
+          <BookOpen aria-hidden /> Revisit lesson <span className="sr-only">(opens in a new tab)</span>
+        </Link>
+      </div>
       <ol className="mt-3 mb-6 flex flex-wrap gap-2 text-xs" aria-label="Review steps">
         {STEPS.map((s, i) => (
           <li
