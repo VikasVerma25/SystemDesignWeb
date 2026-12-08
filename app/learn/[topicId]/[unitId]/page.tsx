@@ -8,7 +8,7 @@ import { Briefcase, ChevronRight, Clock3 } from "lucide-react";
 import { catalog } from "@/content";
 import { ActivityBlock } from "@/features/learning/activities/activity-block";
 import { PrereqHint } from "@/features/learning/prereq-hint";
-import { CompleteUnitBar, ResumeTracker, TopicProgressCard, UnitProgress } from "@/features/learning/unit-player";
+import { CompleteUnitBar, FocusTimer, ResumeTracker, TopicProgressCard, UnitProgress } from "@/features/learning/unit-player";
 import { slugify } from "@/lib/format";
 
 export const dynamicParams = false;
@@ -131,6 +131,8 @@ export default async function UnitPage({ params }: PageProps<"/learn/[topicId]/[
             </ol>
           </nav>
           <TopicProgressCard topic={topic} unitId={unit.id} />
+          {/* key: restart when moving to another unit without a full reload */}
+          <FocusTimer key={unit.id} minutes={unit.estimatedMinutes} />
         </div>
       </aside>
     </div>
